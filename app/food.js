@@ -1020,6 +1020,7 @@
     const tg = targetFor(ds).kcal;
     const txt = list.length ? fmtInt(k) + ' of ' + fmtInt(tg) + ' kcal today' + (k > tg ? ' (' + fmtInt(k - tg) + ' over)' : '') : 'Calories and protein, scan barcodes';
     if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle('ft-live', list.length > 0);
   };
   window.dash.onData(() => {
     tileSub();

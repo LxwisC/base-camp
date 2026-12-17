@@ -545,6 +545,7 @@
     const m = defaultWeek();
     const txt = now.getDay() === 0 && now.getHours() >= 18 ? 'This week\'s check-in is ready' : 'Last week: ' + weekLabel(m);
     if (el.textContent !== txt) el.textContent = txt;
+    el.classList.toggle('ft-live', now.getDay() === 0 && now.getHours() >= 18);
   };
 
   window.dash.onData(() => { tileSub(); if (visible()) render(); });

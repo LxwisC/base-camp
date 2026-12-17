@@ -340,6 +340,7 @@
   @keyframes ft-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes ft-pop { from { opacity: 0; transform: scale(0.92) translateY(8px); } to { opacity: 1; transform: none; } }
 </style>
+<link rel="stylesheet" href="app/polish.css">
 
 <div class="ft">
   <section class="ft-page ft-home" id="home">
@@ -526,7 +527,7 @@
       <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2024-01-01" required></label>
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
       <label class="ft-field">Distance (km)<input class="ft-input ft-input-kg" type="text" name="km" inputmode="decimal" autocomplete="off" placeholder="5.00" required></label>
-      <label class="ft-field">Time<input class="ft-input ft-input-kg" type="text" name="time" placeholder="27:51" required></label>
+      <label class="ft-field">Time<input class="ft-input ft-input-kg" type="text" name="time" inputmode="numeric" autocomplete="off" placeholder="27:51" required></label>
       <label class="ft-field ft-grow">Notes<input class="ft-input" type="text" name="notes" placeholder="How it felt"></label>
       <button class="ft-btn" type="submit">Save run</button>
     </form>
@@ -2476,6 +2477,14 @@
     const notesEl = form.querySelector('input[name="notes"]');
     const btn = form.querySelector('button[type="submit"]');
     if (dayEl && !dayEl.value) dayEl.value = todayStr();
+    // The time box opens the number pad, which has no colon, so the colons go in as you type: 2751 -> 27:51, 13210 -> 1:32:10.
+    if (timeEl) timeEl.addEventListener('input', () => {
+      const v = timeEl.value;
+      if (/[^\d:]/.test(v)) return;
+      const d = v.replace(/\D/g, '').slice(0, 6);
+      const f = d.length <= 2 ? d : d.length <= 4 ? d.slice(0, -2) + ':' + d.slice(-2) : d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
+      if (f !== v) timeEl.value = f;
+    });
     let timer = null;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2591,67 +2600,93 @@
   // ---------- Pages ----------
   const PAGES = ['home', 'log-workout', 'log-run', 'food', 'checkin', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
   let curPage = 'home';
+  // Where Home was scrolled to, and the button that was tapped, so going back lands in the same place.
+  let homeY = 0;
+  let lastTile = null;
+  // Progress bars on the page that just opened fill up from empty.
+  const growBars = (pg) => {
+    if (!pg || reduceMotion()) return;
+    requestAnimationFrame(() => pg.querySelectorAll('.gp-fill, .fd-fill, .ck-fill').forEach((f) => { f.classList.remove('gp-anim'); void f.offsetWidth; f.classList.add('gp-anim'); }));
+  };
   const openPage = (id, fromHash) => {
     if (!PAGES.includes(id)) id = 'home';
+    const from = curPage;
+    if (from === 'home' && id !== 'home') homeY = window.scrollY || 0;
     curPage = id;
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
     if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
     if (id === 'log-workout') wlRollover();
-    document.querySelectorAll('.ft').forEach((r) => { try { r.scrollIntoView({ block: 'start' }); } catch (e) { /* scroll only */ } });
+    const back = id === 'home' && from !== 'home';
+    if (back) window.scrollTo(0, homeY);
+    else document.querySelectorAll('.ft').forEach((r) => { try { r.scrollIntoView({ block: 'start' }); } catch (e) { /* scroll only */ } });
     // Move keyboard and screen-reader focus to the page that just opened (its heading), without scrolling.
-    document.querySelectorAll('.ft-page').forEach((pg) => { if (pg.id !== id) return; const h = pg.querySelector('h2') || pg.querySelector('h1'); if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) { /* focus only */ } } });
-    if (!reduceMotion()) document.querySelectorAll('.ft-page').forEach((s) => { s.classList.remove('ft-enter'); if (s.id === id) { void s.offsetWidth; s.classList.add('ft-enter'); } });
+    document.querySelectorAll('.ft-page').forEach((pg) => { if (pg.id !== id) return; const h = id === 'home' ? pg.querySelector('h1') : (pg.querySelector('h2') || pg.querySelector('h1')); if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) { /* focus only */ } } });
+    if (!reduceMotion()) {
+      document.querySelectorAll('.ft-page').forEach((s) => {
+        s.classList.remove('ft-enter', 'ft-return', 'ft-leave');
+        if (s.id !== id) return;
+        void s.offsetWidth;
+        s.classList.add(back ? 'ft-return' : 'ft-enter');
+        growBars(s);
+        // Take the class off once the entrance is over, so later redraws (new data, a sync) don't replay it.
+        clearTimeout(s.ftAnimT);
+        s.ftAnimT = setTimeout(() => s.classList.remove('ft-enter', 'ft-return'), 900);
+      });
+      document.querySelectorAll('.ft-came-from').forEach((t) => t.classList.remove('ft-came-from'));
+      if (back && lastTile) { void lastTile.offsetWidth; lastTile.classList.add('ft-came-from'); }
+    }
   };
+  // Going back Home: the page sinks away for a moment first.
+  let leaving = false;
+  const goHome = () => {
+    if (leaving || curPage === 'home') return;
+    const pg = document.getElementById(curPage);
+    if (reduceMotion() || !pg) { openPage('home'); return; }
+    leaving = true;
+    pg.classList.remove('ft-enter');
+    pg.classList.add('ft-leave');
+    setTimeout(() => { leaving = false; openPage('home'); }, 140);
+  };
+  // iPhone Safari only shows pressed (:active) styles once the page listens for touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
   // A tapped home button grows to fill the screen in its colour, then the page rises in.
   const reduceMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
   let wiping = false;
   // The tapped button bulges first, then the colour grows out of it.
   const wipeTo = (tile, id) => {
     if (wiping) return;
+    lastTile = tile;
     if (reduceMotion()) { openPage(id); return; }
     tile.classList.add('ft-press');
-    setTimeout(() => { wipeRun(tile, id); setTimeout(() => tile.classList.remove('ft-press'), 60); }, 160);
+    setTimeout(() => { wipeRun(tile, id); tile.classList.remove('ft-press'); }, 90);
   };
+  // The colour grows from the button to fill the screen, then fades as the page rises in.
   const wipeRun = (tile, id) => {
     const w = document.querySelector('.ft-wipe');
     if (!w || reduceMotion()) { openPage(id); return; }
     if (wiping) return;
     wiping = true;
-    // Work in the page's own coordinates, so the colour starts exactly on the button however the page is scrolled or framed.
-    const root = w.parentElement;
-    const rr = root.getBoundingClientRect();
-    const b0 = tile.getBoundingClientRect();
-    const vw = rr.width;
-    const vh = rr.height;
-    const r = { top: b0.top - rr.top, left: b0.left - rr.left, bottom: b0.bottom - rr.top, right: b0.right - rr.left, width: b0.width, height: b0.height };
-    const visTop = Math.max(0, -rr.top);
-    const visBot = Math.max(visTop + 1, Math.min(vh, window.innerHeight - rr.top));
-    const cy = r.top + r.height / 2;
-    let gT = visTop;
-    let gB = visBot;
-    if (gB - gT > 900) { gT = Math.max(visTop, cy - 450); gB = Math.min(visBot, gT + 900); }
-    const ins = (t, rt, b, l, rad) => 'inset(' + Math.round(t) + 'px ' + Math.round(rt) + 'px ' + Math.round(b) + 'px ' + Math.round(l) + 'px round ' + rad + 'px)';
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const b = tile.getBoundingClientRect();
+    const ins = (t, rt, bt, l, rad) => 'inset(' + Math.round(t) + 'px ' + Math.round(rt) + 'px ' + Math.round(bt) + 'px ' + Math.round(l) + 'px round ' + rad + 'px)';
     const tc = [...tile.classList].find((c) => c.indexOf('t-') === 0) || '';
     w.className = 'ft-wipe ' + tc;
     w.style.opacity = '';
-    w.style.clipPath = ins(r.top, vw - r.right, vh - r.bottom, r.left, 14);
+    w.style.clipPath = ins(b.top, vw - b.right, vh - b.bottom, b.left, 14);
     const icons = [...w.querySelectorAll('.ft-wipe-i')];
-    const icon = icons.find((s) => s.getAttribute('data-t') === tc) || null;
-    icons.forEach((s) => { s.style.display = s === icon ? 'block' : 'none'; });
-    if (icon) { icon.style.left = Math.round(vw / 2) + 'px'; icon.style.top = Math.round((gT + gB) / 2) + 'px'; }
+    const icon = icons.find((x) => x.getAttribute('data-t') === tc) || null;
+    icons.forEach((x) => { x.style.display = x === icon ? 'block' : 'none'; });
+    if (icon) { icon.style.left = Math.round(vw / 2) + 'px'; icon.style.top = Math.round(vh / 2) + 'px'; }
     w.hidden = false;
     void w.offsetWidth;
     w.classList.add('ft-wipe-grow');
-    w.style.clipPath = ins(gT, 0, vh - gB, 0, 22);
-    if (icon) { icon.style.left = Math.round(vw / 2) + 'px'; icon.style.top = Math.round((gT + gB) / 2) + 'px'; }
+    w.style.clipPath = ins(0, 0, 0, 0, 0);
     setTimeout(() => {
-      w.style.clipPath = 'none';
-      setTimeout(() => {
-        openPage(id);
-        w.classList.add('ft-wipe-out');
-        setTimeout(() => { w.hidden = true; w.className = 'ft-wipe'; w.style.clipPath = ''; wiping = false; }, 280);
-      }, 260);
-    }, 340);
+      openPage(id);
+      w.classList.add('ft-wipe-out');
+      setTimeout(() => { w.hidden = true; w.className = 'ft-wipe'; w.style.clipPath = ''; wiping = false; }, 240);
+    }, 300);
   };
   const goTo = (id) => openPage(id);
   const pageFromHash = () => {
@@ -2663,7 +2698,7 @@
     const pg = el && el.closest ? el.closest('.ft-page') : null;
     return pg ? pg.id : null;
   };
-  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-go'); if (b.classList.contains('ft-tile')) wipeTo(b, id); else openPage(id); }));
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-go'); if (b.classList.contains('ft-tile')) wipeTo(b, id); else if (id === 'home') goHome(); else openPage(id); }));
   { const p0 = pageFromHash(); if (p0 && p0 !== 'home') openPage(p0, true); }
   window.addEventListener('hashchange', () => { const p = pageFromHash() || 'home'; if (p !== curPage) openPage(p, true); });
   window.addEventListener('beforeprint', () => document.querySelectorAll('.ft-page').forEach((s) => { s.hidden = false; }));
@@ -2742,6 +2777,15 @@
     el.append(cards);
   });
 
+  // A home button's small line can show live status (today's session, km left); empty text puts its usual words back.
+  const setLive = (go, txt) => {
+    const el = document.querySelector('.ft-nav .ft-tile[data-go="' + go + '"] .ft-tile-s');
+    if (!el) return;
+    if (el.dataset.def == null) el.dataset.def = el.textContent;
+    const t = txt || el.dataset.def;
+    if (el.textContent !== t) el.textContent = t;
+    el.classList.toggle('ft-live', !!txt);
+  };
   dash.draw('week-plan', (box) => {
     box.replaceChildren();
     const ds = todayStr();
@@ -2750,7 +2794,12 @@
     const monday = t - dow * DAY;
     const { lifts, runs, loading, liftDone, liftNames } = daysDone();
     const w0 = wlWeek(ds);
-    box.append(mk('p', 'ft-note ag-cap', (w0 >= 1 && w0 <= 12 ? 'Week ' + w0 + ' of 12' + ([4, 8].includes(w0) ? ' (lighter week)' : w0 === 12 ? ' (test week)' : '') + ', ' : '') + fmtShort(new Date(monday)) + ' to ' + fmtShort(new Date(monday + 6 * DAY))));
+    const head = mk('div', 'ag-head');
+    head.append(mk('p', 'ft-note ag-cap', (w0 >= 1 && w0 <= 12 ? 'Week ' + w0 + ' of 12' + ([4, 8].includes(w0) ? ' (lighter week)' : w0 === 12 ? ' (test week)' : '') + ', ' : '') + fmtShort(new Date(monday)) + ' to ' + fmtShort(new Date(monday + 6 * DAY))));
+    box.append(head);
+    let planned = 0;
+    let doneN = 0;
+    let todayLive = '';
     for (let i = 0; i < 7; i += 1) {
       const dt = monday + i * DAY;
       const d = new Date(dt).toISOString().slice(0, 10);
@@ -2772,17 +2821,21 @@
       if (plan.lift && liftDone(d, plan.lift)) done.push('lift');
       if (plan.run && runs.has(d)) done.push('run');
       const need = (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
+      if (w >= 1 && w <= 12) { planned += need; doneN += Math.min(need, done.length); }
+      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? 'Today: ' + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
       const other = plan.lift && !done.includes('lift') && lifts.has(d) ? [...(liftNames.get(d) || [])].filter(Boolean).join(', ') : '';
       const st = mk('span', 'ag-st');
       if (plan.rest || !(w >= 1 && w <= 12)) st.textContent = '';
-      else if (need && done.length >= need) { st.textContent = 'Done ✓'; st.className = 'ag-st ft-good'; }
+      else if (need && done.length >= need) { st.textContent = 'Done ✓'; st.className = 'ag-st ft-good'; row.classList.add('ag-done'); }
       else if (done.length) st.textContent = 'Part done';
       else if (other) st.textContent = 'Did ' + other;
       else if (loading && d <= ds) st.textContent = '…';
-      else st.textContent = d < ds ? 'Missed' : d === ds ? 'To do' : '';
+      else { st.textContent = d < ds ? 'Missed' : d === ds ? 'To do' : ''; if (d < ds) st.classList.add('ag-miss'); if (d === ds) st.classList.add('ag-todo'); }
       row.append(when, what, st);
       box.append(row);
     }
+    if (planned && !loading) { const c = mk('span', 'ag-count' + (doneN >= planned ? ' ft-good' : ''), doneN + ' of ' + planned + ' done'); head.append(c); }
+    setLive('log-workout', todayLive);
   });
 
   // ---------- Goal progress ----------
@@ -2799,12 +2852,20 @@
       return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
     },
   };
+  let goalsGrown = false;
   dash.draw('goals', (box) => {
     box.replaceChildren();
-    const bar = (label, color, pct, big, sub) => {
+    // The first time real numbers arrive, let the bars fill up once.
+    if (!goalsGrown && firstRow('bench_summary').row) { goalsGrown = true; requestAnimationFrame(() => { if (!reduceMotion()) box.querySelectorAll('.gp-fill').forEach((f) => f.classList.add('gp-anim')); }); }
+    // big: text, or [number, rest] to show the rest smaller. chip: { text, st: 'ok' | 'warn' | 'bad' } for the verdict. tick: where you should be by now (%).
+    const bar = (label, color, pct, big, sub, chip, tick) => {
       const row = mk('div', 'gp-row');
       const top = mk('div', 'gp-top');
-      top.append(mk('span', 'gp-label', label), mk('span', 'gp-big', big));
+      const bigEl = mk('span', 'gp-big');
+      if (Array.isArray(big)) { bigEl.append(document.createTextNode(big[0])); if (big[1]) bigEl.append(mk('small', '', big[1])); } else bigEl.textContent = big;
+      top.append(mk('span', 'gp-label', label));
+      if (chip && chip.text) top.append(mk('span', 'gp-chip' + (chip.st ? ' gp-' + chip.st : ''), chip.text));
+      top.append(bigEl);
       const track = mk('div', 'gp-track');
       const p = isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
       track.setAttribute('role', 'progressbar');
@@ -2816,6 +2877,7 @@
       fill.style.width = p + '%';
       fill.style.background = color;
       track.append(fill);
+      if (tick != null && isFinite(tick) && tick > 0 && tick < 100) { const tk = mk('span', 'gp-tick'); tk.style.left = tick + '%'; tk.title = 'Where the plan has you today'; track.append(tk); }
       row.append(top, track);
       if (sub) row.append(mk('span', 'gp-sub', sub));
       box.append(row);
@@ -2825,19 +2887,22 @@
     if (B.row && isFinite(Number(B.row.recent_e1rm_kg))) {
       const e = Number(B.row.recent_e1rm_kg);
       const g = Number(B.row.goal_kg);
-      bar('Bench 1-rep max', '#D6336C', (e / g) * 100, fmtKg(e) + ' / ' + fmtKg(g) + ' kg',
-        'Estimated from ' + String(B.row.recent_set || '').replace(/^(\d+)x([\d.]+)kg$/, '$1 × $2 kg') + ' on ' + asDay(B.row.recent_date) + '. ' + (g - e > 0 ? fmtKg(g - e) + ' kg to go.' : 'Goal reached!'));
+      bar('Bench 1-rep max', '#D6336C', (e / g) * 100, [fmtKg(e), ' / ' + fmtKg(g) + ' kg'],
+        'Estimated from ' + String(B.row.recent_set || '').replace(/^(\d+)x([\d.]+)kg$/, '$1 × $2 kg') + ' on ' + asDay(B.row.recent_date) + '.',
+        g - e > 0 ? { text: fmtKg(g - e) + ' kg to go' } : { text: 'Goal reached', st: 'ok' });
+      setLive('lifts', 'Bench ' + fmtKg(e) + ' of ' + fmtKg(g) + ' kg');
     } else bar('Bench 1-rep max', '#D6336C', 0, '—', B.st === 'loading' ? 'Loading…' : '');
     // Running this week
     const ds = todayStr();
     const t = tParse(ds);
     const monday = t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
     let target = 0;
+    let byNow = 0;
     for (let i = 0; i < 7; i += 1) {
       const d = new Date(monday + i * DAY).toISOString().slice(0, 10);
       const w = wlWeek(d);
       const plan = planFor(d);
-      if (plan && plan.run && w >= 1 && w <= 12) target += planKm(RUN_PLAN[w - 1][plan.run - 1]);
+      if (plan && plan.run && w >= 1 && w <= 12) { const k = planKm(RUN_PLAN[w - 1][plan.run - 1]); target += k; if (d < ds) byNow += k; }
     }
     const R = dash.data('all_runs');
     const weekRuns = (R.status === 'ok' && Array.isArray(R.data) ? R.data : []).filter((r) => { const x = tParse(r.date); return x >= monday && x < monday + 7 * DAY; });
@@ -2848,9 +2913,13 @@
     const extra = extraKm > 0 ? ' Plus ' + fmtKg(extraKm) + ' km optional.' : '';
     const done = runs.reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
     if (R.status === 'loading') bar('Running this week', '#1C7ED6', 0, '—', 'Loading…');
-    else if (target > 0) bar('Running this week', '#1C7ED6', (done / target) * 100, fmtKg(done) + ' / ' + fmtKg(target) + ' km',
-      runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far. ' + (done >= target ? 'Week done!' : fmtKg(target - done) + ' km left in the plan.') + extra);
-    else bar('Running this week', '#1C7ED6', 0, fmtKg(done + extraKm) + ' km', 'No runs planned this week.');
+    else if (target > 0) {
+      bar('Running this week', '#1C7ED6', (done / target) * 100, [fmtKg(done), ' / ' + fmtKg(target) + ' km'],
+        runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far.' + (done >= target ? '' : ' ' + fmtKg(target - done) + ' km left in the plan.') + extra,
+        done >= target ? { text: 'Week done', st: 'ok' } : byNow - done > 0.5 ? { text: fmtKg(byNow - done) + ' km behind', st: 'warn' } : { text: 'On track', st: 'ok' },
+        (byNow / target) * 100);
+      setLive('log-run', done >= target ? 'Week done: ' + fmtKg(done) + ' km ✓' : fmtKg(target - done) + ' km left this week');
+    } else { bar('Running this week', '#1C7ED6', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); }
     // Cut
     const N = firstRow('bw_now');
     if (N.row && isFinite(Number(N.row.current_kg)) && isFinite(Number(N.row.target_start_kg))) {
@@ -2860,8 +2929,11 @@
       const cur = Number(N.row.current_kg);
       const tNow = N.row.target_kg == null ? null : Number(N.row.target_kg);
       const gap = tNow == null ? null : cur - tNow;
-      bar('Cut to ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, fmtKg(cur) + ' kg',
-        (tNow == null ? '' : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg. ') + (gap == null ? '' : gap > 0.5 ? fmtKg(gap) + ' kg behind pace.' : gap < -0.5 ? fmtKg(-gap) + ' kg ahead of pace.' : 'Right on pace.'));
+      const chip = gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
+      bar('Cut to ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
+        (tNow == null ? '' : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg.'),
+        chip, tNow == null ? null : ((start - tNow) / (start - end)) * 100);
+      setLive('bodyweight', fmtKg(cur) + ' kg' + (chip ? ' · ' + chip.text.toLowerCase() : ''));
     } else bar('Cut', '#0B9A6E', 0, '—', N.st === 'loading' ? 'Loading…' : '');
   });
 
