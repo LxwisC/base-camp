@@ -1,0 +1,174 @@
+/* Base Camp polish (Dec 2026): faster, smoother page changes, real tap feedback,
+   one button and card style everywhere, and the key numbers made bigger.
+   Loaded after every other style so it can tidy them without rewriting them. */
+
+:root { --r-control: 12px; --r-card: 14px; --r-pill: 999px; --color-bad: #c92a2a; }
+@media (prefers-color-scheme: dark) { :root { --color-bad: #ff6b6b; } }
+
+/* ---------- Native feel ---------- */
+html { overscroll-behavior-y: none; }
+.ft-input, .dash-select, .bc-field { font-size: 16px; min-height: 44px; }
+.ft-tile, .ft-back, .ft-btn, .ft-pill, .wl-tab, .wl-ghost, .fd-chip, .fd-navbtn, .cal-nb, .bc-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* The page title takes focus for screen readers when a page opens; it should never draw a box. */
+.ft-page > h2[tabindex="-1"]:focus, .ft-page h1[tabindex="-1"]:focus { outline: none; }
+
+/* One focus ring for keyboards, in the page's own colour. */
+#dash-root :is(button, a, [role="button"], summary):focus-visible { outline: 2.5px solid var(--accent, var(--color-fg)); outline-offset: 2px; }
+
+/* ---------- Buttons ---------- */
+.ft-btn, .ft-page .ft-btn, .bc-btn, .wl-tab, .cal-nb, .ft-input, .bc-field, .dash-select { border-radius: var(--r-control); }
+.ft-btn, .ft-page .ft-btn, .bc-btn, .ft-pill { font-weight: 600; min-height: 44px; }
+.ft-pill, .fd-chip, .fd-link, .ft-del { min-height: 44px; }
+.fd-seg-b { min-height: 44px; }
+.ft-btn:disabled, .ft-pill:disabled, .bc-btn:disabled, .fd-navbtn:disabled, .ck-nav .fd-navbtn:disabled { opacity: 0.4; pointer-events: none; }
+.bc-data .bc-btn.bc-primary, .bc-banner .bc-btn.bc-primary { background: var(--color-fg); border-color: var(--color-fg); color: var(--color-bg); }
+
+/* Text-only actions (+ Add set, Copy as text, Clear, Swap, Edit, Delete) become quiet pill buttons instead of underlined text. */
+.wl-ghost:not(.wl-x) { text-decoration: none; font-weight: 600; font-size: 14px; min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); }
+.wl-ex .wl-ghost:not(.wl-x) { background: var(--color-bg); }
+.wl-x { min-width: 44px; border-radius: var(--r-pill); }
+.wl-actions { gap: 8px; }
+/* One clear main button per page: Save workout and Save run run the full width. */
+.wl-actions > .ft-btn { flex: 1 0 100%; min-height: 52px; font-size: 16px; }
+#run-form > .ft-btn { flex: 1 0 100%; min-height: 52px; font-size: 16px; }
+.wl-exsave { background: color-mix(in srgb, var(--accent) 14%, var(--color-panel)) !important; color: var(--accent) !important; border-color: transparent !important; }
+/* Session tabs: keep "Push A" on one line. */
+.wl-tab { white-space: nowrap; font-size: 14px; padding: 4px 2px; }
+@media (max-width: 420px) { .wl-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+#food .fd-actions .ft-btn { flex: 1 1 0; }
+
+/* ---------- Tap feedback (iPhone needs a touch listener for :active, added in the page script) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .ft-btn, .ft-back, .ft-pill, .wl-tab, .wl-ghost, .fd-chip, .fd-navbtn, .fd-row, .cal-day, .cal-nb, .bc-btn, .plan-day summary, .fd-seg-b, .fd-link {
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease-out, background-color 0.2s ease-out;
+  }
+  :is(.ft-btn, .ft-back, .ft-pill, .wl-tab, .wl-ghost, .fd-chip, .fd-navbtn, .cal-day, .cal-nb, .bc-btn, .fd-seg-b):not(:disabled):active {
+    transform: scale(0.96); filter: brightness(0.92); transition-duration: 0.08s;
+  }
+  .fd-row:active, .plan-day summary:active { transform: scale(0.985); transition-duration: 0.08s; }
+  /* Home buttons press in like an iPhone button, instead of growing. */
+  .ft-nav .ft-tile { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease-out, filter 0.2s ease-out; }
+  .ft-nav .ft-tile:active, .ft-nav .ft-tile.ft-press { transform: scale(0.96); z-index: 2; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); filter: brightness(1.06); transition-duration: 0.1s; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ft-nav .ft-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3); }
+  .ft-nav .ft-tile:active { transform: scale(0.97); }
+}
+
+/* ---------- Page header: the Home button floats with you on long pages ---------- */
+.ft-page > .ft-back {
+  position: sticky; top: calc(env(safe-area-inset-top) + 8px); z-index: 30;
+  min-height: 44px; margin-bottom: 10px; padding: 0 16px 0 12px; gap: 4px; font-weight: 600;
+  background: color-mix(in srgb, var(--color-panel) 82%, transparent);
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+.ft-page > h2 { margin: 0 0 6px; line-height: 1.1; letter-spacing: -0.01em; }
+.ft-page > h2 + .ft-note { margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
+.ft-sub { margin-top: 28px; margin-bottom: 8px; font-size: var(--cds-font-size-heading); }
+
+/* ---------- Cards and spacing ---------- */
+.ft-page .wl-ex, .ft-page .ft-card, .ft-page .cal-card, .gp, .ag-day, #home .ft-today-card, .plan-day, .bc-data { border-radius: var(--r-card); }
+.ft-cards > .ft-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* The data/sync/backup corner of Home: three matching cards. */
+.ft-foot { border-top: 0; padding: var(--cds-pad-lg); margin-top: var(--cds-gap-sm); border: 1px solid var(--color-border-line); border-radius: var(--r-card); background: var(--color-panel); }
+.ft-foot-h, .bc-data h2 { font-size: var(--cds-font-size-heading); font-weight: 600; }
+.bc-data { margin-top: 12px; }
+.ft-table td { padding: 8px 8px 8px 0; }
+
+/* ---------- Key numbers ---------- */
+/* Big numbers in a bold, even-width sans so they read at a glance. */
+.ft-big, .ft-today-big, .gp-big { font-family: var(--font-anthropic-sans); font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ft-big { font-size: 30px; }
+.ft-today-big { font-size: 26px; }
+
+/* Goal progress */
+.gp { gap: 20px; padding: 18px 16px; }
+.gp-top { align-items: center; flex-wrap: wrap; row-gap: 2px; }
+.gp-label { font-size: 14px; color: var(--color-fg-muted); font-weight: 600; flex: 1 1 auto; }
+.gp-big { font-size: 28px; line-height: 1.05; order: 3; flex: 1 0 100%; margin-top: 2px; }
+.gp-big small { font-size: 15px; font-weight: 500; color: var(--color-fg-muted); letter-spacing: 0; }
+.gp-chip { order: 2; font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: var(--r-pill); white-space: nowrap; color: var(--color-fg-muted); background: color-mix(in srgb, currentColor 13%, transparent); }
+.gp-chip.gp-ok { color: var(--color-ok); }
+.gp-chip.gp-warn { color: var(--color-warn); }
+.gp-chip.gp-bad { color: var(--color-bad); }
+.gp-track { height: 12px; margin: 8px 0 6px; position: relative; overflow: visible; }
+.gp-fill { transform-origin: left center; }
+.gp-tick { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--color-fg); opacity: 0.55; }
+.gp-sub { font-size: 13px; line-height: 1.4; }
+
+/* This week */
+.ag-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+.ag-head .ag-cap { margin: 0; }
+.ag-count { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ag-st { padding: 4px 10px; border-radius: var(--r-pill); font-weight: 600; font-size: 12.5px; }
+.ag-st:empty { padding: 0; }
+.ag-st.ft-good { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 14%, transparent); }
+.ag-st.ag-miss { color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 12%, transparent); }
+.ag-today .ag-st.ag-todo { color: #fff; background: #E8590C; }
+.ag-day.ag-done .ag-item { color: var(--color-fg-muted); }
+.ag-today { background: color-mix(in srgb, #E8590C 6%, var(--color-panel)); }
+
+/* Live line on the home buttons (today's session, km left, calories) */
+.ft-nav .ft-tile-s.ft-live { opacity: 1; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* Food: "kcal left" is the number that matters */
+.fd-sum .fd-left { order: -1; font-size: 40px; line-height: 1; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.fd-sum .fd-big-n { font-size: 20px; }
+.fd-sum { display: flex; flex-direction: column; }
+.fd-extra { font-size: 12.5px; }
+.fd-daynav { justify-content: space-between; }
+.fd-meal { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--r-card); padding: 8px 14px; }
+.fd-meal-t { font-size: var(--cds-font-size-heading); }
+
+/* Check-in: clean coloured edge on the suggestion cards */
+.ck-sug { border: 1px solid var(--color-border-line); border-radius: var(--r-card); box-shadow: inset 4px 0 0 var(--accent); padding-left: 18px; font-size: 15px; }
+.ck-sug.ck-warn { box-shadow: inset 4px 0 0 var(--color-warn); }
+.ck-sug.ck-good { box-shadow: inset 4px 0 0 var(--color-ok); }
+.ck-sug.ck-info { box-shadow: inset 4px 0 0 var(--color-fg-muted); }
+.ck-big { font-size: 22px; letter-spacing: -0.01em; }
+
+/* ---------- Page change animation ---------- */
+/* The colour wipe now covers just the screen (cheaper to draw), and runs faster. */
+.ft-wipe { position: fixed; inset: 0; will-change: clip-path, opacity; }
+.ft-wipe-grow { transition: clip-path 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.ft-wipe-out { transition: opacity 0.22s ease-out; }
+.ft-wipe-i { filter: none; }
+.ft-wipe-grow .ft-wipe-i { transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  .ft-page.ft-enter > * { animation-duration: 0.32s; }
+  .ft-page.ft-enter > *:nth-child(2) { animation-delay: 0.03s; }
+  .ft-page.ft-enter > *:nth-child(3) { animation-delay: 0.06s; }
+  .ft-page.ft-enter > *:nth-child(4) { animation-delay: 0.09s; }
+  .ft-page.ft-enter > *:nth-child(5) { animation-delay: 0.12s; }
+  .ft-page.ft-enter > *:nth-child(n+6) { animation-delay: 0.14s; }
+  /* Home: only the buttons move, not the whole grid as well. */
+  .ft-home.ft-enter > .ft-nav { animation: none; }
+  .ft-home.ft-enter .ft-nav .ft-tile { animation-duration: 0.34s; }
+  /* Food and check-in draw into one box, so stagger the cards inside it. */
+  .ft-enter #food-app > .fd > *, .ft-enter #checkin-app > * > * { animation: ft-rise 0.32s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+  .ft-enter #food-app > .fd > *:nth-child(2), .ft-enter #checkin-app > * > *:nth-child(2) { animation-delay: 0.05s; }
+  .ft-enter #food-app > .fd > *:nth-child(3), .ft-enter #checkin-app > * > *:nth-child(3) { animation-delay: 0.08s; }
+  .ft-enter #food-app > .fd > *:nth-child(4), .ft-enter #checkin-app > * > *:nth-child(4) { animation-delay: 0.11s; }
+  .ft-enter #food-app > .fd > *:nth-child(5), .ft-enter #checkin-app > * > *:nth-child(5) { animation-delay: 0.14s; }
+  .ft-enter #food-app > .fd > *:nth-child(n+6), .ft-enter #checkin-app > * > *:nth-child(n+6) { animation-delay: 0.17s; }
+  .ft-home.ft-enter .ag-day { animation: ft-rise 0.32s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+  .ft-home.ft-enter .ag-day:nth-child(3) { animation-delay: 0.03s; }
+  .ft-home.ft-enter .ag-day:nth-child(4) { animation-delay: 0.06s; }
+  .ft-home.ft-enter .ag-day:nth-child(5) { animation-delay: 0.09s; }
+  .ft-home.ft-enter .ag-day:nth-child(n+6) { animation-delay: 0.12s; }
+  /* Going back Home: the page sinks away, then Home fades back in where you left it. */
+  .ft-page.ft-leave { animation: ft-sink 0.14s ease-in both; pointer-events: none; }
+  .ft-home.ft-return { animation: ft-fadein 0.26s ease-out both; }
+  .ft-home.ft-return .ft-nav .ft-tile, .ft-home.ft-return > * { animation: none; }
+  .ft-nav .ft-tile.ft-came-from { animation: ft-glow 0.7s ease-out both; }
+  /* Progress bars fill up when Home or a page opens. */
+  .gp-fill.gp-anim, .fd-fill.gp-anim, .ck-fill.gp-anim { animation: gp-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+@keyframes ft-sink { to { opacity: 0; transform: translateY(10px) scale(0.99); } }
+@keyframes ft-fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ft-glow { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 2px 6px rgba(0, 0, 0, 0.25); transform: scale(0.96); } 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--t1) 45%, transparent), 0 8px 18px rgba(0, 0, 0, 0.3); transform: scale(1.02); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 2px 6px rgba(0, 0, 0, 0.25); transform: none; } }
+@keyframes gp-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.fd-fill { transform-origin: left center; }
+.ck-fill { transform-origin: left center; }

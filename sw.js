@@ -1,6 +1,6 @@
 // Keeps Base Camp working offline. Bump VERSION whenever a file below changes,
 // so phones pick up the new copy the next time they open the app online.
-const VERSION = 'bc-v6';
+const VERSION = 'bc-v7';
 const FILES = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const FILES = [
   'app/food.css',
   'app/coach.js',
   'app/coach.css',
+  'app/polish.css',
   'vendor/zxing.min.js',
   'vendor/supabase.js',
   'vendor/d3.min.js',
