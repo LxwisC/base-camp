@@ -1,0 +1,66 @@
+// Backup and restore for the phone app, plus a first-run prompt to bring in a backup.
+(function () {
+  'use strict';
+  const bc = window.baseCamp;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const stamp = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+
+  const picker = mk('input');
+  picker.type = 'file';
+  picker.accept = '.json,application/json';
+  picker.hidden = true;
+  document.body.append(picker);
+
+  const messages = [];
+  const say = (text) => messages.forEach((m) => { m.textContent = text; });
+
+  const doBackup = async () => {
+    try {
+      await bc.saveFile({ filename: 'basecamp-backup-' + stamp() + '.json', data: JSON.stringify(bc.backup()) });
+      say('Backup made. Keep it somewhere safe, such as Files or iCloud Drive.');
+    } catch (e) { say("Couldn't make the backup: " + (e && e.message || e)); }
+  };
+  const doRestore = () => { picker.value = ''; picker.click(); };
+  picker.addEventListener('change', async () => {
+    const f = picker.files && picker.files[0];
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text());
+      bc.restore(obj);
+      const c = bc.counts();
+      say('Restored ' + c.workouts + ' logged workouts, ' + c.runs + ' runs and ' + c.weighins + ' weigh-ins' + (c.history ? ', plus your lifting history.' : '.'));
+      refreshBanner();
+    } catch (e) { say("Couldn't restore: " + (e && e.message || e)); }
+  });
+
+  // Panel at the foot of the home page.
+  const home = document.getElementById('home');
+  if (home) {
+    const box = mk('section', 'bc-data');
+    box.id = 'your-data';
+    box.append(mk('h2', '', 'Backup and restore'));
+    box.append(mk('p', '', 'Everything you log is kept on this phone only. Make a backup now and then, and use it to move to a new phone.'));
+    const row = mk('div', 'bc-row');
+    const b1 = mk('button', 'bc-btn', 'Back up data'); b1.type = 'button'; b1.addEventListener('click', doBackup);
+    const b2 = mk('button', 'bc-btn', 'Restore from backup'); b2.type = 'button'; b2.addEventListener('click', doRestore);
+    row.append(b1, b2);
+    const msg = mk('p', 'bc-msg'); msg.setAttribute('aria-live', 'polite');
+    messages.push(msg);
+    box.append(row, msg);
+    home.append(box);
+  }
+
+  // First run: nothing on this phone yet.
+  const banner = mk('div', 'bc-banner');
+  banner.append(mk('div', '', 'Welcome to Base Camp. To bring in your lifting history and everything you have logged so far, restore the backup file you were sent.'));
+  const bb = mk('button', 'bc-btn bc-primary', 'Restore from backup'); bb.type = 'button'; bb.addEventListener('click', doRestore);
+  const bmsg = mk('p', 'bc-msg'); messages.push(bmsg);
+  banner.append(bb, bmsg);
+  const refreshBanner = () => {
+    const c = bc.counts();
+    const empty = !c.history && !c.workouts && !c.runs && !c.weighins;
+    if (empty && !banner.isConnected) { const root = document.getElementById('dash-root'); if (root) root.prepend(banner); }
+    if (!empty && banner.isConnected) setTimeout(() => banner.remove(), 2500);
+  };
+  refreshBanner();
+})();
