@@ -255,15 +255,17 @@
     });
     return out;
   };
+  const listeners = [];
+  const notify = (coll, id) => { const d = store[coll][id]; listeners.forEach((fn) => { try { fn(coll, id, d === undefined ? null : clone(d)); } catch (e) { console.error(e); } }); };
   const db = {
     doc(path) {
       const { coll, id } = parsePath(path);
       return {
         id,
         async get() { const d = store[coll][id]; return d ? { exists: true, id, data: clone(d) } : null; },
-        async set(data) { const prev = store[coll][id]; store[coll][id] = clone(data); try { saveColl(coll); } catch (e) { if (prev) store[coll][id] = prev; else delete store[coll][id]; throw e; } changed(); },
-        async update(data) { const prev = store[coll][id]; store[coll][id] = deepMerge(prev || {}, clone(data)); try { saveColl(coll); } catch (e) { if (prev) store[coll][id] = prev; else delete store[coll][id]; throw e; } changed(); },
-        async delete() { const prev = store[coll][id]; delete store[coll][id]; try { saveColl(coll); } catch (e) { if (prev) store[coll][id] = prev; throw e; } changed(); },
+        async set(data) { const prev = store[coll][id]; store[coll][id] = clone(data); try { saveColl(coll); } catch (e) { if (prev) store[coll][id] = prev; else delete store[coll][id]; throw e; } changed(); notify(coll, id); },
+        async update(data) { const prev = store[coll][id]; store[coll][id] = deepMerge(prev || {}, clone(data)); try { saveColl(coll); } catch (e) { if (prev) store[coll][id] = prev; else delete store[coll][id]; throw e; } changed(); notify(coll, id); },
+        async delete() { const prev = store[coll][id]; delete store[coll][id]; try { saveColl(coll); } catch (e) { if (prev) store[coll][id] = prev; throw e; } changed(); notify(coll, id); },
       };
     },
   };
@@ -323,6 +325,38 @@
     Object.assign(files, nextFiles);
     COLLECTIONS.forEach((c) => { store[c] = nextStore[c]; });
     changed();
+    restoreListeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  };
+  const restoreListeners = [];
+
+  // ---------- For sync ----------
+  // Every saved item as {coll, id, data}; the history files use coll '_file' and data {text}.
+  const allDocs = () => {
+    const out = [];
+    COLLECTIONS.forEach((c) => Object.keys(store[c]).forEach((id) => out.push({ coll: c, id, data: clone(store[c][id]) })));
+    Object.keys(FILE_SETS).forEach((id) => { if (files[id] != null) out.push({ coll: '_file', id, data: { text: files[id] } }); });
+    return out;
+  };
+  // Changes from the server: [{coll, id, data, deleted}]. Saved without being sent back.
+  const applyRemote = (rows) => {
+    const touched = new Set();
+    rows.forEach((r) => {
+      if (r.coll === '_file') {
+        if (!(r.id in FILE_SETS)) return;
+        files[r.id] = r.deleted || !r.data ? null : String(r.data.text == null ? '' : r.data.text);
+        touched.add('file.' + r.id);
+      } else if (COLLECTIONS.includes(r.coll)) {
+        if (r.deleted || r.data == null) delete store[r.coll][r.id]; else store[r.coll][r.id] = r.data;
+        touched.add('store.' + r.coll);
+      }
+    });
+    if (!touched.size) return 0;
+    touched.forEach((k) => {
+      if (k.startsWith('file.')) { const id = k.slice(5); if (files[id] == null) lsDel(k); else lsSet(k, files[id]); }
+      else lsSet(k, store[k.slice(6)]);
+    });
+    changed();
+    return rows.length;
   };
   const counts = () => ({
     workouts: Object.keys(store.workouts).length,
@@ -330,5 +364,9 @@
     weighins: Object.keys(store.weighins).length,
     history: files.lifts != null,
   });
-  window.baseCamp = { backup, restore, counts, saveFile, start };
+  window.baseCamp = {
+    backup, restore, counts, saveFile, start, allDocs, applyRemote,
+    onLocalChange: (fn) => listeners.push(fn),
+    onRestore: (fn) => restoreListeners.push(fn),
+  };
 })();

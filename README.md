@@ -8,11 +8,18 @@ It's a static site (no build step) hosted on GitHub Pages. Open it in Safari on 
 
 Nothing personal is in this repository. Everything logged in the app is kept in the phone's own browser storage. The home page has **Back up data** and **Restore from backup**, which save and load a `basecamp-backup-YYYY-MM-DD.json` file holding the lifting history and every logged workout, run and weigh-in.
 
+## Sync
+
+With `app/config.js` filled in (Supabase project URL and anon key), the home page gets a **Sync** panel: sign in with email and password, and every change is sent to Supabase in the background and pulled onto other devices. Changes made offline wait and go up when back online. `supabase/schema.sql` creates the one `docs` table, with row-level security so each account only sees its own rows.
+
 ## Files
 
 - `index.html`: the page (moved over from the original Claude artifact).
 - `app/runtime.js`: the small runtime the page runs on: datasets, calculations, drawings, and saving to browser storage.
 - `app/data-panel.js`: backup and restore.
+- `app/sync.js`, `app/config.js`: sync to Supabase.
+- `supabase/schema.sql`: database setup for sync.
 - `app/theme.css`: colours, fonts and spacing, light and dark.
 - `sw.js`: offline support. Bump `VERSION` in it whenever a file changes.
 - `vendor/d3.min.js`: d3 v7 for the charts (ISC licence, see `vendor/d3-LICENSE`).
+- `vendor/supabase.js`: supabase-js 2.120.1 (MIT licence, see `vendor/supabase-LICENSE`).
