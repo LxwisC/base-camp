@@ -98,3 +98,6 @@
 #food .ft-btn { background: #5C940D; border-color: #5C940D; color: #fff; }
 #food .ft-btn.fd-btn2 { background: var(--color-panel); border-color: var(--color-border-line); color: var(--color-fg); }
 @media (prefers-color-scheme: dark) { #food { --accent: #8CC152; } #food .dash-select { color: var(--color-fg); } }
+.fd-smart { gap: 4px; }
+.fd-smart-n { font-size: var(--cds-font-size-heading); }
+.fd-smart .ft-note { margin: 0; }
