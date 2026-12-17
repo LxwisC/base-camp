@@ -28,7 +28,7 @@
       const obj = JSON.parse(await f.text());
       bc.restore(obj);
       const c = bc.counts();
-      say('Restored ' + c.workouts + ' logged workouts, ' + c.runs + ' runs and ' + c.weighins + ' weigh-ins' + (c.history ? ', plus your lifting history.' : '.'));
+      say('Restored ' + c.workouts + ' logged workouts, ' + c.runs + ' runs and ' + c.weighins + ' weigh-ins' + (c.food ? ', ' + c.food + ' food entries' : '') + (c.history ? ', plus your lifting history.' : '.'));
       refreshBanner();
     } catch (e) { say("Couldn't restore: " + (e && e.message || e)); }
   });
@@ -58,7 +58,7 @@
   banner.append(bb, bmsg);
   const refreshBanner = () => {
     const c = bc.counts();
-    const empty = !c.history && !c.workouts && !c.runs && !c.weighins;
+    const empty = !c.history && !c.workouts && !c.runs && !c.weighins && !c.food;
     if (empty && !banner.isConnected) { const root = document.getElementById('dash-root'); if (root) root.prepend(banner); }
     if (!empty && banner.isConnected) setTimeout(() => banner.remove(), 2500);
   };

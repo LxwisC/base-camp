@@ -92,3 +92,9 @@
   .fd-nut-r { grid-template-columns: 1fr 6em 6em; }
   .fd-seg-b { font-size: 12.5px; }
 }
+.ft-field.fd-check { flex-direction: row; align-items: center; }
+.fd-gap { margin-left: 0.6em; }
+#food { --accent: #5C940D; }
+#food .ft-btn { background: #5C940D; border-color: #5C940D; color: #fff; }
+#food .ft-btn.fd-btn2 { background: var(--color-panel); border-color: var(--color-border-line); color: var(--color-fg); }
+@media (prefers-color-scheme: dark) { #food { --accent: #8CC152; } #food .dash-select { color: var(--color-fg); } }

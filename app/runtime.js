@@ -317,7 +317,8 @@
     const nextFiles = {};
     Object.keys(FILE_SETS).forEach((id) => { const v = obj.files && obj.files[id]; nextFiles[id] = typeof v === 'string' ? v : null; });
     const nextStore = {};
-    COLLECTIONS.forEach((c) => { const v = obj.store && obj.store[c]; nextStore[c] = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
+    // A collection the file doesn't have at all (such as food in a backup made before the food page) is kept as it is.
+    COLLECTIONS.forEach((c) => { const has = obj.store && Object.prototype.hasOwnProperty.call(obj.store, c); const v = has ? obj.store[c] : store[c]; nextStore[c] = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
     const old = backup();
     try {
       Object.keys(nextFiles).forEach((id) => { if (nextFiles[id] == null) lsDel('file.' + id); else lsSet('file.' + id, nextFiles[id]); });
@@ -367,6 +368,7 @@
     workouts: Object.keys(store.workouts).length,
     runs: Object.keys(store.runs).length,
     weighins: Object.keys(store.weighins).length,
+    food: Object.keys(store.food_log).length,
     history: files.lifts != null,
   });
   window.baseCamp = {
