@@ -28,6 +28,8 @@
   const FULL_DAY = 0.65; // a day counts as fully logged at 65% of its target or more
   const FLOOR = 2000; // never set the base below this
   const BENCH_GOAL = 140;
+  // Lifts the strength trend looks at: the heavy compound ones, not accessories (too noisy).
+  const MAIN_LIFTS = ['Bench press', 'Paused bench press', 'Incline dumbbell press', 'Machine shoulder press', 'Lat pulldown', 'Pull ups', 'High T-bar row', 'Machine row', 'Seated cable row', 'Leg press', 'Squat', 'Romanian deadlift'];
   const RATES = [[0, 'Maintain'], [0.25, 'Lose 0.25% a week'], [0.5, 'Lose 0.5% a week (the plan)'], [0.75, 'Lose 0.75% a week'], [1, 'Lose 1% a week']];
 
   // ---------- Small helpers ----------
@@ -46,24 +48,33 @@
   const fmtInt = (v) => (v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('en-GB'));
   const fmt1 = (v) => (v == null || !isFinite(v) ? '—' : (Math.round(v * 10) / 10).toFixed(1));
   const fmtKm = (v) => (v == null || !isFinite(v) ? '—' : String(Math.round(v * 10) / 10));
-  const signed = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '±') + f(Math.abs(v));
+  const signed = (v, f) => { const t = f(Math.abs(v)); const zero = !Number(String(t).replace(/,/g, '')); return (zero ? '±' : v > 0 ? '+' : '−') + t; };
   const round10 = (v) => Math.round(v / 10) * 10;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const rows = (id) => { try { const r = window.dash.data(id); return r && r.status === 'ok' && Array.isArray(r.data) ? r.data : []; } catch (e) { return []; } };
   const loading = (id) => { try { const r = window.dash.data(id); return !r || r.status === 'loading'; } catch (e) { return true; } };
 
   // Food settings live in nutrition/settings (written by the food page). smart and rate are new.
-  const settings = () => {
-    const s = rows('nutrition').find((r) => r.id === 'settings') || {};
-    const n = (v, d) => (v != null && v !== '' && isFinite(Number(v)) ? Number(v) : d);
-    return {
-      kcal: n(s.kcal, 2500) || 2500,
-      protein: n(s.protein, 170) || 170,
-      perKm: n(s.perKm, 70),
-      runBonus: s.runBonus !== false,
-      smart: s.smart !== false,
-      rate: clamp(n(s.rate, 0.5), 0, 1),
-    };
+  const numOr = (v, d) => (v != null && v !== '' && isFinite(Number(v)) ? Number(v) : d);
+  const clean = (s) => ({
+    kcal: numOr(s.kcal, 2500) || 2500,
+    protein: numOr(s.protein, 170) || 170,
+    perKm: numOr(s.perKm, 70),
+    runBonus: s.runBonus !== false,
+    smart: s.smart !== false,
+    rate: clamp(numOr(s.rate, 0.5), 0, 1),
+  });
+  const rawSettings = () => rows('nutrition').find((r) => r.id === 'settings') || {};
+  const settings = () => clean(rawSettings());
+  // The food page keeps a history of target changes (hist: [{from, kcal, rate, perKm, runBonus}]), so
+  // changing the pace or starting calories only affects weeks from then on, not the past.
+  const settingsAt = (ds) => {
+    const raw = rawSettings();
+    const h = Array.isArray(raw.hist) ? raw.hist.filter((x) => x && isDate(String(x.from))).sort((a, b) => (a.from < b.from ? -1 : 1)) : [];
+    if (!h.length) return clean(raw);
+    let pick = h[0];
+    h.forEach((x) => { if (x.from <= ds) pick = x; });
+    return clean(Object.assign({}, raw, pick));
   };
 
   // ---------- Data ----------
@@ -90,17 +101,17 @@
   const trendOf = (weigh) => {
     const dates = [...weigh.keys()].sort();
     const pts = [];
-    let t = null;
+    // Start from the median of the first few weigh-ins, so one odd first reading can't skew the trend.
+    const first = dates.slice(0, 5).map((d) => weigh.get(d)).sort((a, b) => a - b);
+    let t = first.length ? first[Math.floor((first.length - 1) / 2)] : null;
     let prev = null;
     dates.forEach((d) => {
-      let kg = weigh.get(d);
-      if (t == null) t = kg;
-      else {
-        kg = clamp(kg, t - 2, t + 2);
-        const a = 1 - Math.pow(0.9, Math.max(1, daysBetween(prev, d)));
-        t += a * (kg - t);
-      }
-      pts.push({ date: d, kg, trend: t });
+      const raw = weigh.get(d);
+      const gap = prev ? Math.max(1, daysBetween(prev, d)) : 1;
+      const band = 2 + 0.15 * (prev ? gap : 0); // allow more change after a gap
+      const kg = clamp(raw, t - band, t + band);
+      t += (1 - Math.pow(0.9, gap)) * (kg - t);
+      pts.push({ date: d, kg: raw, trend: t });
       prev = d;
     });
     const at = (ds) => { let v = null; for (const p of pts) { if (p.date > ds) break; v = p.trend; } return v; };
@@ -108,7 +119,16 @@
   };
 
   // Least-squares slope of weight against time (kg a day) and its standard error.
-  const slopeOf = (pts) => {
+  // Robust: fit, drop readings far off the line (3 × the median miss, at least 1.5 kg), fit again.
+  const slopeOf = (all) => {
+    const f = fitLine(all);
+    if (!f) return null;
+    const res = all.map((p) => Math.abs(p.kg - f.at(p.date)));
+    const mad = res.slice().sort((a, b) => a - b)[Math.floor(res.length / 2)];
+    const keep = all.filter((p, i) => res[i] <= Math.max(1.5, 3 * mad * 1.4826));
+    return keep.length >= 3 && keep.length < all.length ? fitLine(keep) : f;
+  };
+  const fitLine = (pts) => {
     const n = pts.length;
     if (n < 3) return null;
     const x0 = pts[0].date;
@@ -123,13 +143,13 @@
     let rss = 0;
     xs.forEach((x, i) => { const r = ys[i] - (my + b * (x - mx)); rss += r * r; });
     const se = Math.sqrt(rss / Math.max(1, n - 2) / sxx);
-    return { b, se };
+    return { b, se, at: (d) => my + b * (daysBetween(x0, d) - mx) };
   };
 
   const bonusFor = (s, km) => (s.runBonus && km > 0 ? round10(km * s.perKm) : 0);
 
   // What the window ending the day before `end` says about maintenance.
-  const observe = (g, tr, s, end) => {
+  const observe = (g, tr, s, end, base) => {
     let win = WIN;
     let w = tr.pts.filter((p) => p.date >= addDays(end, -win) && p.date < end);
     if (w.length < 12) { win = WIN_LONG; w = tr.pts.filter((p) => p.date >= addDays(end, -win) && p.date < end); }
@@ -138,7 +158,7 @@
       const d = addDays(end, -i);
       const f = g.food.get(d);
       const km = g.km.get(d) || 0;
-      if (f && f.kcal >= FULL_DAY * (s.kcal + bonusFor(s, km))) { valid += 1; net += f.kcal - (s.runBonus ? km * s.perKm : 0); }
+      if (f && f.kcal >= FULL_DAY * ((base || s.kcal) + bonusFor(s, km))) { valid += 1; net += f.kcal - (s.runBonus ? km * s.perKm : 0); }
     }
     const span = w.length ? daysBetween(w[0].date, w[w.length - 1].date) : 0;
     const need = { days: Math.max(0, MIN_DAYS - valid), weigh: Math.max(0, MIN_WEIGH - w.length), span: Math.max(0, MIN_SPAN - span) };
@@ -147,7 +167,8 @@
     if (!sl) return { ok: false, valid, weighins: w.length, need, win };
     const intake = net / valid;
     const tdee = intake - sl.b * RHO;
-    const sd = Math.sqrt(Math.pow(RHO * sl.se, 2) + LOG_SD * LOG_SD);
+    // Windows overlap (3 weeks looked at each week), so each one counts for less: variance × 3.
+    const sd = Math.sqrt(3 * (Math.pow(RHO * sl.se, 2) + LOG_SD * LOG_SD));
     return { ok: true, valid, weighins: w.length, need, win, intake, slope: sl.b, tdee, sd };
   };
 
@@ -155,16 +176,17 @@
   // One record per Monday from the first week with food logged: the maintenance estimate and the base
   // target for that week. Recomputed from the logs whenever they change.
   let cache = { key: '', model: null };
-  const signature = (s) => {
-    let k = 0; let p = 0; let w = 0; let r = 0;
-    rows('food_log').forEach((e) => { k += Number(e.n && e.n.kcal) || 0; p += 1; });
-    rows('weighins').forEach((x) => { w += (Number(x.kg) || 0) * (String(x.date).length + 1); });
-    rows('all_runs').forEach((x) => { r += Number(x.distance_km) || 0; });
-    return [todayStr(), JSON.stringify(s), p, Math.round(k), rows('weighins').length, Math.round(w * 10), rows('all_runs').length, Math.round(r * 10)].join('|');
+  const signature = () => {
+    let h = 7;
+    const mix = (str) => { for (let i = 0; i < str.length; i += 1) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; };
+    rows('food_log').forEach((e) => mix(String(e.date) + ':' + (e.n && e.n.kcal) + ':' + (e.n && e.n.protein) + ';'));
+    rows('weighins').forEach((x) => mix(String(x.date) + ':' + x.kg + ';'));
+    rows('all_runs').forEach((x) => mix(String(x.date) + ':' + x.distance_km + ';'));
+    return [todayStr(), JSON.stringify(rawSettings()), rows('food_log').length, rows('weighins').length, rows('all_runs').length, h].join('|');
   };
   const model = () => {
     const s = settings();
-    const key = signature(s);
+    const key = signature();
     if (cache.key === key && cache.model) return cache.model;
     const g = gather();
     const tr = trendOf(g.weigh);
@@ -173,12 +195,15 @@
     const today = todayStr();
     if (foodDays.length) {
       const startW = (tr.at(foodDays[0]) || (tr.pts[0] && tr.pts[0].trend)) || 86.5;
-      let maint = s.kcal + s.rate / 100 * startW * RHO / 7;
+      const s0 = settingsAt(foodDays[0]);
+      let maint = s0.kcal + s0.rate / 100 * startW * RHO / 7;
       let sd = PRIOR_SD;
-      let base = s.kcal;
+      let base = s0.kcal;
       let learned = false;
       for (let m = addDays(mondayOf(foodDays[0]), 7); m <= mondayOf(today); m = addDays(m, 7)) {
-        const o = observe(g, tr, s, m);
+        const sw = settingsAt(addDays(m, -1));
+        if (!learned) { base = sw.kcal; maint = sw.kcal + sw.rate / 100 * (tr.at(addDays(m, -1)) || startW) * RHO / 7; }
+        const o = observe(g, tr, sw, m, base);
         const prevMaint = maint;
         const prevBase = base;
         let why = '';
@@ -191,7 +216,7 @@
         }
         const tw = tr.at(addDays(m, -1)) || startW;
         if (learned) {
-          const deficit = s.rate / 100 * tw * RHO / 7;
+          const deficit = sw.rate / 100 * tw * RHO / 7;
           const want = Math.max(maint - deficit, FLOOR, maint - 750, maint * 0.75);
           base = round10(clamp(want, prevBase - STEP, prevBase + STEP));
           const lossPct = o.ok ? -o.slope * 7 / tw * 100 : null;
@@ -201,14 +226,15 @@
       }
     }
     // How close the next check-in is to having enough data, counting up to today.
-    const nextObs = observe(g, tr, s, addDays(today, 1));
+    const lastRec = weeks.length ? weeks[weeks.length - 1] : null;
+    const nextObs = observe(g, tr, s, addDays(today, 1), lastRec && lastRec.learned ? lastRec.base : s.kcal);
     const mdl = { s, g, tr, weeks, nextObs };
     cache = { key, model: mdl };
     return mdl;
   };
   const weekRec = (ds) => { const m = model(); let r = null; for (const w of m.weeks) { if (w.monday > ds) break; r = w; } return r; };
   // Base target for a day (before the run bonus), or null when the smart target is off.
-  const baseFor = (ds) => { const m = model(); if (!m.s.smart) return null; const r = weekRec(ds); return r ? r.base : m.s.kcal; };
+  const baseFor = (ds) => { const m = model(); if (!m.s.smart) return null; const r = weekRec(ds); return r && r.learned ? r.base : settingsAt(ds).kcal; };
   const confidence = (sd) => (sd < 100 ? 'High' : sd < 200 ? 'Medium' : 'Low');
   const needText = (o) => {
     const p = [];
@@ -288,7 +314,9 @@
 
     // Lifting.
     let planned = 0; let done = 0; const missed = [];
-    days.forEach((d) => { const p = plan(d); if (p && p.lift) { planned += 1; if (p.liftDone) done += 1; else if (d <= todayStr()) missed.push(p.lift); } });
+    // In a week that's still going, only count what was planned up to today.
+    const upTo = todayStr();
+    days.forEach((d) => { const p = plan(d); if (p && p.lift && d <= upTo) { planned += 1; if (p.liftDone) done += 1; else if (d < upTo) missed.push(p.lift); } });
     const sessions = rows('session_log').filter((r) => r.date >= m && r.date <= e).length;
     const L = liftE1();
     const benchEx = ['Bench press', 'Paused bench press'];
@@ -296,14 +324,15 @@
     const flat4 = L.bestIn('Bench press', addDays(e, -27), e);
     // Strength trend: best of the last 2 weeks against the 2 weeks before, per lift.
     const drops = []; const ups = [];
-    L.exercises.forEach((ex) => {
+    L.exercises.filter((ex) => MAIN_LIFTS.includes(ex)).forEach((ex) => {
       const a = L.bestIn(ex, addDays(m, -7), e); const b = L.bestIn(ex, addDays(m, -21), addDays(m, -8));
       if (a && b) { const c = (a - b) / b * 100; if (c <= -3) drops.push({ ex, c }); else if (c >= 3) ups.push({ ex, c }); }
     });
 
     // Running.
     let plannedKm = 0; let plannedLong = 0;
-    days.forEach((d) => { const p = plan(d); if (p && p.runKm) { plannedKm += p.runKm; if (p.run === 'Long') plannedLong = Math.max(plannedLong, p.runKm); } });
+    let weekKm = 0;
+    days.forEach((d) => { const p = plan(d); if (p && p.runKm) { weekKm += p.runKm; if (d <= upTo) plannedKm += p.runKm; if (p.run === 'Long') plannedLong = Math.max(plannedLong, p.runKm); } });
     const wkRuns = g.runs.filter((r) => r.date >= m && r.date <= e);
     const km = wkRuns.reduce((a, r) => a + r.km, 0);
     const longest = wkRuns.reduce((a, r) => Math.max(a, r.km), 0);
@@ -314,7 +343,8 @@
       m, e, weight: { avg: wkAvg, lastAvg, n: thisW.length, pct, prevPct, firstWeek: weightFirstWeek, trend: trA },
       food: { logged, full, avgKcal, avgTarget, avgProt, protHit, bigDays, avgOver: avg(overBy) },
       lift: { planned, done, missed, sessions, bench, flat4, drops, ups },
-      run: { plannedKm, plannedLong, km, longest, longest30, count: wkRuns.length },
+      run: { plannedKm, weekKm, plannedLong, km, longest, longest30, count: wkRuns.length },
+      going: e >= upTo,
       planWeek: pw >= 1 && pw <= 12 ? pw : 0,
     };
   };
@@ -331,9 +361,10 @@
     const loss = W.weight.pct == null ? null : -W.weight.pct;
     const prevLoss = W.weight.prevPct == null ? null : -W.weight.prevPct;
     const thin = W.food.full < 5 || W.weight.n < 3;
-    // 1. Not enough data.
-    if (thin) {
+    // 1. Not enough data (only once the week is over).
+    if (thin && !W.going) {
       if (!W.food.logged && !W.weight.n) add('info', 'Nothing logged for food or weight this week, so there\'s not much to go on. Weigh in each morning and log your food to get a proper read.');
+      else if (!W.food.full) add('info', 'No full days of food logged this week' + (W.weight.n ? ', so the calorie read is rough.' : ' and no weigh-ins, so this read is rough.') + ' Aim for 5+ days of each.');
       else add('info', 'Only ' + W.food.full + ' fully logged food day' + (W.food.full === 1 ? '' : 's') + ' and ' + W.weight.n + ' weigh-in' + (W.weight.n === 1 ? '' : 's') + ' this week, so this read is rough. Aim for 5+ of each.');
     }
     // 2. Losing too fast.
@@ -343,7 +374,7 @@
     // 3. Strength dropping.
     const benchDrop = W.lift.bench.find((b) => b.before && (b.now - b.before) / b.before * 100 < -5);
     if (benchDrop || W.lift.drops.length >= 3) {
-      const what = benchDrop ? benchDrop.ex + ' is down ' + Math.round((benchDrop.before - benchDrop.now) / benchDrop.before * 100) + '%' : W.lift.drops.length + ' lifts are down 3% or more';
+      const what = benchDrop ? benchDrop.ex + ' is down ' + Math.round((benchDrop.before - benchDrop.now) / benchDrop.before * 100) + '%' : W.lift.drops.map((x) => x.ex).join(', ') + ' are down 3% or more';
       if (loss != null && loss > 0.7) add('warn', what + ' while losing quickly. Add 100–150 kcal of carbs on lifting days.');
       else add('warn', what + '. Check sleep, and keep hard runs away from heavy bench days.');
     }
@@ -356,12 +387,14 @@
     if (!thin && loss != null && prevLoss != null && loss < 0.25 && prevLoss < 0.25 && s.rate > 0) {
       const onTarget = W.food.avgOver != null && W.food.avgTarget && Math.abs(W.food.avgOver) <= 0.05 * W.food.avgTarget;
       if (W.food.full >= 6 && onTarget) add('tip', 'Weight has stalled for 2 weeks. ' + (s.smart ? (tgtMove < 0 ? 'Your smart target drops ' + (-tgtMove) + ' kcal from Monday.' : 'Your smart target will come down as the trend confirms it.') : 'Drop 150 kcal a day.'));
+      else if (W.food.full >= 6 && W.food.avgOver < 0) add('tip', 'Weight has stalled for 2 weeks on about ' + fmtInt(-W.food.avgOver) + ' kcal under target. Real intake may be higher than logged: weigh oils, sauces and snacks for a week.');
+      else if (W.food.full >= 6) add('tip', 'Weight has stalled for 2 weeks with calories ' + fmtInt(W.food.avgOver) + ' over target on average. Bring the average back to target first.');
       else add('tip', 'Weight has stalled for 2 weeks. Log every day for a week before changing anything, so the numbers are right.');
     }
     // 7. Runs under plan.
-    if (W.run.plannedKm && W.run.km < 0.8 * W.run.plannedKm) add('tip', 'Ran ' + fmtKm(W.run.km) + ' of ' + fmtKm(W.run.plannedKm) + ' km. Don\'t add the missed km on. Just protect next week\'s long run.');
+    if (!W.going && W.run.plannedKm && W.run.km < 0.8 * W.run.plannedKm) add('tip', 'Ran ' + fmtKm(W.run.km) + ' of ' + fmtKm(W.run.plannedKm) + ' km. Don\'t add the missed km on. Just protect next week\'s long run.');
     // 8. Lifting under plan.
-    if (W.lift.planned && W.lift.done < W.lift.planned - 1) add('tip', W.lift.done + ' of ' + W.lift.planned + ' planned sessions this week. If time is short, keep the bench and leg sessions first.');
+    if (!W.going && W.lift.planned && W.lift.done < W.lift.planned - 1) add('tip', W.lift.done + ' of ' + W.lift.planned + ' planned sessions this week. If time is short, keep the bench and leg sessions first.');
     // 9. Big days.
     if (W.food.full >= 3 && W.food.avgTarget && (W.food.avgOver > 0.1 * W.food.avgTarget || W.food.bigDays >= 3)) add('tip', W.food.bigDays >= 3 ? W.food.bigDays + ' days were 300+ kcal over target. The average was ' + fmtInt(W.food.avgOver) + ' kcal over.' : 'Calories averaged ' + fmtInt(W.food.avgOver) + ' kcal over target this week.');
     // 10. All good.
@@ -428,7 +461,7 @@
     const pct = W.weight.pct;
     row.append(
       stat('Average this week', W.weight.avg != null ? fmt1(W.weight.avg) + ' kg' : '—', W.weight.n + ' of 7 weigh-ins'),
-      stat('Change', pct != null ? signed(pct, fmt1) + '%' : '—', W.weight.lastAvg != null && W.weight.avg != null ? signed(W.weight.avg - W.weight.lastAvg, (v) => fmt1(v)) + ' kg on last week' : 'Needs 2 weeks of weigh-ins', pct == null ? '' : -pct > 1 ? 'ck-warn' : -pct >= s.rate * 0.5 && s.rate > 0 ? 'ck-ok' : ''),
+      stat('Change', pct != null ? signed(pct, fmt1) + '%' : '—', W.weight.lastAvg != null && W.weight.avg != null ? signed(W.weight.avg - W.weight.lastAvg, (v) => fmt1(v)) + ' kg on last week' : (W.weight.n ? 'Needs weigh-ins last week too' : 'No weigh-ins this week'), pct == null ? '' : -pct > 1 ? 'ck-warn' : -pct >= s.rate * 0.5 && s.rate > 0 ? 'ck-ok' : ''),
       stat('Goal pace', s.rate ? '−' + s.rate + '%' : 'Maintain', s.rate ? 'a week, about ' + fmt1(s.rate / 100 * (W.weight.trend || 86.5)) + ' kg' : ''));
     cw.append(row);
     if (W.weight.firstWeek && W.weight.n) cw.append(mk('p', 'ft-note', 'First weeks of a cut drop extra water and glycogen, so early numbers run fast.'));
@@ -466,25 +499,25 @@
     // Lifting.
     const cl = card('Lifting');
     const lr = mk('div', 'ck-row');
-    lr.append(stat('Sessions', W.lift.planned ? W.lift.done + ' of ' + W.lift.planned : String(W.lift.sessions), W.lift.planned ? 'planned sessions done' : 'logged'));
+    lr.append(stat('Sessions', W.lift.planned ? W.lift.done + ' of ' + W.lift.planned : String(W.lift.sessions), W.lift.planned ? (W.going ? 'planned so far, done' : 'planned sessions done') : 'logged'));
     const b = W.lift.bench[0];
     if (b) lr.append(stat(b.ex === 'Bench press' ? 'Bench e1RM' : 'Paused bench e1RM', fmt1(b.now) + ' kg', b.before ? signed(b.now - b.before, fmt1) + ' kg on the 2 weeks before' : 'Best set this week'));
     if (W.lift.flat4) lr.append(stat('To 140 kg', fmt1(Math.max(0, BENCH_GOAL - W.lift.flat4)) + ' kg', 'From your best flat bench in 4 weeks'));
     cl.append(lr);
     if (W.lift.planned) cl.append(bar(W.lift.done / W.lift.planned, 'ck-fill-lift'));
     if (W.lift.missed.length) cl.append(mk('p', 'ft-note', 'Missed: ' + W.lift.missed.join(', ') + '.'));
-    const trendBits = [].concat(W.lift.ups.slice(0, 3).map((x) => x.ex + ' ↑'), W.lift.drops.slice(0, 3).map((x) => x.ex + ' ↓'));
-    if (trendBits.length) cl.append(mk('p', 'ft-note', 'Last 2 weeks vs the 2 before: ' + trendBits.join(', ') + '.'));
+    const trendBits = [].concat(W.lift.ups.map((x) => x.ex + ' ↑'), W.lift.drops.map((x) => x.ex + ' ↓'));
+    if (trendBits.length) cl.append(mk('p', 'ft-note', 'Main lifts, last 2 weeks vs the 2 before: ' + trendBits.join(', ') + '.'));
     box.append(cl);
 
     // Running.
     const cr = card('Running');
     const rr = mk('div', 'ck-row');
     rr.append(
-      stat('Distance', fmtKm(W.run.km) + ' km', W.run.plannedKm ? 'of ' + fmtKm(W.run.plannedKm) + ' km planned' : W.run.count + ' run' + (W.run.count === 1 ? '' : 's')),
+      stat('Distance', fmtKm(W.run.km) + ' km', W.run.weekKm ? 'of ' + fmtKm(W.run.weekKm) + ' km planned' + (W.going && W.run.plannedKm !== W.run.weekKm ? ' (' + fmtKm(W.run.plannedKm) + ' so far)' : '') : W.run.count + ' run' + (W.run.count === 1 ? '' : 's')),
       stat('Longest run', W.run.longest ? fmtKm(W.run.longest) + ' km' : '—', W.run.plannedLong ? 'Plan: ' + fmtKm(W.run.plannedLong) + ' km' : ''));
     cr.append(rr);
-    if (W.run.plannedKm) cr.append(bar(W.run.km / W.run.plannedKm, 'ck-fill-run'));
+    if (W.run.weekKm) cr.append(bar(W.run.km / W.run.weekKm, 'ck-fill-run'));
     box.append(cr);
 
     // Past weeks.
@@ -525,6 +558,7 @@
   }
   if (visible()) render();
   tileSub();
+  setInterval(tileSub, 60000);
 
   window.bcCoach = { model, baseFor, status, weekStats, suggestions, render, RATES, confidence };
 })();

@@ -957,7 +957,7 @@
       sc.append(mk('p', 'ft-note', cs.learned ? 'Your maintenance is about ' + fmtInt(Math.round(cs.maint / 10) * 10) + ' kcal (' + cs.conf.toLowerCase() + ' confidence). ' + (cs.why || '') : 'Still learning your maintenance' + (cs.need ? ': it needs ' + cs.need + ' in the last 3–4 weeks' : '') + '. Until then it uses your starting target below.'));
       box.append(sc);
     }
-    box.append(mk('p', 'ft-note', 'With the smart target on, your calories start at the number below and then adjust each Monday from your weigh-ins and food log, by up to 150 kcal a week, to keep you at the pace you pick. On run days the target goes up by the calories per km below, using your logged run or, until you log it, the planned one.'));
+    box.append(mk('p', 'ft-note', 'With the smart target on, your calories start at the number below and then adjust each Monday from your weigh-ins and food log, by up to 150 kcal a week, to keep you at the pace you pick. Once it has learned your maintenance, a new pace takes effect from the next Monday. On run days the target goes up by the calories per km below, using your logged run or, until you log it, the planned one.'));
     const form = mk('form', 'ft-form');
     const f = (label, name, val) => { const l = mk('label', 'ft-field', label); const i = mk('input', 'ft-input ft-input-kg'); i.name = name; i.inputMode = 'decimal'; i.value = String(val); l.append(i); return l; };
     const smartOn = s.smart !== false;
@@ -968,8 +968,10 @@
     sb.addEventListener('change', () => { kcalField.firstChild.textContent = sb.checked ? 'Starting calories a day' : 'Calories a day'; rl.hidden = !sb.checked; });
     const rl = mk('label', 'ft-field', 'Pace');
     const rs = mk('select', 'dash-select'); rs.name = 'rate';
-    (C ? C.RATES : [[0.5, 'Lose 0.5% a week']]).forEach(([v, t]) => { const o = mk('option', '', t); o.value = String(v); if (Number(s.rate) === v) o.selected = true; rs.append(o); });
-    if (!rs.value) rs.value = '0.5';
+    const rates = C ? C.RATES : [[0.5, 'Lose 0.5% a week']];
+    // A saved pace that isn't one of the options snaps to the nearest one.
+    const cur = rates.reduce((a, r) => (Math.abs(r[0] - Number(s.rate)) < Math.abs(a[0] - Number(s.rate)) ? r : a), rates[0])[0];
+    rates.forEach(([v, t]) => { const o = mk('option', '', t); o.value = String(v); if (v === cur) o.selected = true; rs.append(o); });
     rl.append(rs);
     rl.hidden = !smartOn;
     form.append(sl, rl, kcalField, f('Protein a day (g)', 'protein', s.protein), f('Extra kcal per run km', 'perKm', s.perKm));
@@ -987,7 +989,14 @@
       if (!(p >= 0 && p <= 400)) { msg.hidden = false; msg.textContent = 'Protein should be between 0 and 400 g.'; return; }
       if (!(pk >= 0 && pk <= 200)) { msg.hidden = false; msg.textContent = 'Calories per km should be between 0 and 200.'; return; }
       save.disabled = true;
-      try { await put('nutrition', 'settings', { kcal: Math.round(k), protein: Math.round(p), perKm: Math.round(pk), runBonus: cb.checked, smart: sb.checked, rate: Number(rs.value) || 0, updatedAt: new Date().toISOString() }); back('Targets saved.'); } catch (x) { save.disabled = false; msg.hidden = false; msg.textContent = "Couldn't save: " + (x && x.message || x); }
+      // Keep a history of target changes, so a new pace or starting target only applies from today on.
+      const vals = { kcal: Math.round(k), protein: Math.round(p), perKm: Math.round(pk), runBonus: cb.checked, smart: sb.checked, rate: Number(rs.value) || 0 };
+      const old = rows('nutrition').find((r) => r.id === 'settings') || {};
+      let hist = Array.isArray(old.hist) ? old.hist.filter((x) => x && x.from) : [];
+      if (!hist.length) hist.push({ from: '2000-01-01', kcal: Number(old.kcal) || DEFAULTS.kcal, rate: old.rate != null ? Number(old.rate) : DEFAULTS.rate, perKm: old.perKm != null ? Number(old.perKm) : DEFAULTS.perKm, runBonus: old.runBonus !== false });
+      const t0 = todayStr();
+      hist = hist.filter((x) => x.from !== t0).concat([{ from: t0, kcal: vals.kcal, rate: vals.rate, perKm: vals.perKm, runBonus: vals.runBonus }]).slice(-40);
+      try { await put('nutrition', 'settings', Object.assign(vals, { hist, updatedAt: new Date().toISOString() })); back('Targets saved.'); } catch (x) { save.disabled = false; msg.hidden = false; msg.textContent = "Couldn't save: " + (x && x.message || x); }
     });
     box.append(form, msg);
     return box;

@@ -2880,6 +2880,7 @@
         exported: new Date().toISOString(),
         workouts_logged_in_tracker: w.map((x) => Object.assign({}, x, { exercises: asList(x.exercises) })).sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)),
         runs_logged_in_tracker: rl.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), runs_all_including_strava: r, weighins: b.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), exercise_swaps: s,
+        food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []),
       }, null, 2);
       return { filename: 'fitness-tracker-' + stamp + '.json', data };
     }
