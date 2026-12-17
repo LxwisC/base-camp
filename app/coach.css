@@ -1,0 +1,31 @@
+/* Base Camp weekly check-in (app/coach.js). */
+.t-check { --t1: #364FC7; --t2: #233391; }
+#checkin { --accent: #364FC7; }
+@media (prefers-color-scheme: dark) { #checkin { --accent: #748FFC; } }
+.ft-nav .ft-tile.ft-tile-wide { grid-column: span 6; min-height: 92px; }
+.ck { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+.ck-nav { justify-content: space-between; }
+.ck-nav .fd-navbtn:disabled { opacity: 0.35; cursor: default; }
+.ck-week { display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; min-width: 0; }
+.ck-week-t { font-size: var(--cds-font-size-heading); font-weight: 600; }
+.ck-week-s { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ck-sugs { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.ck-sug { margin: 0; padding: 12px 14px; border-radius: var(--cds-radius); border-left: 4px solid var(--accent); background: var(--color-panel); border-top: 1px solid var(--color-border-line); border-right: 1px solid var(--color-border-line); border-bottom: 1px solid var(--color-border-line); line-height: 1.4; }
+.ck-sug.ck-warn { border-left-color: var(--color-warn); }
+.ck-sug.ck-good { border-left-color: var(--color-ok); }
+.ck-sug.ck-info { border-left-color: var(--color-fg-muted); }
+.ck-card { gap: var(--cds-gap-sm); }
+.ck-h { margin: 0; font-size: var(--cds-font-size-body); font-weight: 600; }
+.ck-h4 { margin: var(--cds-gap-sm) 0 0; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ck-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--cds-gap-md); }
+.ck-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ck-big { font-size: var(--cds-font-size-heading); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ck-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.3; }
+.ck-stat.ck-ok .ck-big { color: var(--color-ok); }
+.ck-stat.ck-warn .ck-big { color: var(--color-warn); }
+.ck-why { margin: 0; font-weight: 600; }
+.ck-track { height: 8px; border-radius: 999px; background: var(--cds-chart-grid); overflow: hidden; }
+.ck-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+.ck-fill-lift { background: #E8590C; }
+.ck-fill-run { background: #1C7ED6; }
+.ck-table { width: 100%; }

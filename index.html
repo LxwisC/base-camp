@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="app/theme.css">
 <link rel="stylesheet" href="app/food.css">
+<link rel="stylesheet" href="app/coach.css">
 <script src="vendor/d3.min.js"></script>
 <script src="app/runtime.js"></script>
 </head>
@@ -473,6 +474,11 @@
       <span class="ft-tile-txt"><span class="ft-tile-t">Plan</span><span class="ft-tile-s">Your 12 weeks: sessions, bench, runs</span></span>
       <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
     </button>
+    <button type="button" class="ft-tile ft-tile-wide t-check" data-go="checkin">
+      <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
+      <span class="ft-tile-txt"><span class="ft-tile-t">Weekly check-in</span><span class="ft-tile-s" id="checkin-tile-sub">Your week: weight, food, lifts, runs</span></span>
+      <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
+    </button>
   </nav>
 
   <section class="ft-section" id="goals">
@@ -535,6 +541,12 @@
     <div id="food-app"></div>
   </section>
 
+  <section class="ft-section ft-page" id="checkin" hidden>
+    <button type="button" class="ft-back" data-go="home">← Home</button>
+    <h2>Weekly check-in</h2>
+    <div id="checkin-app"></div>
+  </section>
+
   <section class="ft-section ft-page" id="calendar" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Calendar</h2>
@@ -583,7 +595,7 @@
     <h3 class="ft-sub" id="plan-food-title">Cut and food</h3>
     <ul class="plan-list">
       <li>Lose about 0.5% of your bodyweight a week.</li>
-      <li>2,500 kcal a day with 170 g protein. Drop to 2,400 if your 7-day average stalls for 2 weeks.</li>
+      <li>Start at 2,500 kcal a day with 170 g protein. The smart target then adjusts it each Monday from your weigh-ins and food log, to keep you losing about 0.5% a week.</li>
       <li>Saturday's back day is the first to drop if you feel run down.</li>
     </ul>
   </section>
@@ -788,6 +800,7 @@
     <svg class="ft-wipe-i" data-t="t-runs" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M7 15l4-4 3 3 5.5-6.5"/></svg>
     <svg class="ft-wipe-i" data-t="t-lifts" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 17v-4M12.5 17V9.5M17 17V6"/></svg>
     <svg class="ft-wipe-i" data-t="t-food" viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
+    <svg class="ft-wipe-i" data-t="t-check" viewBox="0 0 24 24"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
     <svg class="ft-wipe-i" data-t="t-plan" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
   </div>
 </div>
@@ -2576,7 +2589,7 @@
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
-  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
+  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'checkin', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
   let curPage = 'home';
   const openPage = (id, fromHash) => {
     if (!PAGES.includes(id)) id = 'home';
@@ -2775,7 +2788,17 @@
   // ---------- Goal progress ----------
   const planKm = (txt) => { const m = /\((\d+(?:\.\d+)?) km\)/.exec(txt) || /^(\d+(?:\.\d+)?) km/.exec(txt); return m ? Number(m[1]) : 0; };
   // For the food page (app/food.js): the run planned on a day, in km (0 if none).
-  window.bcPlan = { runKm: (d) => { try { const p = planFor(d); const w = wlWeek(d); return p && p.run && w >= 1 && w <= 12 ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0; } catch (e) { return 0; } } };
+  window.bcPlan = {
+    runKm: (d) => { try { const p = planFor(d); const w = wlWeek(d); return p && p.run && w >= 1 && w <= 12 ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0; } catch (e) { return 0; } },
+    // For the weekly check-in (app/coach.js): the plan week (1 to 12), and what was planned on a day and whether the lift was logged.
+    week: (d) => wlWeek(d),
+    plan: (d) => {
+      const w = wlWeek(d);
+      if (!(w >= 1 && w <= 12)) return null;
+      const p = planFor(d) || {};
+      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
+    },
+  };
   dash.draw('goals', (box) => {
     box.replaceChildren();
     const bar = (label, color, pct, big, sub) => {
@@ -3151,6 +3174,7 @@
 
 <!-- ===== end of page ===== -->
 </div>
+<script src="app/coach.js"></script>
 <script src="app/food.js"></script>
 <script src="app/data-panel.js"></script>
 <script src="vendor/supabase.js"></script>
