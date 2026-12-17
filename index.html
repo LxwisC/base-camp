@@ -13,6 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="app/theme.css">
+<link rel="stylesheet" href="app/food.css">
 <script src="vendor/d3.min.js"></script>
 <script src="app/runtime.js"></script>
 </head>
@@ -244,6 +245,7 @@
   .gc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .ft-hero .ft-lead { margin: 2px 0 0; padding: 12px 18px; border-radius: 14px; background: var(--color-panel); border: 1px solid var(--color-border-line); max-width: 560px; line-height: 1.5; }
   .t-plan { --t1: #C27C0E; --t2: #8F5A08; }
+  .t-food { --t1: #5C940D; --t2: #3E6B06; }
   #plan { --accent: #C27C0E; }
   .ft-nav .ft-tile:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 96px; }
   .plan-days { display: flex; flex-direction: column; gap: 8px; }
@@ -441,6 +443,11 @@
       <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Distance and time from Strava</span></span>
       <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
     </button>
+    <button type="button" class="ft-tile t-food" data-go="food">
+      <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
+      <span class="ft-tile-txt"><span class="ft-tile-t">Food</span><span class="ft-tile-s" id="food-tile-sub">Calories and protein, scan barcodes</span></span>
+      <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
+    </button>
     <button type="button" class="ft-tile t-cal" data-go="calendar">
       <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>
       <span class="ft-tile-txt"><span class="ft-tile-t">Calendar</span><span class="ft-tile-s">What you did each day</span></span>
@@ -520,6 +527,12 @@
     <p class="ft-msg ft-good" id="run-saved" hidden>Saved. Your run charts now include it.</p>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the distance and the time (like 27:51 or 1:32:10), then try again.</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
+  </section>
+
+  <section class="ft-section ft-page" id="food" hidden>
+    <button type="button" class="ft-back" data-go="home">← Home</button>
+    <h2>Food</h2>
+    <div id="food-app"></div>
   </section>
 
   <section class="ft-section ft-page" id="calendar" hidden>
@@ -774,6 +787,7 @@
     <svg class="ft-wipe-i" data-t="t-bw" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.6-2.2"/></svg>
     <svg class="ft-wipe-i" data-t="t-runs" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M7 15l4-4 3 3 5.5-6.5"/></svg>
     <svg class="ft-wipe-i" data-t="t-lifts" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M8 17v-4M12.5 17V9.5M17 17V6"/></svg>
+    <svg class="ft-wipe-i" data-t="t-food" viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
     <svg class="ft-wipe-i" data-t="t-plan" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
   </div>
 </div>
@@ -2562,7 +2576,7 @@
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
-  const PAGES = ['home', 'log-workout', 'log-run', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
+  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
   let curPage = 'home';
   const openPage = (id, fromHash) => {
     if (!PAGES.includes(id)) id = 'home';
@@ -2760,6 +2774,8 @@
 
   // ---------- Goal progress ----------
   const planKm = (txt) => { const m = /\((\d+(?:\.\d+)?) km\)/.exec(txt) || /^(\d+(?:\.\d+)?) km/.exec(txt); return m ? Number(m[1]) : 0; };
+  // For the food page (app/food.js): the run planned on a day, in km (0 if none).
+  window.bcPlan = { runKm: (d) => { try { const p = planFor(d); const w = wlWeek(d); return p && p.run && w >= 1 && w <= 12 ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0; } catch (e) { return 0; } } };
   dash.draw('goals', (box) => {
     box.replaceChildren();
     const bar = (label, color, pct, big, sub) => {
@@ -3135,6 +3151,7 @@
 
 <!-- ===== end of page ===== -->
 </div>
+<script src="app/food.js"></script>
 <script src="app/data-panel.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="app/config.js"></script>

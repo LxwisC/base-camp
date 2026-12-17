@@ -16,8 +16,13 @@
     run_log: 'runs',
     weighins: 'weighins',
     swaps: 'swaps',
+    food_log: 'food_log',
+    foods: 'foods',
+    nutrition: 'nutrition',
   };
-  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps'];
+  // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
+  // nutrition: settings such as the calorie target.
+  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition'];
 
   // ---------- Storage ----------
   const lsGet = (k, fallback) => {
@@ -27,7 +32,7 @@
   const lsDel = (k) => { try { localStorage.removeItem(LS_PREFIX + k); } catch (e) { /* ignore */ } };
 
   const store = {};
-  COLLECTIONS.forEach((c) => { store[c] = lsGet('store.' + c, {}); });
+  COLLECTIONS.forEach((c) => { const v = lsGet('store.' + c, {}); store[c] = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
   const files = {};
   Object.keys(FILE_SETS).forEach((id) => { files[id] = lsGet('file.' + id, null); });
 
