@@ -582,7 +582,7 @@
     <div class="bc-pane" id="pane-today" role="tabpanel" aria-label="Today">
     <section class="ft-section" id="today">
       <h2>Today in detail</h2>
-      <div data-draw="today" data-source="session_log all_runs swaps"></div>
+      <div data-draw="today" data-source="session_log all_runs swaps lifts logged_sets"></div>
     </section>
     </div>
   </div>
@@ -2010,6 +2010,34 @@
     const heavy = rows.filter((r) => Number(r.weight_kg) > 0).reduce((a, r) => (!a || Number(r.weight_kg) > Number(a.weight_kg) || (Number(r.weight_kg) === Number(a.weight_kg) && Number(r.reps) > Number(a.reps)) ? r : a), null);
     return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtSet({ reps: r.reps, kg: r.weight_kg })).join(', ') + (heavy ? '. Heaviest ever: ' + wlFmtSet({ reps: heavy.reps, kg: heavy.weight_kg }) : '');
   };
+  // Progression nudge: when every working set of the last session hit the top of the plan's rep range, suggest the next weight.
+  // Working sets = sets within 90% of that day's heaviest (warm-ups and drop sets left out). Bench and paused bench follow
+  // the bench plan, unweighted moves get no nudge, and deload weeks (4 and 8) neither show nudges nor count as the last session.
+  const WL_NUDGE_BW = ['Pull ups', 'Chin ups', 'Dips'];
+  const wlRange = (code) => { if (!code || code === 'bench' || code === 'paused') return null; const m = /×\s*(\d+)\s*[–-]\s*(\d+)/.exec(code); return m ? { lo: Number(m[1]), hi: Number(m[2]) } : null; };
+  const wlStep = (name) => (/lateral raise/i.test(name) ? 1 : /dumbbell|\bdb\b/i.test(name) ? 2 : 2.5);
+  const wlDeload = (date) => [4, 8].includes(wlWeek(date));
+  const wlNudge = (ex, date) => {
+    if (!ex || !ex.name || wlDeload(date)) return null;
+    const rg = wlRange(ex.code);
+    if (!rg) return null;
+    const bw = WL_BW.includes(ex.name);
+    if (bw && !WL_NUDGE_BW.includes(ex.name)) return null;
+    const L = dash.data('lifts');
+    const G = dash.data('logged_sets');
+    const rows = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
+      .filter((r) => r.exercise === ex.name && String(r.date).slice(0, 10) < date && !wlDeload(String(r.date).slice(0, 10)) && String(r.failed) !== '1' && String(r.dropset) !== '1' && Number(r.reps) > 0);
+    if (!rows.length) return null;
+    const d = rows.reduce((m, r) => (String(r.date).slice(0, 10) > m ? String(r.date).slice(0, 10) : m), '');
+    const kgOf = (r) => (bw ? (Number(r.added_kg) > 0 ? Number(r.added_kg) : 0) : Number(r.weight_kg));
+    const day = rows.filter((r) => String(r.date).slice(0, 10) === d);
+    if (!bw && !day.some((r) => Number(r.weight_kg) > 0)) return null;
+    const top = Math.max(...day.map(kgOf).filter((k) => k >= 0));
+    const work = day.filter((r) => kgOf(r) >= top * 0.9);
+    if (!work.length || !work.every((r) => Number(r.reps) >= rg.hi)) return null;
+    const kg = Math.round((top + wlStep(ex.name)) * 2) / 2;
+    return { kg, from: top, hi: rg.hi, date: d, text: 'Add weight: you hit ' + rg.hi + ' reps on every set last time, so try ' + (bw ? 'bw + ' : '') + fmtKg(kg) + ' kg' };
+  };
   const wlClean = (w, partial) => ({
     partial: !!partial,
     date: w.date, session: w.session, sessionName: WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
@@ -2207,6 +2235,22 @@
           const tg = wlTarget(ex.code, st.date);
           if (tg) t.append(mk('div', 'wl-tgt', tg));
           t.append(mk('div', 'wl-last', wlLast(ex.name, st.date)));
+          const ndg = mk('button', 'wl-nudge');
+          ndg.type = 'button';
+          const nd = wlNudge(ex, st.date);
+          if (nd) ndg.textContent = nd.text;
+          setHid(ndg, !nd);
+          ndg.addEventListener('click', () => {
+            const n = wlNudge(ex, st.date);
+            if (!n) return;
+            const v = String(n.kg);
+            let filled = 0;
+            ex.sets.forEach((q) => { if (q.kg === '' || q.kg == null) { q.kg = v; filled += 1; } });
+            if (!filled) { say('Your sets already have a weight. Change them to ' + fmtKg(n.kg) + ' kg if you want to go up.'); return; }
+            wlDirty(ex, card); wlStore(); render();
+            say(fmtKg(n.kg) + ' kg filled in for ' + ex.name + '.');
+          });
+          t.append(ndg);
           const rm = mk('button', 'wl-ghost wl-x', '×');
           rm.type = 'button';
           rm.setAttribute('aria-label', 'Remove ' + ex.name);
@@ -2428,6 +2472,8 @@
         const e = st.exercises[i];
         const l = card.querySelector('.wl-last');
         if (e && l) l.textContent = wlLast(e.name, st.date);
+        const nb = card.querySelector('.wl-nudge');
+        if (e && nb) { const n = wlNudge(e, st.date); if (n && nb.textContent !== n.text) nb.textContent = n.text; setHid(nb, !n); }
       });
     },
   });
@@ -2924,7 +2970,14 @@
       const c = mk('div', 'ft-card ft-today-card');
       c.append(mk('span', 'ft-label', 'Lift'), mk('span', 'ft-today-big', WL_PLAN[plan.lift].name));
       const ul = mk('ul', 'ft-today-list');
-      wlFresh(plan.lift).forEach((ex) => { const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlTarget(ex.code, ds); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, ''))); ul.append(li); });
+      let ups = 0;
+      wlFresh(plan.lift).forEach((ex) => {
+        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlTarget(ex.code, ds); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
+        const n = lifts.has(ds) ? null : wlNudge(ex, ds);
+        if (n) { ups += 1; li.append(document.createTextNode(' '), mk('span', 'ft-up', '↑ ' + (WL_BW.includes(ex.name) ? 'bw + ' : '') + fmtKg(n.kg) + ' kg')); }
+        ul.append(li);
+      });
+      if (ups) c.append(mk('span', 'ft-label ft-good', ups + (ups === 1 ? ' lift is' : ' lifts are') + ' ready to go up today'));
       c.append(ul);
       if (hasWalk(plan)) c.append(mk('span', 'ft-label', 'Then: ' + WALK_TXT));
       if (hasOpt(plan)) c.append(mk('span', 'ft-label', OPT_TXT));
@@ -3143,7 +3196,7 @@
         exported: new Date().toISOString(),
         workouts_logged_in_tracker: w.map((x) => Object.assign({}, x, { exercises: asList(x.exercises) })).sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)),
         runs_logged_in_tracker: rl.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), runs_all_including_strava: r, weighins: b.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), exercise_swaps: s,
-        food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []),
+        food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []), meal_templates: ((dash.data('meals') || {}).data || []),
       }, null, 2);
       return { filename: 'fitness-tracker-' + stamp + '.json', data };
     }
