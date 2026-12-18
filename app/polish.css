@@ -172,3 +172,9 @@ html { overscroll-behavior-y: none; }
 @keyframes gp-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .fd-fill { transform-origin: left center; }
 .ck-fill { transform-origin: left center; }
+/* Progression nudge in the workout logger: tap to fill the next weight into empty sets. */
+.wl-nudge { display: block; margin-top: 6px; padding: 7px 10px; min-height: 36px; border: 1px solid color-mix(in srgb, var(--color-ok) 45%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--color-ok) 14%, transparent); color: var(--color-fg); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; }
+.wl-nudge::before { content: '↑ '; color: var(--color-ok); font-weight: 600; }
+.wl-nudge[hidden] { display: none; }
+.wl-nudge:active { transform: scale(0.98); }
+.ft-today-list .ft-up { color: var(--color-ok); font-weight: 600; }

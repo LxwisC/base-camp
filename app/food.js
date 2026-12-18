@@ -301,7 +301,10 @@
 
   // ---------- State ----------
   // view: diary | add | food | create | recipe | settings
-  const st = { view: 'diary', day: todayStr(), meal: 'breakfast', food: null, entry: null, pick: null, recipe: null, query: '', results: null, searchMsg: '', draft: null, armed: null, flash: '' };
+  const st = { view: 'diary', day: todayStr(), meal: 'breakfast', food: null, entry: null, pick: null, recipe: null, query: '', results: null, searchMsg: '', draft: null, armed: null };
+  // Setting a message starts its 5 seconds on screen, even when it's the same text as the last one.
+  let flashMsg = '';
+  Object.defineProperty(st, 'flash', { enumerable: true, get: () => flashMsg, set: (v) => { flashMsg = v || ''; st.flashT = Date.now(); } });
   const visible = () => !root.closest('[hidden]');
   const go = (view, patch) => {
     Object.assign(st, patch || {}, { view, armed: null });
@@ -360,7 +363,14 @@
     if (ds !== todayStr()) nav.append(btn('Today', 'fd-chip', () => { st.day = todayStr(); render(); }));
     box.append(nav);
 
-    if (st.flash) { const f = mk('p', 'ft-msg ft-good fd-flash', st.flash); box.append(f); st.flash = ''; }
+    // A message stays up for 5 seconds, so the redraw that follows a save doesn't wipe it straight away.
+    if (st.flash && Date.now() - st.flashT < 5000) {
+      box.append(mk('p', 'ft-msg ft-good fd-flash', st.flash));
+      clearTimeout(st.flashTimer);
+      st.flashTimer = setTimeout(() => { if (st.view === 'diary' && visible()) render(); }, 5100 - (Date.now() - st.flashT));
+    } else if (st.flash) flashMsg = '';
+    const ub = undoBar();
+    if (ub) box.append(ub);
 
     const card = mk('div', 'ft-card fd-sum');
     const kcal = tot.kcal || 0;
@@ -399,7 +409,10 @@
       h.append(mk('h3', 'fd-meal-t', name), mk('span', 'fd-meal-k', items.length ? fmtInt(mt.kcal || 0) + ' kcal · ' + fmtG(mt.protein || 0) + ' g protein' : ''));
       h.append(btn('+ Add', 'fd-chip', () => go('add', { meal: key, pick: null, results: null, searchMsg: '' })));
       sec.append(h);
+      const tps = templates().filter((t) => (MEAL_NAME[t.meal] ? t.meal : 'breakfast') === key);
+      if (tps.length) { const tr = mk('div', 'fd-tpl-row'); tps.forEach((t) => tr.append(tplChip(t, key, ds))); sec.append(tr); }
       items.forEach((e) => sec.append(entryRow(e)));
+      if (items.length) sec.append(btn('Save ' + name.toLowerCase() + ' as a template', 'fd-link fd-tpl-save', () => newTemplate(items, key)));
       if (!items.length) {
         const y = entriesFor(addDays(ds, -1)).filter((e) => (e.meal || 'snacks') === key);
         if (y.length) {
@@ -490,6 +503,171 @@
   const myFoods = () => { const copied = new Set(rows('foods').map((f) => f.copiedFrom).filter(Boolean)); return rows('foods').filter((f) => f.saved && !f.deleted && !copied.has(f.id)).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))); };
   const matches = (f, q) => { const t = (String(f.name || '') + ' ' + String(f.brand || '')).toLowerCase(); return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => t.includes(w)); };
 
+  // ---------- Meal templates ----------
+  // A template is a named group of foods with amounts (collection "meals"). Using one logs each food as its own diary entry,
+  // so any one of them can still be changed. "meal" is the slot it was saved from; its button shows under that meal.
+  const TPL_KEEP = ['foodId', 'name', 'brand', 'qty', 'unit', 'grams', 'per', 'per100', 'servings', 'n'];
+  const templates = () => rows('meals').filter((t) => t && !t.deleted && Array.isArray(t.items) && t.items.length).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  const tplItem = (e) => { const o = {}; TPL_KEEP.forEach((k) => { if (e[k] !== undefined) o[k] = e[k]; }); return JSON.parse(JSON.stringify(o)); };
+  const tplTotal = (t) => totalOf(t.items || []);
+  const tplSub = (t) => (t.items.length + ' item' + (t.items.length > 1 ? 's' : '') + ' · ' + fmtInt(tplTotal(t).kcal || 0) + ' kcal · ' + fmtG(tplTotal(t).protein || 0) + ' g protein');
+  let undoTimer = 0;
+  let lastUse = { key: '', at: 0 };
+  const useTemplate = async (t, meal, ds) => {
+    // A double tap shouldn't log the meal twice.
+    const key = (t.id || t.name) + '|' + meal + '|' + ds;
+    if (st.busy || (lastUse.key === key && Date.now() - lastUse.at < 1500)) return;
+    lastUse = { key, at: Date.now() };
+    st.busy = true;
+    const ids = [];
+    const base = Date.now();
+    try {
+      for (let i = 0; i < t.items.length; i += 1) {
+        const doc = Object.assign(tplItem(t.items[i]), { date: ds, meal, at: new Date(base + i).toISOString(), fromTemplate: t.id || null });
+        if (doc.foodId === undefined) doc.foodId = null;
+        const id = ds + '_' + uid36();
+        await put('food_log', id, doc);
+        ids.push(id);
+      }
+      st.undo = { ids, day: ds, text: 'Added ' + t.name + ' to ' + MEAL_NAME[meal].toLowerCase() + ' (' + fmtInt(tplTotal(t).kcal || 0) + ' kcal).', until: Date.now() + 8000 };
+    } catch (x) {
+      st.undo = null;
+      st.flash = '';
+      for (const id of ids) { try { await drop('food_log', id); } catch (y) { /* best effort */ } }
+      st.err = "Couldn't add " + t.name + ': ' + (x && x.message || x);
+    }
+    st.busy = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { if (st.undo && Date.now() >= st.undo.until) { st.undo = null; if (st.view === 'diary' && visible()) render(); } }, 8100);
+    if (st.view !== 'diary') go('diary', { food: null, entry: null, day: ds }); else render();
+  };
+  const undoBar = () => {
+    if (st.err) { const p = mk('p', 'ft-msg ft-warn fd-flash', st.err); st.err = ''; return p; }
+    const u = st.undo;
+    if (!u || Date.now() >= u.until) { st.undo = null; return null; }
+    if (u.day !== st.day) return null;
+    const bar = mk('div', 'fd-undo');
+    bar.append(mk('span', 'fd-undo-t', u.text), btn('Undo', 'fd-chip', async (ev) => {
+      ev.target.disabled = true;
+      st.undo = null;
+      let bad = 0;
+      for (const id of u.ids) { try { await drop('food_log', id); } catch (x) { bad += 1; } }
+      st.flash = bad ? "Some items weren't removed. Tap them to delete." : 'Removed.';
+      render();
+    }));
+    return bar;
+  };
+  const tplChip = (t, meal, ds) => {
+    const b = btn('+ ' + t.name, 'fd-chip fd-tpl-chip', () => useTemplate(t, meal, ds));
+    b.setAttribute('aria-label', 'Add ' + t.name + ' to ' + MEAL_NAME[meal].toLowerCase() + ': ' + tplSub(t));
+    return b;
+  };
+  const openTemplate = (t) => go('template', { tpl: JSON.parse(JSON.stringify(t)) });
+  const newTemplate = (items, meal) => {
+    const n = MEAL_NAME[meal] || 'Meal';
+    const used = new Set(templates().map((t) => String(t.name).toLowerCase()));
+    let name = 'Usual ' + n.toLowerCase();
+    for (let k = 2; used.has(name.toLowerCase()); k += 1) name = 'Usual ' + n.toLowerCase() + ' ' + k;
+    go('template', { tpl: { name, meal, items: items.map(tplItem), isNew: true } });
+  };
+  const renderTemplate = () => {
+    const t = st.tpl;
+    const box = mk('div', 'fd');
+    const head = mk('div', 'fd-head');
+    head.append(btn('← Diary', 'fd-link fd-backlink', () => go('diary', { tpl: null })));
+    box.append(head);
+    if (!t) return box;
+    head.append(mk('span', 'fd-head-t', t.isNew ? 'New meal template' : 'Edit meal template'));
+    const msg = mk('p', 'ft-msg ft-warn');
+    msg.hidden = true;
+    const nf = mk('label', 'ft-field', 'Name');
+    const name = mk('input', 'ft-input');
+    name.value = t.name || ''; name.maxLength = 60; name.autocomplete = 'off';
+    name.addEventListener('input', () => { t.name = name.value; });
+    nf.append(name);
+    const mf = mk('label', 'ft-field', 'Shows under');
+    const ms = mk('select', 'dash-select');
+    MEALS.forEach(([k, n]) => { const o = mk('option', '', n); o.value = k; ms.append(o); });
+    ms.value = MEAL_NAME[t.meal] ? t.meal : 'breakfast';
+    ms.addEventListener('change', () => { t.meal = ms.value; });
+    mf.append(ms);
+    const card = mk('div', 'ft-card fd-tpl');
+    card.append(nf, mf);
+    const tot = mk('p', 'fd-tpl-tot');
+    const showTot = () => { tot.textContent = t.items.length ? 'Total ' + tplSub(t) : 'No foods left in this template.'; };
+    const list = mk('div', 'fd-tpl-items');
+    const drawItems = () => {
+      list.replaceChildren();
+      t.items.forEach((it, i) => {
+        const row = mk('div', 'fd-tpl-item');
+        const main = mk('span', 'fd-row-main');
+        main.append(mk('span', 'fd-row-name', it.name || 'Food'));
+        const kc = mk('span', 'fd-row-sub', fmtInt(nutVal(it.n, 'kcal') || 0) + ' kcal · ' + fmtG(nutVal(it.n, 'protein') || 0) + ' g protein');
+        main.append(kc);
+        row.append(main);
+        if (it.qty > 0 && it.unit) {
+          if (!it._base) Object.defineProperty(it, '_base', { value: { qty: it.qty, n: Object.assign({}, it.n), grams: it.grams }, enumerable: false });
+          const q = mk('input', 'ft-input fd-tpl-q');
+          q.inputMode = 'decimal'; q.value = it._raw != null ? it._raw : fmtAmt(it.qty);
+          if (it._raw != null && !(num(it._raw) > 0 && num(it._raw) <= 100000)) q.classList.add('fd-bad');
+          q.setAttribute('aria-label', 'Amount of ' + (it.name || 'food') + ' in ' + it.unit);
+          q.addEventListener('input', () => {
+            const v = num(q.value);
+            Object.defineProperty(it, '_raw', { value: q.value, enumerable: false, writable: true, configurable: true });
+            if (!(v > 0) || v > 100000) { q.classList.add('fd-bad'); return; }
+            q.classList.remove('fd-bad');
+            const b = it._base;
+            const r = v / b.qty;
+            const nn = {};
+            NUTS.forEach(([k]) => { const x = nutVal(b.n, k); nn[k] = x == null ? null : Math.round(x * r * 1000) / 1000; });
+            it.n = nn; if (b.grams > 0) it.grams = Math.round(b.grams * r * 10) / 10; it.qty = v;
+            kc.textContent = fmtInt(nutVal(it.n, 'kcal') || 0) + ' kcal · ' + fmtG(nutVal(it.n, 'protein') || 0) + ' g protein';
+            showTot();
+          });
+          row.append(q, mk('span', 'fd-tpl-u', it.unit === 'g' || it.unit === 'ml' ? it.unit : '× ' + it.unit));
+        }
+        const rm = btn('×', 'wl-ghost wl-x fd-tpl-x', () => { t.items.splice(i, 1); drawItems(); });
+        rm.setAttribute('aria-label', 'Remove ' + (it.name || 'food'));
+        row.append(rm);
+        list.append(row);
+      });
+      showTot();
+    };
+    drawItems();
+    card.append(list, tot);
+    box.append(card);
+    const save = btn('Save template', 'ft-btn', async () => {
+      const nm = name.value.trim();
+      if (!nm) { msg.hidden = false; msg.textContent = 'Give the template a name.'; return; }
+      if (!t.items.length) { msg.hidden = false; msg.textContent = 'A template needs at least one food. Delete it instead.'; return; }
+      if (list.querySelector('.fd-bad') || t.items.some((it) => it._raw != null && !(num(it._raw) > 0 && num(it._raw) <= 100000))) { msg.hidden = false; msg.textContent = 'One of the amounts isn\u2019t a number.'; return; }
+      if (templates().some((x) => x.id !== t.id && String(x.name).trim().toLowerCase() === nm.toLowerCase())) { msg.hidden = false; msg.textContent = 'You already have a template called ' + nm + '.'; return; }
+      save.disabled = true;
+      try {
+        const id = t.id || 't_' + uid36();
+        const now = new Date().toISOString();
+        await put('meals', id, { name: nm, meal: ms.value, items: t.items.map(tplItem), createdAt: t.createdAt || now, updatedAt: now });
+        st.tpl = null;
+        st.flash = (t.isNew ? 'Saved ' : 'Updated ') + nm + '. Its button is under ' + MEAL_NAME[ms.value].toLowerCase() + '.';
+        go('diary');
+      } catch (x) { save.disabled = false; msg.hidden = false; msg.textContent = "Couldn't save: " + (x && x.message || x); }
+    });
+    const acts = mk('div', 'fd-actions');
+    acts.append(save);
+    if (t.id) {
+      const del = btn(st.armed === 'tpl-del' ? 'Tap again to delete' : 'Delete template', 'fd-link fd-danger', async () => {
+        if (st.armed !== 'tpl-del') { st.armed = 'tpl-del'; del.textContent = 'Tap again to delete'; return; }
+        del.disabled = true;
+        try { await drop('meals', t.id); st.tpl = null; st.flash = 'Deleted ' + (t.name || 'the template') + '.'; go('diary'); }
+        catch (x) { del.disabled = false; msg.hidden = false; msg.textContent = "Couldn't delete: " + (x && x.message || x); }
+      });
+      acts.append(del);
+    }
+    box.append(msg, acts);
+    box.append(mk('p', 'ft-note', 'Using a template adds each food as its own entry, so you can still change one on the day. Changing the template doesn\u2019t change days you\u2019ve already logged.'));
+    return box;
+  };
+
   const renderAdd = () => {
     const box = mk('div', 'fd');
     const head = mk('div', 'fd-head');
@@ -543,6 +721,24 @@
       if (rec.length) {
         out.append(mk('h3', 'fd-sub', 'Recent'));
         rec.slice(0, 12).forEach(({ f, last }) => out.append(foodRow(f, 'last ' + amtLabel(last.qty, last.unit), () => openFood(f, { qty: last.qty, unit: last.unit }))));
+      }
+      const tps = st.pick ? [] : templates();
+      if (tps.length) {
+        out.append(mk('h3', 'fd-sub', 'Meal templates'));
+        tps.forEach((t) => {
+          const wrap = mk('div', 'fd-tpl-line');
+          const r = mk('button', 'fd-row');
+          r.type = 'button';
+          const left = mk('span', 'fd-row-main');
+          left.append(mk('span', 'fd-row-name', t.name), mk('span', 'fd-row-sub', tplSub(t)));
+          r.append(left);
+          r.addEventListener('click', () => useTemplate(t, st.meal, st.day));
+          r.setAttribute('aria-label', 'Add ' + t.name + ' to ' + MEAL_NAME[st.meal].toLowerCase());
+          const ed = btn('Edit', 'fd-chip', () => openTemplate(t));
+          ed.setAttribute('aria-label', 'Edit ' + t.name);
+          wrap.append(r, ed);
+          out.append(wrap);
+        });
       }
       const mine = myFoods();
       out.append(mk('h3', 'fd-sub', 'My foods and recipes'));
@@ -1075,7 +1271,7 @@
   };
 
   // ---------- Render ----------
-  const VIEWS = { diary: renderDiary, add: renderAdd, food: renderFood, create: renderCreate, recipe: renderRecipe, settings: renderSettings };
+  const VIEWS = { diary: renderDiary, add: renderAdd, food: renderFood, create: renderCreate, recipe: renderRecipe, settings: renderSettings, template: renderTemplate };
   let lastDay = todayStr();
   const render = () => {
     let node;

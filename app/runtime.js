@@ -19,10 +19,11 @@
     food_log: 'food_log',
     foods: 'foods',
     nutrition: 'nutrition',
+    meals: 'meals',
   };
   // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
-  // nutrition: settings such as the calorie target.
-  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition'];
+  // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods).
+  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals'];
 
   // ---------- Storage ----------
   const lsGet = (k, fallback) => {
@@ -372,7 +373,7 @@
     history: files.lifts != null,
   });
   window.baseCamp = {
-    backup, restore, counts, saveFile, start, allDocs, applyRemote,
+    backup, restore, counts, saveFile, start, allDocs, applyRemote, collections: COLLECTIONS.slice(),
     onLocalChange: (fn) => listeners.push(fn),
     onRestore: (fn) => restoreListeners.push(fn),
   };
