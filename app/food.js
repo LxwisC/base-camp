@@ -119,9 +119,17 @@
     };
   };
   const lookupBarcode = async (code) => {
-    const j = await fetchJson(OFF + '/api/v2/product/' + encodeURIComponent(code) + '.json?fields=' + OFF_FIELDS);
-    if (!j || j.status !== 1 || !j.product) return null;
-    return fromOff(Object.assign({ code }, j.product));
+    // 12-digit UPC codes are stored with a leading 0 too, so try both forms.
+    const tries = [code];
+    if (code.length === 12) tries.push('0' + code);
+    if (code.length === 13 && code[0] === '0') tries.push(code.slice(1));
+    for (const c of tries) {
+      let j = null;
+      try { j = await fetchJson(OFF + '/api/v2/product/' + encodeURIComponent(c) + '.json?fields=' + OFF_FIELDS); }
+      catch (e) { if (e && e.busy) throw e; j = await fetchJson(OFF_UK + '/api/v2/product/' + encodeURIComponent(c) + '.json?fields=' + OFF_FIELDS); }
+      if (j && j.status === 1 && j.product) return fromOff(Object.assign({ code: c }, j.product));
+    }
+    return null;
   };
   const searchOff = async (q) => {
     const fields = '&page_size=25&fields=' + OFF_FIELDS;
@@ -157,14 +165,26 @@
     return zxingP;
   };
   const validCode = (c) => /^\d{8,14}$/.test(c);
+  // GS1 check digit, so a misread (or part of a barcode read as a shorter one) is thrown away.
+  const checksumOk = (c) => {
+    if (!/^\d{8}$|^\d{12,14}$/.test(c)) return false;
+    const d = c.split('').map(Number);
+    const check = d.pop();
+    let sum = 0;
+    d.reverse().forEach((x, i) => { sum += x * (i % 2 === 0 ? 3 : 1); });
+    return (10 - (sum % 10)) % 10 === check;
+  };
   const openScanner = (onCode) => {
     const ov = mk('div', 'fd-scan');
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-label', 'Scan a barcode');
     const video = mk('video', 'fd-scan-video');
     video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
     video.setAttribute('autoplay', '');
+    video.setAttribute('muted', '');
     video.muted = true;
+    video.playsInline = true;
     const frame = mk('div', 'fd-scan-frame');
     const top = mk('div', 'fd-scan-top');
     const msg = mk('p', 'fd-scan-msg', 'Starting the camera…');
@@ -178,14 +198,14 @@
     manual.append(inp, go);
     ov.append(video, frame, top, manual);
     document.body.append(ov);
-    let reader = null;
     let stream = null;
     let done = false;
+    let timer = 0;
     const stop = () => {
       done = true;
-      try { if (reader) reader.reset(); } catch (e) { /* ignore */ }
+      clearTimeout(timer);
       try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
-      try { const s = video.srcObject; if (s && s.getTracks) s.getTracks().forEach((t) => t.stop()); } catch (e) { /* ignore */ }
+      try { video.pause(); video.srcObject = null; } catch (e) { /* ignore */ }
       ov.remove();
       document.removeEventListener('keydown', onKey);
     };
@@ -198,34 +218,86 @@
       const c = inp.value.replace(/\s+/g, '');
       if (validCode(c)) finish(c); else msg.textContent = 'A barcode is 8 to 14 digits. Check the number and try again.';
     });
+    // A code counts once it's read the same way twice in a row (three times for short 8-digit codes,
+    // which can be read off part of a longer barcode).
+    let last = '';
+    let hits = 0;
+    const seen = (c) => {
+      if (!checksumOk(c)) return;
+      if (c === last) hits += 1; else { last = c; hits = 1; }
+      if (hits >= (c.length === 8 ? 3 : 2)) finish(c);
+    };
+    const showErr = (e) => {
+      if (done) return;
+      const name = e && e.name;
+      msg.textContent = name === 'NotAllowedError' || name === 'SecurityError'
+        ? 'Camera access is blocked. Allow the camera for this app (iPhone: Settings > Safari > Camera), or type the barcode number below.'
+        : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'No camera found. Type the barcode number below.'
+          : "The camera didn't start (" + (e && e.message || e) + '). Type the barcode number below.';
+    };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = "This browser can't use the camera here. Type the barcode number below."; return stop; }
+    // Ask for the camera straight away (iPhone is happier when it follows the tap), and load the reader alongside.
+    const camP = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    const zxP = loadZxing().catch(() => null);
     (async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = "This browser can't use the camera here. Type the barcode number below."; return; }
       try {
-        const Z = await loadZxing();
+        stream = await camP;
+        if (done) { stream.getTracks().forEach((t) => t.stop()); return; }
+        // Focus up close where the phone allows it.
+        try { const tr = stream.getVideoTracks()[0]; const caps = tr.getCapabilities ? tr.getCapabilities() : {}; if (caps.focusMode && caps.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { /* optional */ }
+        video.srcObject = stream;
+        try { await video.play(); } catch (e) { /* autoplay muted should work; frames are still read below */ }
+        const native = typeof window.BarcodeDetector === 'function' ? await (async () => { try { const f = await window.BarcodeDetector.getSupportedFormats(); return f.includes('ean_13') ? new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter((x) => f.includes(x)) }) : null; } catch (e) { return null; } })() : null;
+        const Z = native ? null : await zxP;
         if (done) return;
-        const hints = new Map();
-        const F = Z.BarcodeFormat;
-        hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E]);
-        hints.set(Z.DecodeHintType.TRY_HARDER, true);
-        reader = new Z.BrowserMultiFormatReader(hints, 250);
-        await reader.decodeFromConstraints({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }, video, (res) => {
-          if (!res || done) return;
-          const c = String(res.getText() || '').trim();
-          if (validCode(c)) finish(c);
-        });
-        if (done) { try { reader.reset(); } catch (e) { /* ignore */ } return; }
-        if (msg.textContent === 'Starting the camera…') msg.textContent = 'Point the camera at the barcode.';
-      } catch (e) {
-        if (done) return;
-        const name = e && e.name;
-        msg.textContent = name === 'NotAllowedError' || name === 'SecurityError'
-          ? 'Camera access is blocked. Allow the camera for this app (iPhone: Settings > Safari > Camera), or type the barcode number below.'
-          : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'No camera found. Type the barcode number below.'
-            : "The camera didn't start (" + (e && e.message || e) + '). Type the barcode number below.';
-      }
+        if (!native && !Z) { msg.textContent = "The barcode reader didn't load. Check your connection, or type the barcode number below."; return; }
+        if (msg.textContent === 'Starting the camera…') msg.textContent = 'Hold the barcode inside the box, about a hand\u2019s width away.';
+        let reader = null;
+        if (Z) {
+          const hints = new Map();
+          const F = Z.BarcodeFormat;
+          hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.UPC_A, F.EAN_8, F.UPC_E]);
+          hints.set(Z.DecodeHintType.TRY_HARDER, true);
+          reader = new Z.MultiFormatReader();
+          reader.setHints(hints);
+        }
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        let n = 0;
+        const tick = async () => {
+          if (done) return;
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          if (vw && vh && video.readyState >= 2) {
+            n += 1;
+            try {
+              if (native) {
+                const found = await native.detect(video);
+                found.forEach((b) => seen(String(b.rawValue || '').trim()));
+              } else {
+                // Read the middle band of the picture (where the box is), alternating a tight and a wider crop.
+                const wide = n % 2 === 0;
+                const cw = Math.round(vw * (wide ? 0.95 : 0.8));
+                const ch = Math.round(vh * (wide ? 0.5 : 0.3));
+                const scale = Math.min(1, 1000 / cw);
+                canvas.width = Math.round(cw * scale);
+                canvas.height = Math.round(ch * scale);
+                ctx.drawImage(video, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, canvas.width, canvas.height);
+                const lum = new Z.HTMLCanvasElementLuminanceSource(canvas);
+                const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(lum));
+                try { const r = reader.decodeWithState(bmp); seen(String(r.getText() || '').trim()); } catch (e) { /* nothing in this frame */ }
+                reader.reset();
+              }
+            } catch (e) { /* skip the frame */ }
+          }
+          if (!done) timer = setTimeout(tick, native ? 120 : 80);
+        };
+        tick();
+      } catch (e) { showErr(e); }
     })();
     return stop;
   };
+
 
   // ---------- State ----------
   // view: diary | add | food | create | recipe | settings
