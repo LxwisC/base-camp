@@ -373,7 +373,7 @@
     history: files.lifts != null,
   });
   window.baseCamp = {
-    backup, restore, counts, saveFile, start, allDocs, applyRemote,
+    backup, restore, counts, saveFile, start, allDocs, applyRemote, collections: COLLECTIONS.slice(),
     onLocalChange: (fn) => listeners.push(fn),
     onRestore: (fn) => restoreListeners.push(fn),
   };

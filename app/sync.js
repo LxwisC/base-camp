@@ -7,7 +7,7 @@
   const configured = !!(cfg.url && cfg.anonKey && window.supabase && window.supabase.createClient);
 
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const K = { outbox: 'bc.sync.outbox', user: 'bc.sync.user', last: 'bc.sync.lastPull', lastOk: 'bc.sync.lastOk' };
+  const K = { outbox: 'bc.sync.outbox', user: 'bc.sync.user', last: 'bc.sync.lastPull', lastOk: 'bc.sync.lastOk', colls: 'bc.sync.colls' };
   const get = (k, f) => { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full: try again next time */ } };
 
@@ -40,6 +40,10 @@
     }
   };
   const pull = async () => {
+    // An older version of the app skipped collections it didn't know (such as meal templates) but still moved the
+    // pull point on. When this version knows more collections than the last pull did, pull everything again once.
+    const colls = (bc.collections || []).join(',');
+    if (colls && get(K.colls, null) !== colls) localStorage.removeItem(K.last);
     const since = get(K.last, null);
     let newest = since;
     const got = [];
@@ -56,6 +60,7 @@
     const fresh = got.filter((r) => !outbox[keyOf(r.coll, r.id)]);
     bc.applyRemote(fresh);
     if (newest) put(K.last, newest);
+    if (colls) put(K.colls, colls);
     return got;
   };
   const syncNow = async () => {

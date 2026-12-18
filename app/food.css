@@ -117,3 +117,5 @@
 .fd-tpl-u { font-size: 13px; color: var(--color-fg-muted); max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fd-tpl-tot { margin: 0; font-size: 14px; font-weight: 600; }
 .fd-bad { border-color: var(--cds-chart-status-critical) !important; }
+.fd-undo-t, .fd-flash { min-width: 0; overflow-wrap: anywhere; }
+.fd-tpl-chip { white-space: normal; text-align: left; overflow-wrap: anywhere; min-width: 0; }
