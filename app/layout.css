@@ -1,0 +1,110 @@
+/* Home layout (Dec 2026): the opening screen, four screens you swipe between, and the Your data menu.
+   Loaded after polish.css, so these rules win. */
+
+/* ---------- Opening screen ---------- */
+.bc-splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: #0f1a33; -webkit-user-select: none; user-select: none; }
+.bc-splash::before { content: ''; position: absolute; inset: 0 0 40% 0; pointer-events: none; opacity: 0.7;
+  background-image: radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent), radial-gradient(1.2px 1.2px at 32% 30%, #fff, transparent), radial-gradient(1px 1px at 88% 34%, #fff, transparent), radial-gradient(1px 1px at 54% 8%, #fff, transparent), radial-gradient(1px 1px at 22% 46%, #fff, transparent), radial-gradient(1.2px 1.2px at 66% 40%, #fff, transparent), radial-gradient(1px 1px at 6% 36%, #fff, transparent); }
+.bc-splash-t { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 16vh); z-index: 1; margin: 0; text-align: center; color: #fff; font: 400 46px/1 var(--font-anthropic-serif); letter-spacing: -0.015em; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.45); }
+.bc-splash-scene { position: relative; background: #0c1326; padding-bottom: calc(env(safe-area-inset-bottom) + 12vh); }
+.bc-splash .ft-mtn { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; overflow: visible; }
+.bc-splash .bc-lit { stroke: #ffd27a; stroke-width: 2.2; stroke-linecap: round; opacity: 0; filter: drop-shadow(0 0 2.5px rgba(255, 179, 71, 0.9)); }
+.bc-splash .cp { opacity: 0.45; transform-box: fill-box; transform-origin: 6px 50%; }
+.bc-splash .bc-flag { opacity: 0.45; transform-box: fill-box; transform-origin: 0 100%; }
+.bc-splash.bc-play .bc-lit { opacity: 1; stroke-dashoffset: 0 !important; transition: stroke-dashoffset 1s cubic-bezier(0.45, 0.05, 0.35, 1), opacity 0.15s; }
+.bc-splash.bc-play .cp { animation: bc-cp 0.42s ease-out both; }
+.bc-splash.bc-play .bc-flag { animation: bc-flag 0.45s 0.92s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.bc-splash.bc-out { opacity: 0; transform: scale(1.03); transition: opacity 0.35s ease, transform 0.35s ease; pointer-events: none; }
+@keyframes bc-cp { 0% { opacity: 0.45; transform: scale(1); } 45% { opacity: 1; transform: scale(1.3); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes bc-flag { 0% { opacity: 0.45; transform: scale(1, 0.7); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bc-splash.bc-play .bc-lit, .bc-splash.bc-out { transition: none; }
+  .bc-splash.bc-play .cp, .bc-splash.bc-play .bc-flag { animation: none; opacity: 1; }
+}
+
+/* ---------- Home: fills the screen, four screens side by side ---------- */
+.ft-home:not([hidden]) { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 0; max-width: 760px; margin: 0 auto; padding-top: env(safe-area-inset-top); overflow: hidden; }
+.ft-wipe { position: fixed; }
+
+/* Faint mountain ranges behind the top of Home. */
+.bc-wall { position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 200px); z-index: 0; pointer-events: none; opacity: 0.42;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 98%); mask-image: linear-gradient(to bottom, #000 45%, transparent 98%);
+  --rs: #ffffff; --r1: #a9b6cc; --r2: #8d9bb4; --r3: #71809c; --r4: #5a6782; --sh: rgba(20, 30, 55, 0.22); --rim: rgba(255, 255, 255, 0.5); --mist: var(--color-bg); }
+@media (prefers-color-scheme: dark) {
+  .bc-wall { opacity: 0.42; --rs: #e8edf5; --r1: #5d6c8c; --r2: #43506c; --r3: #2f3950; --r4: #232a3a; --sh: rgba(8, 12, 24, 0.35); --rim: rgba(255, 255, 255, 0.18); }
+}
+.bc-ridges { display: block; width: 100%; height: 100%; }
+.bc-ridges .r1 { fill: var(--r1); } .bc-ridges .r2 { fill: var(--r2); } .bc-ridges .r3 { fill: var(--r3); } .bc-ridges .r4 { fill: var(--r4); }
+.bc-ridges .bcr-snowcap { fill: var(--rs); opacity: 0.85; }
+.bc-ridges .bcr-shade { fill: var(--sh); }
+.bc-ridges .bcr-rim { fill: none; stroke: var(--rim); stroke-width: 0.5; }
+.bc-ridges .bcr-mist0 { stop-color: var(--mist); stop-opacity: 0.3; }
+.bc-ridges .bcr-mist1 { stop-color: var(--mist); stop-opacity: 0; }
+
+/* Label bar: Goals · Home · Week · Today, plus the ⋯ menu. */
+.bc-bar { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px calc(env(safe-area-inset-right) + 12px) 4px calc(env(safe-area-inset-left) + 12px); }
+.bc-tabs { position: relative; flex: 1; display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--color-panel) 62%, transparent); border: 1px solid color-mix(in srgb, var(--color-border-line) 80%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+.bc-tab { position: relative; z-index: 1; flex: 1; min-width: 0; min-height: 36px; padding: 6px 4px; border: 0; border-radius: 999px; background: none; color: var(--color-fg-muted); font-size: 14.5px; font-weight: 600; cursor: pointer; transition: color 0.2s ease; -webkit-user-select: none; user-select: none; }
+.bc-tab.on { color: var(--color-fg); }
+.bc-tab:focus-visible { outline: 2.5px solid var(--accent); outline-offset: -2px; }
+.bc-tab-ink { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 999px; background: var(--color-bg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.1); pointer-events: none; }
+@media (prefers-color-scheme: dark) { .bc-tab-ink { background: color-mix(in srgb, var(--color-fg) 16%, var(--color-panel)); } }
+.bc-more { flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-border-line) 80%, transparent); background: color-mix(in srgb, var(--color-panel) 62%, transparent); color: var(--color-fg); cursor: pointer; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.bc-more svg { width: 20px; height: 20px; fill: currentColor; }
+.bc-more:active { transform: scale(0.94); }
+
+/* The screens: swipe sideways, each scrolls up and down on its own. */
+.bc-track { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.bc-track::-webkit-scrollbar { display: none; }
+.bc-pane { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+  padding: 12px calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 14px); }
+.bc-pane > .ft-section { margin: 0; }
+.bc-pane > .bc-banner { margin-bottom: 12px; }
+
+/* The Home screen: title, today's line, and the buttons filling the rest. */
+.bc-pane-home { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.bc-head { flex: 0 0 auto; padding: 2px 4px 0; }
+.bc-head-t { margin: 0; color: var(--color-fg); font: 400 36px/1.05 var(--font-anthropic-serif); letter-spacing: -0.015em; }
+.bc-head-s { margin: 5px 0 0; color: var(--color-fg-muted); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bc-pane-home .ft-nav { flex: 1 1 auto; min-height: 0; max-height: 700px; grid-template-rows: minmax(96px, 1.25fr) repeat(3, minmax(80px, 1fr)) minmax(64px, 0.78fr); }
+.bc-pane-home .ft-nav .ft-tile, .bc-pane-home .ft-nav .ft-tile-main, .bc-pane-home .ft-nav .ft-tile.ft-tile-wide { min-height: 0; }
+.bc-pane-home .ft-nav .ft-tile-i { flex: 0 0 auto; }
+.bc-pane-home .ft-nav .ft-tile-s { -webkit-line-clamp: 1; }
+/* The wide Weekly check-in button sits on one line: icon, then its text. */
+.bc-pane-home .ft-nav .ft-tile.ft-tile-wide { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+/* Small phones: drop the descriptions (live numbers stay) so all nine buttons fit. */
+@media (max-height: 720px) {
+  .bc-pane-home .ft-nav .ft-tile-s:not(.ft-live) { display: none; }
+  .bc-pane-home .ft-nav .ft-tile { padding: 10px 12px; justify-content: flex-end; }
+  .bc-pane-home .ft-nav .ft-tile:not(.ft-tile-wide) .ft-tile-i { display: none; }
+  .bc-pane-home .ft-nav .ft-tile-bg, .bc-pane-home .ft-nav .ft-tile-main .ft-tile-bg { width: 50px; height: 50px; top: 10px; right: 10px; }
+  .bc-pane-home .ft-nav .ft-tile-t, .bc-pane-home .ft-nav .ft-tile-main .ft-tile-t { font-size: 17px; }
+  .bc-pane-home .ft-nav .ft-tile-s.ft-live { font-size: 12.5px; }
+  .bc-pane-home .ft-nav { grid-template-rows: minmax(76px, 1.2fr) repeat(3, minmax(64px, 1fr)) minmax(56px, 0.78fr); }
+  .bc-head-t { font-size: 30px; }
+  .bc-pane-home { gap: 10px; }
+}
+
+/* ---------- Your data menu (⋯) ---------- */
+.bc-menu { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+.bc-menu[hidden] { display: none; }
+.bc-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.25s ease; }
+.bc-sheet { position: relative; width: 100%; max-width: 640px; max-height: calc(100% - env(safe-area-inset-top) - 28px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 0 calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 22px) calc(env(safe-area-inset-left) + 16px);
+  background: var(--color-bg); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.3); transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bc-menu.bc-open .bc-scrim { opacity: 1; }
+.bc-menu.bc-open .bc-sheet { transform: none; }
+.bc-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 8px; background: var(--color-bg); }
+.bc-sheet-head h2 { margin: 0; font-size: 21px; font-weight: 600; }
+.bc-done { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 16px; font-weight: 600; cursor: pointer; }
+.bc-sheet .ft-foot { border-top: 0; padding-top: 4px; margin-top: 0; }
+.bc-sheet .bc-data { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .bc-scrim, .bc-sheet { transition: none; } }
+
+/* ---------- Printing: lay Home out flat ---------- */
+@media print {
+  .ft-home:not([hidden]) { position: static; overflow: visible; }
+  .bc-track { display: block; overflow: visible; }
+  .bc-pane { overflow: visible; }
+  .bc-bar, .bc-wall, .bc-splash, .bc-menu { display: none !important; }
+}
