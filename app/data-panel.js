@@ -33,8 +33,8 @@
     } catch (e) { say("Couldn't restore: " + (e && e.message || e)); }
   });
 
-  // Panel at the foot of the home page.
-  const home = document.getElementById('home');
+  // Panel in the Your data menu (the ⋯ button on Home).
+  const home = document.getElementById('bc-menu-body') || document.getElementById('home');
   if (home) {
     const box = mk('section', 'bc-data');
     box.id = 'your-data';
@@ -59,7 +59,7 @@
   const refreshBanner = () => {
     const c = bc.counts();
     const empty = !c.history && !c.workouts && !c.runs && !c.weighins && !c.food;
-    if (empty && !banner.isConnected) { const root = document.getElementById('dash-root'); if (root) root.prepend(banner); }
+    if (empty && !banner.isConnected) { const root = document.getElementById('pane-home') || document.getElementById('dash-root'); if (root) root.prepend(banner); }
     if (!empty && banner.isConnected) setTimeout(() => banner.remove(), 2500);
   };
   refreshBanner();
