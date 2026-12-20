@@ -100,7 +100,14 @@
   const soon = (ms) => { clearTimeout(timer); timer = setTimeout(syncNow, ms); };
 
   bc.onLocalChange((coll, id, data) => { queue(coll, id, data); if (session) soon(1500); render(); });
-  bc.onRestore(() => { queueAll(); if (session) soon(500); render(); });
+  bc.onRestore((old) => {
+    queueAll();
+    // Anything that was here before the restore but isn't in the backup was removed: tell the other devices.
+    const now = new Set(bc.allDocs().map((d) => keyOf(d.coll, d.id)));
+    if (old && old.store) Object.keys(old.store).forEach((c) => Object.keys(old.store[c] || {}).forEach((id) => { if (!now.has(keyOf(c, id))) queue(c, id, null); }));
+    if (session) soon(500);
+    render();
+  });
 
   // ---------- Panel ----------
   const box = mk('section', 'bc-data');

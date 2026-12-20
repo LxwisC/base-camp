@@ -719,7 +719,7 @@
       <div class="ft-card" id="card-target">
         <span class="ft-label">Vs target pace</span>
         <span class="ft-big"><span data-draw="vs" data-source="bw_now" data-field="vs_target_kg" data-row="0" class="dash-skeleton">—</span> <span class="ft-unit">kg</span></span>
-        <span class="ft-label">Target: lose <span data-draw="rate" data-source="bw_now" data-field="target_loss_pct_per_week" data-row="0">—</span>% a week from <span data-draw="target-kg" data-source="bw_now" data-field="target_start_kg" data-row="0">—</span> kg on <span data-draw="target-date" data-source="bw_now" data-field="target_start_date" data-row="0">—</span>. Minus means ahead.</span>
+        <span class="ft-label">Target pace now: lose <span data-draw="rate" data-source="bw_now" data-field="target_loss_pct_per_week" data-row="0">—</span>% a week from <span data-draw="target-kg" data-source="bw_now" data-field="target_start_kg" data-row="0">—</span> kg on <span data-draw="target-date" data-source="bw_now" data-field="target_start_date" data-row="0">—</span>. Minus means ahead.</span>
       </div>
     </div>
 
@@ -992,6 +992,8 @@
         target_kg: target == null ? null : r1(target), vs_target_kg: target == null ? null : r1(cur.kg - target),
         target_start_date: TARGET_START_DATE, target_start_kg: TARGET_START_KG, target_loss_pct_per_week: Math.round(TARGET_LOSS_PER_WEEK * 1000) / 10,
         target_end_date: TARGET_END_DATE, target_end_kg: endKg == null ? null : r1(endKg),
+        // Weekly points of the target line (each week at its own pace), for the bodyweight chart.
+        target_pts: Array.from({ length: 13 }, (_, k) => { const ds = new Date(day(TARGET_START_DATE) + k * 7 * 864e5).toISOString().slice(0, 10); return { date: ds, kg: targetAt(ds) }; }),
       }];
     },
   });
@@ -1205,7 +1207,7 @@
     const everything = est.concat(logs);
     const lastT = d3.max(everything, (d) => d.t);
     const anchorT = Math.max(lastT, tParse(todayStr()));
-    const endT = anchorT + 28 * DAY;
+    const endT = anchorT + 7 * DAY;
     let startT = d3.min(everything, (d) => d.t);
     if (range !== 'all') startT = Math.max(startT, anchorT - Number(range) * DAY);
 
@@ -1223,7 +1225,20 @@
       const t0 = tParse(nr.target_start_date);
       const k0 = Number(nr.target_start_kg);
       const rate = Number(nr.target_loss_pct_per_week) / 100;
-      if (isFinite(t0) && isFinite(k0) && isFinite(rate)) {
+      const pts = Array.isArray(nr.target_pts) ? nr.target_pts.map((p) => ({ t: tParse(p.date), kg: Number(p.kg) })).filter((p) => isFinite(p.t) && isFinite(p.kg)) : [];
+      if (pts.length > 1) {
+        // Each week at the pace that was set for it, flat after the block ends.
+        targetAt = (t) => {
+          if (t < pts[0].t) return null;
+          const i = pts.findIndex((p) => p.t > t);
+          if (i < 0) return pts[pts.length - 1].kg;
+          const a = pts[i - 1]; const b = pts[i];
+          return a.kg + (b.kg - a.kg) * (t - a.t) / (b.t - a.t);
+        };
+        const from = Math.max(t0, startT);
+        for (let t = from; t < endT; t += 7 * DAY) target.push({ t, kg: targetAt(t) });
+        if (from < endT) target.push({ t: endT, kg: targetAt(endT) });
+      } else if (isFinite(t0) && isFinite(k0) && isFinite(rate)) {
         targetAt = (t) => (t >= t0 ? k0 * Math.pow(1 - rate, (t - t0) / (7 * DAY)) : null);
         const from = Math.max(t0, startT);
         for (let t = from; t < endT; t += 7 * DAY) target.push({ t, kg: targetAt(t) });
@@ -2012,7 +2027,7 @@
     return db.doc('data/users/' + uid + '/fitness/swaps/' + wlSwapId(session, from));
   };
   const wlNew = (session) => ({ date: todayStr(), session, exercises: wlFresh(session), notes: '' });
-  const wlStore = () => { wl.tabArm = null; if (wl.state) { wl.state.touched = todayStr(); wl.state.touchedAt = Date.now(); } try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
+  const wlStore = () => { wl.tabArm = null; wl.moveArm = null; if (wl.state) { wl.state.touched = todayStr(); wl.state.touchedAt = Date.now(); } try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
   // A draft (an edit of an old workout too) is kept for the rest of the day it was last touched, or for 4 hours if a session runs past midnight.
   // Anything older is dropped (its saved exercises are already in the store), so a new workout never picks up an old date.
   const WL_KEEP_MS = 4 * 3600e3;
@@ -2166,6 +2181,20 @@
     });
     return kept.concat(cur);
   };
+  // Moving an edited workout onto one that already exists: same exercise in both keeps every set (the existing ones first).
+  const wlJoinEx = (prevList, cur, removed) => {
+    const out = cur.map((e) => ({ ...e, sets: e.sets.slice() }));
+    const gone = new Set(removed || []);
+    prevList.forEach((e) => {
+      const n = String((e && e.name) || '');
+      if (!n || gone.has(n)) return;
+      const sets = (Array.isArray(e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg == null || s.kg === '' ? null : Number(s.kg) }));
+      if (!sets.length) return;
+      const here = out.find((x) => x.name === n);
+      if (here) here.sets = sets.concat(here.sets); else out.unshift({ name: n, sets });
+    });
+    return out;
+  };
   const wlAbsorb = (st, given) => {
     if (!st || st.editing) return 0;
     const id = wlId(st);
@@ -2217,7 +2246,7 @@
       try {
         const ref = await wlDocPath(id);
         // Moving onto a day that already has this session: keep both sets of exercises.
-        if (st.origId !== id) { const there = await wlReadPrev(ref); if (there) w.exercises = wlMergeEx(asList(there.exercises), w.exercises, st.removed); }
+        if (st.origId !== id) { const there = await wlReadPrev(ref); if (there) w.exercises = wlJoinEx(asList(there.exercises), w.exercises, st.removed); }
         await ref.set(w); await wlDropOrig(st, id); wlStore(); return true;
       } catch (e) { return false; }
     }
@@ -2518,7 +2547,8 @@
       save.addEventListener('click', async () => {
         if (wlRollover()) return;
         if (!wlClean(wl.state).exercises.length) { say('Add reps to at least one set first.', true); return; }
-        const newNames = new Set(wl.state.exercises.filter((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0)).map((e) => e.name));
+        // Sets typed since the last save, for PR checks: an exercise loaded from the saved workout and then changed counts whole.
+        const fresh = wlClean({ ...wl.state, exercises: wl.state.exercises.filter((e) => !e.saved) }).exercises;
         if (wlAbsorb(wl.state)) render();
         const w = wlClean(wl.state);
         if (!wlOddOk(wl.state.exercises.filter((e) => !e.saved), say)) return;
@@ -2533,7 +2563,7 @@
             const there = await wlReadPrev(ref);
             if (there) {
               if (wl.moveArm !== id) { wl.moveArm = id; say('You already have ' + w.sessionName + ' saved on ' + fmtDay(new Date(tParse(w.date))) + '. Tap Save again to combine the two.', true); save.disabled = false; return; }
-              w.exercises = wlMergeEx(asList(there.exercises), w.exercises, wl.state.removed);
+              w.exercises = wlJoinEx(asList(there.exercises), w.exercises, wl.state.removed);
               if (there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
             }
           }
@@ -2542,7 +2572,7 @@
           await ref.set(w);
           await wlDropOrig(wl.state, id);
           // Only what was typed since the last save can be a new PR, so re-saving doesn't repeat one.
-          const prs = wlPRs(w.exercises.filter((e) => newNames.has(e.name)), w.date);
+          const prs = wlPRs(fresh, w.date);
           say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + w.sessionName + ' for ' + fmtDay(new Date(tParse(w.date))) + '. Your lift charts now include it.');
           wl.state = wlNew(WL_PLAN[w.session] ? w.session : wlTodayLift()); wlStore(); render();
         } catch (e) { say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
@@ -2605,7 +2635,7 @@
       const top = mk('div', 'wl-h-top');
       const exList = asList(w.exercises);
       const n = exList.reduce((a, e) => a + (e && Array.isArray(e.sets) ? e.sets.length : 0), 0);
-      top.append(mk('b', '', fmtDay(new Date(tParse(w.date))) + ', ' + String(w.sessionName || w.session || '') + (w.partial === true ? ' (in progress)' : '')), mk('span', 'wl-last', exList.length + ' exercises, ' + n + ' sets'));
+      top.append(mk('b', '', fmtDay(new Date(tParse(w.date))) + ', ' + String(w.sessionName || w.session || '') + (w.partial === true ? ' (in progress)' : '')), mk('span', 'wl-last', exList.length + (exList.length === 1 ? ' exercise, ' : ' exercises, ') + n + (n === 1 ? ' set' : ' sets')));
       if (w.notes) top.append(mk('span', 'wl-h-note', String(w.notes)));
       const acts = mk('div', 'wl-h-acts');
       const edit = mk('button', 'wl-ghost', 'Edit');
@@ -3352,7 +3382,7 @@
       const chip = stale ? { text: 'No weigh-in for ' + ageD + ' days', st: 'warn' } : todayStr() > String(N.row.target_end_date || '9999') ? (cur <= end + 0.5 ? { text: 'Goal reached', st: 'ok' } : { text: 'Block finished', st: '' })
         : gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
       bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
-        (tNow == null ? '' : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg.'),
+        (tNow == null || todayStr() > String(N.row.target_end_date || '9999') ? (todayStr() > String(N.row.target_end_date || '9999') ? 'The block ended on 28 Feb.' : '') : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg.'),
         chip, tNow == null ? null : ((start - tNow) / (start - end)) * 100);
       setLive('bodyweight', fmtKg(cur) + ' kg' + (chip ? ' · ' + chip.text.toLowerCase() : ''));
     } else bar('Cut', '#0B9A6E', 0, '—', N.st === 'loading' ? 'Loading…' : '');

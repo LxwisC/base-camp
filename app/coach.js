@@ -241,7 +241,7 @@
     const p = [];
     if (o.need.days) p.push(o.need.days + ' more fully logged food day' + (o.need.days === 1 ? '' : 's'));
     if (o.need.weigh) p.push(o.need.weigh + ' more weigh-in' + (o.need.weigh === 1 ? '' : 's'));
-    if (!p.length && o.need.span) p.push('weigh-ins spread over ' + o.need.span + ' more days');
+    if (!p.length && o.need.span) p.push('weigh-ins spread over ' + o.need.span + ' more day' + (o.need.span === 1 ? '' : 's'));
     return p.join(' and ');
   };
   // A short summary for the food page's Targets screen.
@@ -489,7 +489,8 @@
       ct.append(r2);
       if (!going && rec && rec.why) ct.append(mk('p', 'ck-why', rec.why));
       else if (!going && rec && rec.learned) ct.append(mk('p', 'ck-why', 'No change to your target this week.'));
-      const o = M.nextObs;
+      // The note belongs to the week shown: what the target for the week after it was based on.
+      const o = (rec && rec.obs) || M.nextObs;
       if (!o.ok) ct.append(mk('p', 'ft-note', 'Still learning. It needs ' + needText(o) + ' in the last 3–4 weeks before it adjusts. Until then your target stays where it is.'));
       else ct.append(mk('p', 'ft-note', 'Updated each Monday from the last ' + o.win + ' days: ' + o.valid + ' fully logged days and ' + o.weighins + ' weigh-ins. It moves at most ' + STEP + ' kcal a week.'));
     }

@@ -333,7 +333,8 @@
     Object.assign(files, nextFiles);
     COLLECTIONS.forEach((c) => { store[c] = nextStore[c]; });
     changed();
-    restoreListeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+    // Listeners get what was here before, so sync can send deletions for items the backup doesn't have.
+    restoreListeners.forEach((fn) => { try { fn(old); } catch (e) { console.error(e); } });
   };
   const restoreListeners = [];
 

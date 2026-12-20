@@ -29,7 +29,8 @@
       bc.restore(obj);
       const c = bc.counts();
       const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-      say('Restored ' + n(c.workouts, 'logged workout', 'logged workouts') + ', ' + n(c.runs, 'run', 'runs') + ' and ' + n(c.weighins, 'weigh-in', 'weigh-ins') + (c.food ? ', ' + n(c.food, 'food entry', 'food entries') : '') + (c.history ? ', plus your lifting history.' : '.'));
+      const parts = [n(c.workouts, 'logged workout', 'logged workouts'), n(c.runs, 'run', 'runs'), n(c.weighins, 'weigh-in', 'weigh-ins')].concat(c.food ? [n(c.food, 'food entry', 'food entries')] : []);
+      say('Restored ' + parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] + (c.history ? ', plus your lifting history.' : '.'));
       refreshBanner();
     } catch (e) { say("Couldn't restore: " + (e && e.message || e)); }
   });
@@ -40,7 +41,7 @@
     const box = mk('section', 'bc-data');
     box.id = 'your-data';
     box.append(mk('h2', '', 'Backup and restore'));
-    box.append(mk('p', '', 'Everything you log is kept on this phone only. Make a backup now and then, and use it to move to a new phone.'));
+    box.append(mk('p', '', 'Everything you log is saved on this phone, and in your account too once you sign in to Sync. A backup file is a spare copy: make one now and then, and keep it in Files or iCloud Drive.'));
     const row = mk('div', 'bc-row');
     const b1 = mk('button', 'bc-btn', 'Back up data'); b1.type = 'button'; b1.addEventListener('click', doBackup);
     const b2 = mk('button', 'bc-btn', 'Restore from backup'); b2.type = 'button'; b2.addEventListener('click', doRestore);

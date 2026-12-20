@@ -111,7 +111,7 @@
     const sq = Number(p.serving_quantity);
     if (sq > 0 && sq < 5000) servings.push({ label: textOf(p.serving_size) || '1 serving', g: sq });
     const pq = Number(p.product_quantity);
-    if (pq > 0 && pq <= 3000 && pq !== sq) servings.push({ label: 'Whole pack' + (p.quantity ? ' (' + textOf(p.quantity) + ')' : ''), g: pq });
+    if (pq > 0 && pq <= 3000 && pq !== sq) servings.push({ label: 'Whole pack' + (p.quantity ? ', ' + textOf(p.quantity) : ''), g: pq });
     const name = textOf(p.product_name) || textOf(p.product_name_en) || textOf(p.generic_name) || 'Unnamed product';
     return {
       id: 'off_' + String(p.code || ''), source: 'off', barcode: String(p.code || ''), name, brand: textOf(p.brands).split(',')[0].trim(), per,
@@ -872,7 +872,7 @@
       const grams = q != null && isFinite(q) && q > 0 ? q * u.g : 0;
       const t = scale(f.n, grams);
       totalLine.replaceChildren();
-      totalLine.append(mk('span', 'fd-big-n', fmtInt(t.kcal)), mk('span', 'fd-big-u', ' kcal'), mk('span', 'fd-row-sub fd-gap', grams ?  fmtG(t.protein) + ' g protein · ' + fmtAmt(Math.round(grams * 10) / 10) + ' ' + units[0].label : 'enter an amount'));
+      totalLine.append(mk('span', 'fd-big-n', fmtInt(t.kcal)), mk('span', 'fd-big-u', ' kcal'), mk('span', 'fd-row-sub fd-gap', grams ? (t.protein != null ? fmtG(t.protein) + ' g protein · ' : '') + fmtAmt(Math.round(grams * 10) / 10) + ' ' + units[0].label : 'enter an amount'));
       table.replaceChildren();
       const hd = mk('div', 'fd-nut-r fd-nut-h');
       hd.append(mk('span', '', ''), mk('span', '', 'This amount'), mk('span', '', 'Per 100 ' + units[0].label));
@@ -925,7 +925,7 @@
       }));
     }
     if (f.source === 'recipe') more.append(btn('Edit recipe', 'fd-link', () => { st.recipe = { id: f.id, name: f.name, items: (f.recipe && f.recipe.items || []).map((i) => Object.assign({}, i)), servings: f.recipe && f.recipe.servings || '', weight: f.recipe && f.recipe.weight || '' }; go('recipe'); }));
-    else more.append(btn(f.source === 'custom' ? 'Edit food' : 'Edit food (fix the label values)', 'fd-link', () => go('create', { draft: { editOf: f, name: f.name, brand: f.brand, barcode: f.barcode, per: f.per, n: f.n, servings: f.servings } })));
+    else more.append(btn(f.source === 'custom' ? 'Edit food' : 'Edit food (fix the label values)', 'fd-link', () => go('create', { draft: { editOf: f, fromEntry: e || null, name: f.name, brand: f.brand, barcode: f.barcode, per: f.per, n: f.n, servings: f.servings } })));
     if (e) {
       more.append(btn(st.armed === 'del' ? 'Tap again to delete' : 'Delete from diary', 'fd-link fd-danger', async (ev) => {
         if (st.armed !== 'del') { st.armed = 'del'; ev.target.textContent = 'Tap again to delete'; return; }
@@ -975,7 +975,7 @@
     const quick = !!d.quick;
     const box = mk('div', 'fd');
     const head = mk('div', 'fd-head');
-    head.append(btn('← Back', 'fd-link fd-backlink', () => (d.entry ? back() : d.editOf ? openFood(d.editOf) : go('add'))));
+    head.append(btn('← Back', 'fd-link fd-backlink', () => (d.entry ? back() : d.fromEntry ? openEntry(d.fromEntry) : d.editOf ? openFood(d.editOf) : go('add'))));
     head.append(mk('span', 'fd-head-t', quick ? (d.entry ? 'Edit quick add' : 'Quick add to ' + MEAL_NAME[st.meal].toLowerCase()) : d.editOf ? (d.editOf.source === 'custom' ? 'Edit your food' : 'Fix this food') : 'Create a food'));
     box.append(head);
     if (d.notFound) box.append(mk('p', 'ft-msg ft-warn', 'Barcode ' + d.barcode + " isn't in Open Food Facts" + (d.name ? ' with calories' : '') + '. Copy the values from the label and it will be found next time you scan it.'));
