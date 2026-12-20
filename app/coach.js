@@ -158,7 +158,8 @@
       const d = addDays(end, -i);
       const f = g.food.get(d);
       const km = g.km.get(d) || 0;
-      if (f && f.kcal >= FULL_DAY * ((base || s.kcal) + bonusFor(s, km))) { valid += 1; net += f.kcal - (s.runBonus ? km * s.perKm : 0); }
+      // Measured against the plan's starting calories (no run bonus), so eating under a learned target or a long-run day doesn't stop days counting.
+      if (f && f.kcal >= FULL_DAY * Math.min(base || s.kcal, s.kcal)) { valid += 1; net += f.kcal - (s.runBonus ? km * s.perKm : 0); }
     }
     const span = w.length ? daysBetween(w[0].date, w[w.length - 1].date) : 0;
     const need = { days: Math.max(0, MIN_DAYS - valid), weigh: Math.max(0, MIN_WEIGH - w.length), span: Math.max(0, MIN_SPAN - span) };
@@ -220,7 +221,7 @@
           const want = Math.max(maint - deficit, FLOOR, maint - 750, maint * 0.75);
           base = round10(clamp(want, prevBase - STEP, prevBase + STEP));
           const lossPct = o.ok ? -o.slope * 7 / tw * 100 : null;
-          if (base !== prevBase) why = (o.ok ? (lossPct >= 0 ? 'Lost ' + fmt1(lossPct) + '% a week' : 'Gained ' + fmt1(-lossPct) + '% a week') + ' over ' + o.win + ' days on about ' + fmtInt(o.intake) + ' kcal' : 'Holding your estimate') + ', so ' + (base > prevBase ? 'up ' : 'down ') + Math.abs(base - prevBase) + ' kcal.';
+          if (base !== prevBase) why = (o.ok ? (lossPct >= 0 ? 'Lost ' + fmt1(lossPct) + '% a week' : 'Gained ' + fmt1(-lossPct) + '% a week') + ' over ' + o.win + ' days on about ' + fmtInt(o.intake) + ' kcal, so ' : 'Not enough new data this week, so it eases ') + (base > prevBase ? 'up ' : 'down ') + Math.abs(base - prevBase) + ' kcal' + (o.ok ? '.' : ' towards its last estimate.');
         }
         weeks.push({ monday: m, maint, sd, base, prevBase, obs: o, learned, why, trend: tw });
       }
@@ -240,7 +241,7 @@
     const p = [];
     if (o.need.days) p.push(o.need.days + ' more fully logged food day' + (o.need.days === 1 ? '' : 's'));
     if (o.need.weigh) p.push(o.need.weigh + ' more weigh-in' + (o.need.weigh === 1 ? '' : 's'));
-    if (!p.length && o.need.span) p.push('weigh-ins spread over ' + o.need.span + ' more days');
+    if (!p.length && o.need.span) p.push('weigh-ins spread over ' + o.need.span + ' more day' + (o.need.span === 1 ? '' : 's'));
     return p.join(' and ');
   };
   // A short summary for the food page's Targets screen.
@@ -290,9 +291,10 @@
     // Fall back to the trend line when a week has fewer than 2 weigh-ins.
     const trA = tr.at(e); const trB = tr.at(addDays(m, -1)); const trC = tr.at(addDays(m, -8));
     let pct = chg(wkAvg, lastAvg, thisW.length, lastW.length);
-    if (pct == null && trA != null && trB != null && thisW.length) pct = (trA - trB) / trB * 100;
+    // Only when last week had a weigh-in too, so a gap isn't counted as one week's change.
+    if (pct == null && trA != null && trB != null && thisW.length && lastW.length) pct = (trA - trB) / trB * 100;
     let prevPct = chg(lastAvg, avg(twoW), lastW.length, twoW.length);
-    if (prevPct == null && trB != null && trC != null && lastW.length) prevPct = (trB - trC) / trC * 100;
+    if (prevPct == null && trB != null && trC != null && lastW.length && twoW.length) prevPct = (trB - trC) / trC * 100;
     const firstWeigh = tr.pts.length ? tr.pts[0].date : null;
     const weightFirstWeek = !firstWeigh || firstWeigh >= addDays(m, -7);
 
@@ -303,7 +305,7 @@
       if (!f || !f.count) return;
       logged += 1;
       const T = targetOn(d) || { kcal: s.kcal, protein: s.protein };
-      if (f.kcal < FULL_DAY * T.kcal) return;
+      if (f.kcal < FULL_DAY * Math.min(T.kcal, s.kcal)) return;
       full += 1;
       kc.push(f.kcal); tg.push(T.kcal); pr.push(f.protein);
       if (f.protein >= 0.9 * T.protein) protHit += 1;
@@ -344,12 +346,14 @@
       food: { logged, full, avgKcal, avgTarget, avgProt, protHit, bigDays, avgOver: avg(overBy) },
       lift: { planned, done, missed, sessions, bench, flat4, drops, ups },
       run: { plannedKm, weekKm, plannedLong, km, longest, longest30, count: wkRuns.length },
-      going: e >= upTo,
+      going: stillGoing(e),
       planWeek: pw >= 1 && pw <= 12 ? pw : 0,
     };
   };
 
   // ---------- Suggestions (fixed rules, most important first, top 3 shown) ----------
+  // A week is still going until Sunday 6 pm, when its check-in opens.
+  const stillGoing = (e) => { const t = todayStr(); return e > t || (e === t && new Date().getHours() < 18); };
   const suggestions = (W) => {
     const M = model();
     const s = M.s;
@@ -365,7 +369,8 @@
     if (thin && !W.going) {
       if (!W.food.logged && !W.weight.n) add('info', 'Nothing logged for food or weight this week, so there\'s not much to go on. Weigh in each morning and log your food to get a proper read.');
       else if (!W.food.full) add('info', 'No full days of food logged this week' + (W.weight.n ? ', so the calorie read is rough.' : ' and no weigh-ins, so this read is rough.') + ' Aim for 5+ days of each.');
-      else add('info', 'Only ' + W.food.full + ' fully logged food day' + (W.food.full === 1 ? '' : 's') + ' and ' + W.weight.n + ' weigh-in' + (W.weight.n === 1 ? '' : 's') + ' this week, so this read is rough. Aim for 5+ of each.');
+      else if (!W.weight.n) add('info', 'No weigh-ins this week, so the weight read is missing. Weigh in each morning: aim for 5+ a week.');
+      else add('info', (W.food.full >= 5 ? W.weight.n + ' weigh-in' + (W.weight.n === 1 ? '' : 's') : 'Only ' + W.food.full + ' fully logged food day' + (W.food.full === 1 ? '' : 's') + ' and ' + W.weight.n + ' weigh-in' + (W.weight.n === 1 ? '' : 's')) + ' this week, so this read is rough. Aim for 5+ of each.');
     }
     // 2. Losing too fast.
     if (!thin && loss != null && !W.weight.firstWeek && ((loss > 1 && prevLoss != null && prevLoss > 1) || loss > 1.25)) {
@@ -398,7 +403,7 @@
     // 9. Big days.
     if (W.food.full >= 3 && W.food.avgTarget && (W.food.avgOver > 0.1 * W.food.avgTarget || W.food.bigDays >= 3)) add('tip', W.food.bigDays >= 3 ? W.food.bigDays + ' days were 300+ kcal over target. The average was ' + fmtInt(W.food.avgOver) + ' kcal over.' : 'Calories averaged ' + fmtInt(W.food.avgOver) + ' kcal over target this week.');
     // 10. All good.
-    if (!out.length) add('good', 'Solid week: on pace and on plan. Keep it going.');
+    if (!out.length) add('good', W.going ? 'Week still going, and nothing to flag so far. Keep it up.' : 'Solid week: on pace and on plan. Keep it going.');
     return out.slice(0, 3);
   };
 
@@ -431,13 +436,14 @@
     if (['weighins', 'food_log', 'all_runs', 'session_log'].some(loading)) { box.append(mk('p', 'ft-note', 'Loading your week…')); return box; }
     const latest = mondayOf(todayStr());
     if (!st.week) st.week = defaultWeek();
-    if (st.week > latest) st.week = latest;
+    if (latest < FIRST_WEEK) { box.append(mk('p', 'ft-note', 'Your first check-in opens on Sunday 13 December, at the end of week 1.')); return box; }
     if (st.week < FIRST_WEEK) st.week = FIRST_WEEK;
+    if (st.week > latest) st.week = latest;
     const m = st.week;
     const W = weekStats(m);
     const M = model();
     const s = M.s;
-    const going = addDays(m, 6) >= todayStr();
+    const going = stillGoing(addDays(m, 6));
 
     // Week picker.
     const nav = mk('div', 'fd-daynav ck-nav');
@@ -482,9 +488,10 @@
         stat('Maintenance', mt && mt.learned ? fmtInt(round10(mt.maint)) + ' kcal' : 'Learning', mt && mt.learned ? '± ' + fmtInt(round10(mt.sd)) + ' · ' + confidence(mt.sd) + ' confidence' : 'Starts from your ' + fmtInt(s.kcal) + ' kcal plan'));
       ct.append(r2);
       if (!going && rec && rec.why) ct.append(mk('p', 'ck-why', rec.why));
-      else if (!going && rec && rec.learned) ct.append(mk('p', 'ck-why', 'No change: your weight is moving at about the pace you set.'));
-      const o = M.nextObs;
-      if (!o.ok) ct.append(mk('p', 'ft-note', 'Still learning. It needs ' + needText(o) + ' in the last 3–4 weeks before it adjusts. Until then it uses your ' + fmtInt(s.kcal) + ' kcal target.'));
+      else if (!going && rec && rec.learned) ct.append(mk('p', 'ck-why', 'No change to your target this week.'));
+      // The note belongs to the week shown: what the target for the week after it was based on.
+      const o = (rec && rec.obs) || M.nextObs;
+      if (!o.ok) ct.append(mk('p', 'ft-note', 'Still learning. It needs ' + needText(o) + ' in the last 3–4 weeks before it adjusts. Until then your target stays where it is.'));
       else ct.append(mk('p', 'ft-note', 'Updated each Monday from the last ' + o.win + ' days: ' + o.valid + ' fully logged days and ' + o.weighins + ' weigh-ins. It moves at most ' + STEP + ' kcal a week.'));
     }
     // Food this week.
@@ -561,5 +568,5 @@
   tileSub();
   setInterval(tileSub, 60000);
 
-  window.bcCoach = { model, baseFor, status, weekStats, suggestions, render, RATES, confidence };
+  window.bcCoach = { model, baseFor, status, weekStats, suggestions, render, RATES, confidence, settingsAt };
 })();

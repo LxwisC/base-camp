@@ -12,9 +12,14 @@
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full: try again next time */ } };
 
   // ---------- Outbox: local changes waiting to be sent ----------
-  let outbox = get(K.outbox, {});
+  // Changes are only queued once this device has synced with an account. Before that the first sign-in
+  // compares everything instead, so a phone that never signed in doesn't hold a second copy of all its data
+  // or send old copies over newer ones.
+  let outbox = get(K.user, null) ? get(K.outbox, {}) : {};
+  if (!get(K.user, null)) { try { localStorage.removeItem(K.outbox); } catch (e) { /* nothing queued */ } }
   const keyOf = (coll, id) => coll + '/' + id;
   const queue = (coll, id, data) => {
+    if (!get(K.user, null) && !session) return;
     outbox[keyOf(coll, id)] = { coll, id, data, deleted: data == null, changed_at: new Date().toISOString() };
     put(K.outbox, outbox);
   };
@@ -70,8 +75,9 @@
     try {
       const uid = session.user.id;
       if (get(K.user, null) !== uid) {
-        // First sync for this account on this device: take what's on the server,
+        // First sync for this account on this device: take what's on the server (it wins, deletes included),
         // then send up anything here that the server doesn't have yet.
+        outbox = {}; put(K.outbox, outbox);
         localStorage.removeItem(K.last);
         const remote = await pull();
         const have = new Set(remote.map((r) => keyOf(r.coll, r.id)));
@@ -94,7 +100,14 @@
   const soon = (ms) => { clearTimeout(timer); timer = setTimeout(syncNow, ms); };
 
   bc.onLocalChange((coll, id, data) => { queue(coll, id, data); if (session) soon(1500); render(); });
-  bc.onRestore(() => { queueAll(); if (session) soon(500); render(); });
+  bc.onRestore((old) => {
+    queueAll();
+    // Anything that was here before the restore but isn't in the backup was removed: tell the other devices.
+    const now = new Set(bc.allDocs().map((d) => keyOf(d.coll, d.id)));
+    if (old && old.store) Object.keys(old.store).forEach((c) => Object.keys(old.store[c] || {}).forEach((id) => { if (!now.has(keyOf(c, id))) queue(c, id, null); }));
+    if (session) soon(500);
+    render();
+  });
 
   // ---------- Panel ----------
   const box = mk('section', 'bc-data');
@@ -157,8 +170,9 @@
     if (error) { note = /confirm/i.test(error.message) ? 'Confirm your email first: open the link Supabase sent you, then sign in here.' : "Couldn't sign in: " + error.message; render(); }
   });
   bUp.addEventListener('click', async () => {
+    note = ''; render();
     if (!form.reportValidity()) return;
-    note = ''; busyBtns(true);
+    busyBtns(true);
     const { data, error } = await client.auth.signUp({ email: email.value.trim(), password: pass.value, options: { emailRedirectTo: location.origin + location.pathname } });
     busyBtns(false);
     if (error) note = "Couldn't create the account: " + error.message;
