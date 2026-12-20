@@ -658,6 +658,8 @@
       <li><span class="cal-ring" data-sw="cal-run"></span>Run</li>
     </ul>
     <div class="cal" id="cal" data-draw="cal" data-source="lifts logged_sets session_log all_runs"></div>
+    <h3 class="ft-sub">Consistency</h3>
+    <div class="hm" id="cal-heat" data-draw="cal-heat" data-source="session_log all_runs"></div>
   </section>
 
   <section class="ft-section ft-page" id="plan" hidden>
@@ -779,6 +781,9 @@
         <span class="ft-label">over <span data-draw="run-28n" data-source="runs_summary" data-field="last28_runs" data-row="0">—</span></span>
       </div>
     </div>
+
+    <h3 class="ft-sub" id="run-efforts-title">Best efforts</h3>
+    <div class="be" id="run-efforts" data-draw="run-efforts" data-source="all_runs"></div>
 
     <h3 class="ft-sub" id="run-distance-title">Distance per run (km)</h3>
     <div class="ft-chart ft-chart-sm dash-skeleton" id="run-distance-chart" data-draw="rundist" data-source="all_runs"></div>
@@ -3550,6 +3555,105 @@
       li.append(document.createTextNode(': ' + bits.join('. ') + '.'));
       ul.append(li);
     });
+  });
+
+  // ---------- Consistency heatmap (Calendar page) ----------
+  // The last 16 weeks, a square per day: orange lifted, blue ran, both split, a red edge when a planned session was missed.
+  // The streak counts days in a row with nothing missed (rest days count), back from yesterday, plus today once it's done.
+  const HM_WEEKS = 16;
+  dash.draw('cal-heat', (el) => {
+    const { runs, loading, liftDone, liftNames } = daysDone();
+    el.replaceChildren();
+    if (loading) { el.append(mk('p', 'ft-note', 'Loading…')); return; }
+    const ds = todayStr();
+    const t0 = tParse(ds);
+    const mon0 = t0 - ((new Date(t0).getUTCDay() + 6) % 7) * DAY - (HM_WEEKS - 1) * 7 * DAY;
+    const dayInfo = (d) => {
+      const lift = liftNames.has(d);
+      const run = runs.has(d);
+      const w = wlWeek(d);
+      const plan = w >= 1 && w <= 12 ? planFor(d) || {} : null;
+      const missLift = !!plan && !!plan.lift && !liftDone(d, plan.lift);
+      const missRun = !!plan && !!plan.run && !run;
+      return { lift, run, plan, missed: missLift || missRun };
+    };
+    // Streak.
+    let streak = 0;
+    const today = dayInfo(ds);
+    if (today.plan && !today.missed && (today.lift || today.run || today.plan.rest)) streak += 1;
+    for (let t = t0 - DAY; ; t -= DAY) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      const x = dayInfo(d);
+      if (!x.plan) break;
+      if (x.missed) break;
+      streak += 1;
+    }
+    let trained = 0; let missedN = 0; let fullWeeks = 0; let weeksIn = 0;
+    const grid = mk('div', 'hm-grid');
+    grid.style.gridTemplateColumns = '14px repeat(' + HM_WEEKS + ', minmax(0, 1fr))';
+    let lastLab = -9;
+    ['M', '', 'W', '', 'F', '', 'S'].forEach((n, r) => { const l = mk('span', 'hm-dow', n); l.style.gridRow = String(r + 2); l.style.gridColumn = '1'; grid.append(l); });
+    for (let k = 0; k < HM_WEEKS; k += 1) {
+      const mt = mon0 + k * 7 * DAY;
+      const md = new Date(mt);
+      if ((k === 0 || md.getUTCDate() <= 7) && k - lastLab >= 3) { lastLab = k; const ml = mk('span', 'hm-mon', d3.utcFormat('%b')(md)); ml.style.gridColumn = String(k + 2); ml.style.gridRow = '1'; grid.append(ml); }
+      let weekMiss = false; let weekPlanned = false;
+      for (let r = 0; r < 7; r += 1) {
+        const t = mt + r * DAY;
+        const d = new Date(t).toISOString().slice(0, 10);
+        const c = mk('span', 'hm-c');
+        c.style.gridColumn = String(k + 2);
+        c.style.gridRow = String(r + 2);
+        if (d > ds) { c.classList.add('hm-future'); grid.append(c); continue; }
+        const x = dayInfo(d);
+        if (x.lift && x.run) c.classList.add('hm-both'); else if (x.lift) c.classList.add('hm-lift'); else if (x.run) c.classList.add('hm-run');
+        if (x.lift || x.run) trained += 1;
+        if (x.missed && d < ds) { c.classList.add('hm-miss'); missedN += 1; weekMiss = true; }
+        if (x.plan && (x.plan.lift || x.plan.run)) weekPlanned = true;
+        if (d === ds) c.classList.add('hm-today');
+        c.title = fmtDay(new Date(t)) + ': ' + ([x.lift ? 'lifted' : '', x.run ? 'ran' : ''].filter(Boolean).join(' and ') || (x.plan && x.plan.rest ? 'rest day' : 'nothing logged')) + (x.missed && d < ds ? ', missed a planned session' : '');
+        grid.append(c);
+      }
+      if (weekPlanned && mt + 6 * DAY < t0) { weeksIn += 1; if (!weekMiss) fullWeeks += 1; }
+    }
+    const stats = mk('div', 'hm-stats');
+    const stat = (big, small) => { const b = mk('div', 'hm-stat'); b.append(mk('b', '', big), mk('span', '', small)); stats.append(b); };
+    stat(streak + (streak === 1 ? ' day' : ' days'), 'on plan in a row');
+    stat(String(trained), 'days trained in 16 weeks');
+    if (weeksIn) stat(fullWeeks + ' of ' + weeksIn, 'full weeks done');
+    const key = mk('ul', 'cal-key hm-key');
+    [['hm-lift', 'Lifted'], ['hm-run', 'Ran'], ['hm-both', 'Both'], ['hm-miss', 'Missed a planned session']].forEach(([cl, tx]) => { const li = mk('li'); li.append(mk('span', 'hm-c ' + cl), document.createTextNode(tx)); key.append(li); });
+    el.append(stats, grid, key);
+  });
+
+  // ---------- Best efforts (Runs page) ----------
+  // Fastest time for each distance from any run at least that long, at that run's average pace.
+  // A faster stretch inside a longer run doesn't show here: there are no splits in the data.
+  const BEST_DIST = [[5, '5k'], [10, '10k'], [21.0975, 'Half marathon']];
+  const fmtHms = (s) => { const v = Math.round(s); const h = Math.floor(v / 3600); const m = Math.floor(v % 3600 / 60); const x = v % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); };
+  dash.draw('run-efforts', (el) => {
+    const { st, rows } = runRows();
+    el.replaceChildren();
+    if (st === 'loading') { el.append(mk('p', 'ft-note', 'Loading…')); return; }
+    if (st === 'error') { el.append(mk('p', 'ft-note', "Your runs didn't load.")); return; }
+    const grid = mk('div', 'be-grid');
+    BEST_DIST.forEach(([km, name]) => {
+      const ok = rows.filter((r) => r.km >= km - 0.05 && r.pace > 0);
+      const card = mk('div', 'ft-card be-card');
+      card.append(mk('span', 'ft-label', name));
+      if (!ok.length) { card.append(mk('span', 'be-big be-none', '—'), mk('span', 'ft-label', 'No run this long yet')); grid.append(card); return; }
+      const best = ok.reduce((a, b) => (b.pace < a.pace ? b : a));
+      const yr = new Date(best.t).getUTCFullYear() !== new Date(tParse(todayStr())).getUTCFullYear();
+      card.append(mk('span', 'be-big', fmtHms(best.pace * km)));
+      card.append(mk('span', 'ft-label', fmtPace(best.pace) + ' /km · ' + (yr ? fmtDay : fmtShort)(new Date(best.t)) + (best.km > km + 0.3 ? ', in a ' + fmtKg(best.km) + ' km run' : '')));
+      const recent = ok.filter((r) => r.t >= tParse(todayStr()) - 28 * DAY);
+      if (recent.length && !recent.includes(best)) {
+        const rb = recent.reduce((a, b) => (b.pace < a.pace ? b : a));
+        card.append(mk('span', 'be-sub', 'Last 4 weeks: ' + fmtHms(rb.pace * km)));
+      } else if (recent.includes(best)) card.append(mk('span', 'be-sub be-new', 'Set in the last 4 weeks'));
+      grid.append(card);
+    });
+    el.append(grid, mk('p', 'ft-note', 'Worked out from each run\'s average pace, using runs at least that long. A faster stretch inside a longer run won\'t show, as Strava splits aren\'t logged here.'));
   });
 
   // ---------- Calendar ----------
