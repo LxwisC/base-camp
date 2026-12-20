@@ -28,7 +28,8 @@
       const obj = JSON.parse(await f.text());
       bc.restore(obj);
       const c = bc.counts();
-      say('Restored ' + c.workouts + ' logged workouts, ' + c.runs + ' runs and ' + c.weighins + ' weigh-ins' + (c.food ? ', ' + c.food + ' food entries' : '') + (c.history ? ', plus your lifting history.' : '.'));
+      const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+      say('Restored ' + n(c.workouts, 'logged workout', 'logged workouts') + ', ' + n(c.runs, 'run', 'runs') + ' and ' + n(c.weighins, 'weigh-in', 'weigh-ins') + (c.food ? ', ' + n(c.food, 'food entry', 'food entries') : '') + (c.history ? ', plus your lifting history.' : '.'));
       refreshBanner();
     } catch (e) { say("Couldn't restore: " + (e && e.message || e)); }
   });
@@ -63,4 +64,6 @@
     if (!empty && banner.isConnected) setTimeout(() => banner.remove(), 2500);
   };
   refreshBanner();
+  // A fresh phone that signs in gets its data from sync, so the banner goes once anything arrives.
+  if (window.dash && window.dash.onData) window.dash.onData(() => { if (banner.isConnected) refreshBanner(); });
 })();

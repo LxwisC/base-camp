@@ -342,6 +342,7 @@
 </style>
 <link rel="stylesheet" href="app/polish.css">
 <link rel="stylesheet" href="app/layout.css">
+<link rel="stylesheet" href="app/clean.css">
 <div class="bc-splash" id="bc-splash" aria-hidden="true">
   <p class="bc-splash-t">Base Camp</p>
   <div class="bc-splash-scene">
@@ -517,11 +518,13 @@
     <div class="bc-pane" id="pane-goals" role="tabpanel" aria-label="Goals">
     <section class="ft-section" id="goals">
       <h2>Goal progress</h2>
+      <p class="gp-why" id="gp-why">Abs, a sub-4 marathon and a 140 kg bench again.</p>
       <div class="gp" data-draw="goals" data-source="bench_summary bw_now all_runs"></div>
     </section>
     </div>
     <div class="bc-pane bc-pane-home" id="pane-home" role="tabpanel" aria-label="Home">
       <header class="bc-head" id="top">
+        <p class="bc-head-e" id="bc-greet">&nbsp;</p>
         <p class="bc-head-t">Base Camp</p>
         <p class="bc-head-s" id="bc-today-line">&nbsp;</p>
       </header>
@@ -630,7 +633,7 @@
       <button class="ft-btn" type="submit">Save run</button>
     </form>
     <p class="ft-msg ft-good" id="run-saved" hidden>Saved. Your run charts now include it.</p>
-    <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the distance and the time (like 27:51 or 1:32:10), then try again.</p>
+    <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
   </section>
 
@@ -744,7 +747,7 @@
       <button class="ft-btn" type="submit">Save</button>
     </form>
     <p class="ft-msg ft-good" id="bw-saved" hidden>Saved.</p>
-    <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date and weight, then try again.</p>
+    <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the weight, then try again.</p>
     <p class="ft-note">Weigh yourself first thing in the morning for the most consistent numbers. Saving again on the same date replaces that day's entry. Only you can see your weigh-ins.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="weighin-table" data-source="weighins" data-row-key="id">
@@ -767,12 +770,13 @@
       <div class="ft-card" id="card-pace">
         <span class="ft-label">Best pace on a 10 km+ run</span>
         <span class="ft-big"><span data-draw="run-best" data-source="runs_summary" data-field="best_long_pace" data-row="0" class="dash-skeleton">—</span> <span class="ft-unit">/km</span></span>
-        <span class="ft-label"><span data-draw="run-margin" data-source="runs_summary" data-field="goal_margin_s" data-row="0">—</span> s/km <span data-draw="run-side"></span><span class="ft-side" data-side="faster" hidden>faster</span><span class="ft-side" data-side="slower" hidden>slower</span> than sub-4 marathon pace (<span data-draw="run-goal" data-source="runs_summary" data-field="goal_pace" data-row="0">—</span> /km)</span>
+        <span class="ft-label" id="run-best-none" hidden>No run of 10 km or more yet</span>
+        <span class="ft-label" id="run-best-sub"><span data-draw="run-margin" data-source="runs_summary" data-field="goal_margin_s" data-row="0">—</span> s/km <span data-draw="run-side"></span><span class="ft-side" data-side="faster" hidden>faster</span><span class="ft-side" data-side="slower" hidden>slower</span> than sub-4 marathon pace (<span data-draw="run-goal" data-source="runs_summary" data-field="goal_pace" data-row="0">—</span> /km)</span>
       </div>
       <div class="ft-card" id="card-last28">
         <span class="ft-label">Last 4 weeks</span>
         <span class="ft-big"><span data-draw="run-28km" data-source="runs_summary" data-field="last28_km" data-row="0" class="dash-skeleton">—</span> <span class="ft-unit">km</span></span>
-        <span class="ft-label">over <span data-draw="run-28n" data-source="runs_summary" data-field="last28_runs" data-row="0">—</span> runs</span>
+        <span class="ft-label">over <span data-draw="run-28n" data-source="runs_summary" data-field="last28_runs" data-row="0">—</span></span>
       </div>
     </div>
 
@@ -949,12 +953,22 @@
 
   dash.calc('bw_now', {
     title: 'Bodyweight now, peak and target pace',
-    description: 'Latest 7-day average (or the latest monthly estimate before any weigh-ins), the peak, and the gap to a target of losing 0.5% a week from 86.5 kg on 7 Dec 2026.',
-    inputs: ['bw_history', 'bw_avg7'],
+    description: 'Latest 7-day average (or the latest monthly estimate before any weigh-ins), the peak, and the gap to a target of losing the pace set on the Food page (0.5% a week to start) from 86.5 kg on 7 Dec 2026, until 28 Feb 2027.',
+    inputs: ['bw_history', 'bw_avg7', 'nutrition'],
     fn: (history, avg7) => {
       const TARGET_START_DATE = '2026-12-07';
+      const TARGET_END_DATE = '2027-02-28';
       const TARGET_START_KG = 86.5;
-      const TARGET_LOSS_PER_WEEK = 0.005;
+      // The weekly pace follows the Food page's setting for each week (a change applies from the Monday after).
+      const rateAt = (ds) => { try { const s = window.bcCoach && window.bcCoach.settingsAt(ds); if (s && isFinite(s.rate)) return s.rate / 100; } catch (e) { /* default */ } return 0.005; };
+      const TARGET_LOSS_PER_WEEK = rateAt(new Date().toISOString().slice(0, 10));
+      const targetAt = (ds) => {
+        const wk = (Math.min(day(ds), day(TARGET_END_DATE) + 864e5) - day(TARGET_START_DATE)) / (7 * 864e5);
+        if (wk < 0) return null;
+        let kg = TARGET_START_KG;
+        for (let k = 0; k < wk; k += 1) kg *= Math.pow(1 - rateAt(new Date(day(TARGET_START_DATE) + k * 7 * 864e5).toISOString().slice(0, 10)), Math.min(1, wk - k));
+        return kg;
+      };
       const day = (s) => Date.parse(String(s).slice(0, 10) + 'T00:00:00Z');
       const r1 = (v) => Math.round(v * 10) / 10;
       const est = (history || [])
@@ -970,13 +984,14 @@
       const cur = lastLog && (!lastEst || day(lastLog.date) >= day(lastEst.date))
         ? { date: lastLog.date, kg: Number(lastLog.avg7), basis: 'avg7' }
         : { date: lastEst.date, kg: lastEst.kg, basis: 'estimate' };
-      const weeks = (day(cur.date) - day(TARGET_START_DATE)) / (7 * 864e5);
-      const target = weeks >= 0 ? TARGET_START_KG * Math.pow(1 - TARGET_LOSS_PER_WEEK, weeks) : null;
+      const target = targetAt(cur.date);
+      const endKg = targetAt(TARGET_END_DATE);
       return [{
         current_kg: r1(cur.kg), current_date: cur.date, basis: cur.basis,
         peak_kg: r1(peak.kg), peak_date: peak.date, down_kg: r1(peak.kg - cur.kg),
         target_kg: target == null ? null : r1(target), vs_target_kg: target == null ? null : r1(cur.kg - target),
-        target_start_date: TARGET_START_DATE, target_start_kg: TARGET_START_KG, target_loss_pct_per_week: TARGET_LOSS_PER_WEEK * 100,
+        target_start_date: TARGET_START_DATE, target_start_kg: TARGET_START_KG, target_loss_pct_per_week: Math.round(TARGET_LOSS_PER_WEEK * 1000) / 10,
+        target_end_date: TARGET_END_DATE, target_end_kg: endKg == null ? null : r1(endKg),
       }];
     },
   });
@@ -1045,14 +1060,14 @@
   field('run-margin', 'runs_summary', 'goal_margin_s', String);
   field('run-goal', 'runs_summary', 'goal_pace', String);
   field('run-28km', 'runs_summary', 'last28_km', fmtKg);
-  field('run-28n', 'runs_summary', 'last28_runs', String);
+  field('run-28n', 'runs_summary', 'last28_runs', (n) => n + (Number(n) === 1 ? ' run' : ' runs'));
 
   dash.draw('vs', (el) => {
     const { st, row } = firstRow('bw_now');
     if (st !== 'loading') el.classList.remove('dash-skeleton');
     const v = row ? row.vs_target_kg : null;
     el.textContent = v == null ? '—' : fmtSigned(v);
-    el.classList.toggle('ft-good', v != null && v <= 0.5);
+    el.classList.toggle('ft-good', v != null && v <= 0);
     el.classList.toggle('ft-warn', v != null && v > 0.5);
   });
 
@@ -1076,6 +1091,9 @@
       setHid(s, s.getAttribute('data-side') !== side);
       s.classList.toggle('ft-good', side === 'faster');
     });
+    const none = !!row && row.best_long_pace == null;
+    document.querySelectorAll('#run-best-none').forEach((n) => setHid(n, !none));
+    document.querySelectorAll('#run-best-sub').forEach((n) => setHid(n, none));
   });
 
   // ---------- Chart helpers ----------
@@ -1105,7 +1123,12 @@
       .attr('y1', (d) => y(d)).attr('y2', (d) => y(d));
     const xCount = Math.max(2, Math.floor((width - m.left - m.right) / 80));
     const gx = svg.append('g').attr('transform', 'translate(0,' + (height - m.bottom) + ')')
-      .call(d3.axisBottom(x).ticks(xCount).tickSizeOuter(0).tickFormat((d) => o.xFmt(d)));
+      .call((g) => {
+        // d3 treats the count as a hint and can return twice as many ticks: thin them so labels never run together.
+        let tv = x.ticks(xCount);
+        if (tv.length > xCount) { const step = Math.ceil(tv.length / xCount); tv = tv.filter((_, i) => i % step === 0); }
+        g.call(d3.axisBottom(x).tickValues(tv).tickSizeOuter(0).tickFormat((d) => o.xFmt(d)));
+      });
     gx.selectAll('.tick line').attr('y2', 4);
     const clipId = 'ft-clip-' + Math.random().toString(36).slice(2);
     svg.append('clipPath').attr('id', clipId).append('rect')
@@ -1229,7 +1252,7 @@
       yDomain: [lo - padY, hi + padY],
       yFmt: fmtKg,
       xDomain: [startT, endT],
-      xFmt: spanDays > 300 ? d3.utcFormat('%b %y') : fmtShort,
+      xFmt: spanDays > 300 ? d3.utcFormat("%b '%y") : fmtShort,
       label: 'Bodyweight from ' + fmtMonth(new Date(startT)) + ' to ' + fmtDay(new Date(lastT)) + ', latest ' + fmtKg(latest.kg) + ' kg, with the target pace line.',
     });
     const { x, y, plot } = f;
@@ -1301,9 +1324,17 @@
     if (W.status === 'error') { emptyRow(tb, "Your weigh-ins didn't load.", 3); return; }
     const rows = (W.status === 'ok' && Array.isArray(W.data) ? W.data : [])
       .filter((r) => r && r.date && SAFE_ID.test(String(r.id || '')))
-      .sort((a, b) => tParse(b.date) - tParse(a.date))
-      .slice(0, 10);
+      .sort((a, b) => tParse(b.date) - tParse(a.date));
     if (!rows.length) { emptyRow(tb, 'No weigh-ins yet. Add your first one above.', 3); return; }
+    const shownN = window.bcBwN || 10;
+    const hiddenN = rows.length - shownN;
+    rows.splice(shownN);
+    if (hiddenN > 0) setTimeout(() => {
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wl-ghost wl-more'; b.textContent = 'Show older weigh-ins (' + hiddenN + ' more)';
+      b.addEventListener('click', () => { window.bcBwN = shownN + 30; dash.draw('recent'); });
+      td.append(b); tr.append(td); tb.append(tr);
+    }, 0);
     rows.forEach((r) => {
       const tr = document.createElement('tr');
       tr.setAttribute('data-key', encodeURIComponent(String(r.id)));
@@ -1311,7 +1342,7 @@
       c1.textContent = fmtDay(new Date(tParse(r.date)));
       const c2 = document.createElement('td');
       c2.className = 'ft-num';
-      c2.textContent = fmtKg(r.kg);
+      c2.textContent = Number(r.kg).toFixed(1);
       const c3 = document.createElement('td');
       c3.className = 'ft-num';
       const b = document.createElement('button');
@@ -1338,6 +1369,7 @@
 
   document.querySelectorAll('#bw-form').forEach((form) => {
     const dayEl = form.querySelector('input[name="day"]');
+    if (dayEl) { dayEl.max = todayStr(); dayEl.addEventListener('focus', () => { dayEl.max = todayStr(); }); }
     const kgEl = form.querySelector('input[name="kg"]');
     const btn = form.querySelector('button[type="submit"]');
     if (dayEl && !dayEl.value) dayEl.value = todayStr();
@@ -1347,7 +1379,7 @@
       const d = dayEl ? dayEl.value : '';
       const kg = kgEl ? numIn(kgEl.value) : NaN;
       setMsg('#bw-saved', false);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(kg >= 30 && kg <= 250)) { setMsg('#bw-unsaved', true); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr() || !(kg >= 30 && kg <= 250)) { setMsg('#bw-unsaved', true); return; }
       if (btn) btn.disabled = true;
       let ok = true;
       try {
@@ -1401,7 +1433,7 @@
       yDomain: [0, d3.max(rows, (r) => r.km) * 1.1],
       yFmt: (d) => String(d),
       xDomain: [rows[0].t - 5 * DAY, rows[rows.length - 1].t + 5 * DAY],
-      xFmt: fmtShort,
+      xFmt: timeFmt(rows[0].t, rows[rows.length - 1].t),
       label: 'Distance of each run from ' + fmtDay(new Date(rows[0].t)) + ' to ' + fmtDay(new Date(rows[rows.length - 1].t)) + '. Longest ' + fmtKm(d3.max(rows, (r) => r.km)) + ' km.',
     });
     const gaps = rows.slice(1).map((r, i) => f.x(r.t) - f.x(rows[i].t));
@@ -1410,7 +1442,15 @@
       .attr('x', (r) => f.x(r.t) - bw / 2).attr('width', bw)
       .attr('y', (r) => f.y(r.km)).attr('height', (r) => Math.max(0, f.y(0) - f.y(r.km)))
       .attr('rx', 2).style('fill', C0);
-    rows.filter((r) => r.km >= 10).forEach((r) => valueLabel(f, f.x(r.t), f.y(r.km) - 5, fmtKm(r.km)));
+    // Label runs of 10 km or more, skipping any label that would run into the one before it.
+    let lastRight = -Infinity;
+    rows.filter((r) => r.km >= 10).forEach((r) => {
+      const px = f.x(r.t);
+      if (px - 18 < lastRight + 4) return;
+      const t = valueLabel(f, px, f.y(r.km) - 5, fmtKm(r.km));
+      const bb = t.node().getBBox();
+      lastRight = bb.x + bb.width;
+    });
     attachTip(el, f, rows.map((r) => ({ px: f.x(r.t), py: f.y(r.km), lines: runLines(r) })));
   });
 
@@ -1427,7 +1467,7 @@
       invertY: true,
       yFmt: fmtPace,
       xDomain: [rows[0].t - 5 * DAY, rows[rows.length - 1].t + 5 * DAY],
-      xFmt: fmtShort,
+      xFmt: timeFmt(rows[0].t, rows[rows.length - 1].t),
       label: 'Pace of each run in minutes per km, with sub-4 marathon pace marked. Faster runs sit higher.',
     });
     if (goal != null) {
@@ -1457,7 +1497,7 @@
       const tr = document.createElement('tr');
       tr.setAttribute('data-key', encodeURIComponent(r.key || r.date));
       const cells = [
-        [fmtShort(new Date(r.t)), 'ft-nowrap'],
+        [(r.date.slice(0, 4) === todayStr().slice(0, 4) ? fmtShort : fmtDay)(new Date(r.t)), 'ft-nowrap'],
         [fmtKm(r.km), 'ft-num'],
         [r.time, 'ft-num ft-nowrap'],
         [r.paceTxt, 'ft-num'],
@@ -1652,7 +1692,7 @@
     return out;
   };
   const rangeStart = (rng, firstT, lastT) => (rng === 'all' ? firstT : Math.max(firstT, Math.max(lastT, tParse(todayStr())) - Number(rng) * DAY));
-  const timeFmt = (startT, endT) => ((endT - startT) / DAY > 300 ? d3.utcFormat('%b %y') : fmtShort);
+  const timeFmt = (startT, endT) => ((endT - startT) / DAY > 300 ? d3.utcFormat("%b '%y") : fmtShort);
 
   // Bench chart
   dash.draw('lb-bench', (el) => {
@@ -1972,7 +2012,7 @@
     return db.doc('data/users/' + uid + '/fitness/swaps/' + wlSwapId(session, from));
   };
   const wlNew = (session) => ({ date: todayStr(), session, exercises: wlFresh(session), notes: '' });
-  const wlStore = () => { if (wl.state) { wl.state.touched = todayStr(); wl.state.touchedAt = Date.now(); } try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
+  const wlStore = () => { wl.tabArm = null; if (wl.state) { wl.state.touched = todayStr(); wl.state.touchedAt = Date.now(); } try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
   // A draft (an edit of an old workout too) is kept for the rest of the day it was last touched, or for 4 hours if a session runs past midnight.
   // Anything older is dropped (its saved exercises are already in the store), so a new workout never picks up an old date.
   const WL_KEEP_MS = 4 * 3600e3;
@@ -2042,15 +2082,31 @@
     const kg = Math.round((top + wlStep(ex.name)) * 100) / 100;
     return { kg, from: top, hi: rg.hi, date: d, text: 'Add weight: you hit ' + rg.hi + ' reps on every set last time, so try ' + (bw ? 'bw + ' : '') + wlKgTxt(kg) + ' kg' };
   };
+  // A workout edited from a session that's no longer in the plan (like Legs A) keeps its own session.
+  const wlSess = (st) => (st.session === 'other' && st.keepSession ? String(st.keepSession) : st.session);
+  const wlId = (st) => st.date + '_' + wlSess(st);
   const wlClean = (w, partial) => ({
     partial: !!partial,
-    date: w.date, session: w.session, sessionName: WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
-    exercises: w.exercises.map((e) => ({ name: e.name, ...(e.orig ? { orig: e.orig } : {}), sets: e.sets.filter((s) => Number(s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg === '' || s.kg == null ? null : Number(s.kg) })) })).filter((e) => e.sets.length),
+    date: w.date, session: wlSess(w), sessionName: w.session === 'other' && w.keepSession ? String(w.keepName || w.keepSession) : WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
+    exercises: w.exercises.map((e) => ({ name: e.name, ...(e.orig ? { orig: e.orig } : {}), sets: e.sets.filter((s) => Number(s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg === '' || s.kg == null || !isFinite(Number(s.kg)) ? null : Number(s.kg) })) })).filter((e) => e.sets.length),
     savedAt: new Date().toISOString(),
   });
   const wlText = (w) => [w.date.split('-').reverse().map((p, i) => (i === 2 ? p.slice(2) : String(Number(p)))).join('/') + ' ' + (w.sessionName || w.session)]
-    .concat(w.notes ? [w.notes] : [], (w.exercises || []).map((e) => e.name + ': ' + (e.sets || []).map((s) => s.reps + 'x' + (s.kg == null ? 'bw' : s.kg + 'kg')).join(', '))).join('\n');
+    .concat(w.notes ? [w.notes] : [], (w.exercises || []).map((e) => e.name + ': ' + (e.sets || []).map((s) => s.reps + 'x' + (s.kg == null ? 'bw' : (WL_BW.includes(e.name) ? 'bw + ' + s.kg + ' kg' : s.kg + 'kg'))).join(', '))).join('\n');
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  // Messages show beside Save workout. When that's off screen (a tab tap at the top, say), the same words pop up at the bottom too.
+  const bcToast = (anchor, t, bad) => {
+    const r = anchor && anchor.getBoundingClientRect();
+    if (r && r.height && r.top >= 0 && r.bottom <= window.innerHeight) return;
+    let n = document.getElementById('bc-toast');
+    if (!n) { n = mk('div'); n.id = 'bc-toast'; n.setAttribute('role', 'status'); n.addEventListener('click', () => n.classList.remove('on')); document.body.append(n); }
+    n.textContent = t;
+    n.classList.toggle('bad', !!bad);
+    n.classList.add('on');
+    clearTimeout(n.hideT);
+    n.hideT = setTimeout(() => n.classList.remove('on'), bad ? 5000 : 3500);
+  };
+  window.bcToast = bcToast;
   const wlDocPath = async (id) => {
     const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
     if (!db || !user) throw new Error('unavailable');
@@ -2099,8 +2155,8 @@
     } catch (e) { return null; }
   };
   // Keeps every exercise already saved for the day; the form's version wins for the same exercise.
-  const wlMergeEx = (prevList, cur) => {
-    const names = new Set(cur.map((e) => e.name));
+  const wlMergeEx = (prevList, cur, removed) => {
+    const names = new Set(cur.map((e) => e.name).concat(removed || []));
     const kept = [];
     prevList.forEach((e) => {
       const n = String((e && e.name) || '');
@@ -2112,7 +2168,7 @@
   };
   const wlAbsorb = (st, given) => {
     if (!st || st.editing) return 0;
-    const id = st.date + '_' + st.session;
+    const id = wlId(st);
     const W = dash.data('workouts');
     const prev = given !== undefined ? given : (W.status === 'ok' && Array.isArray(W.data) ? W.data.find((r) => r && String(r.id) === id) : null);
     if (!prev) return 0;
@@ -2122,9 +2178,14 @@
       const name = String((e && e.name) || '');
       const sets = (Array.isArray(e && e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: String(s.reps), kg: s.kg == null ? '' : String(s.kg) }));
       if (!name || !sets.length) return;
+      if (st.removed && st.removed.includes(name)) return;
       const here = st.exercises.find((x) => x.name === name);
-      if (here && here.sets.some((s) => Number(s.reps) > 0)) return;
-      if (here) { here.sets = sets; here.saved = true; } else fresh.push({ name, code: '', saved: true, sets });
+      if (here && here.sets.some((s) => Number(s.reps) > 0)) {
+        // Sets typed after the workout was saved go after the ones already saved, rather than replacing them.
+        if (here.fromDoc) return;
+        here.sets = sets.concat(here.sets.filter((s) => Number(s.reps) > 0)); here.fromDoc = true; here.saved = false; added += 1; return;
+      }
+      if (here) { here.sets = sets; here.saved = true; here.fromDoc = true; } else fresh.push({ name, code: '', saved: true, fromDoc: true, sets });
       added += 1;
     });
     if (fresh.length) st.exercises = fresh.concat(st.exercises);
@@ -2136,14 +2197,29 @@
     if (!st.editing || !st.origId || st.origId === id) return;
     try { const old = await wlDocPath(st.origId); await old.delete(); st.origId = id; } catch (e) { /* the new copy is saved; the old one stays */ }
   };
+  // Exercises saved one at a time, then the date or session changed: move them, so they're not counted on two days.
+  const wlMovePartial = async (st, id, w) => {
+    if (st.editing || !st.partialId || st.partialId === id) return;
+    try {
+      const old = await wlDocPath(st.partialId);
+      const was = await wlReadPrev(old);
+      if (was && was.partial === true) { w.exercises = wlMergeEx(asList(was.exercises), w.exercises, st.removed); await old.delete(); }
+    } catch (e) { /* the new copy still saves */ }
+    st.partialId = null;
+  };
   const wlSavePartial = async () => {
     const st = wl.state;
     if (!st) return false;
-    const id = st.date + '_' + st.session;
+    const id = wlId(st);
     if (st.editing) {
       const w = wlClean(st, false);
       if (!w.exercises.length) return false;
-      try { const ref = await wlDocPath(id); await ref.set(w); await wlDropOrig(st, id); wlStore(); return true; } catch (e) { return false; }
+      try {
+        const ref = await wlDocPath(id);
+        // Moving onto a day that already has this session: keep both sets of exercises.
+        if (st.origId !== id) { const there = await wlReadPrev(ref); if (there) w.exercises = wlMergeEx(asList(there.exercises), w.exercises, st.removed); }
+        await ref.set(w); await wlDropOrig(st, id); wlStore(); return true;
+      } catch (e) { return false; }
     }
     let ref = null;
     let prev;
@@ -2151,8 +2227,11 @@
     wl.lastMerged = wlAbsorb(st, prev);
     const w = wlClean(st, true);
     if (!w.exercises.length) return false;
-    if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises);
+    if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises, st.removed);
+    // Adding to a workout that was already finished keeps it finished.
+    if (prev && prev.partial === false) w.partial = false;
     try {
+      await wlMovePartial(st, id, w);
       if (!ref) ref = await wlDocPath(id);
       await ref.set(w);
       st.partialId = id;
@@ -2164,7 +2243,7 @@
     const session = WL_PLAN[w.session] ? String(w.session) : 'other';
     const done = asList(w.exercises).filter((e) => e && e.name).map((e) => {
       const p = WL_PLAN[session].ex.find(([nm]) => nm === (e.orig || e.name));
-      return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code: p ? (e.orig ? wlSwapCode(p[1]) : p[1]) : '', saved: true, sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) };
+      return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code: p ? (e.orig ? wlSwapCode(p[1]) : p[1]) : '', saved: true, fromDoc: true, sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) };
     });
     const fresh = wlFresh(session);
     const same = (f, e) => e.name === f.name || (!!e.orig && e.orig === (f.orig || f.name));
@@ -2218,7 +2297,7 @@
       const msg = mk('p', 'ft-msg');
       msg.setAttribute('role', 'status');
       el.append(top, week, exs, addRow, nl, actions, msg);
-      const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); };
+      const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); if (t) bcToast(msg, t, bad); };
       wl.msg = say;
 
       const render = () => {
@@ -2260,7 +2339,7 @@
           const rm = mk('button', 'wl-ghost wl-x', '×');
           rm.type = 'button';
           rm.setAttribute('aria-label', 'Remove ' + ex.name);
-          rm.addEventListener('click', () => { st.exercises.splice(i, 1); wlStore(); render(); });
+          rm.addEventListener('click', () => { const [gone] = st.exercises.splice(i, 1); if (gone && (gone.fromDoc || gone.saved || st.editing)) st.removed = (st.removed || []).filter((n) => n !== gone.name).concat(gone.name); wlStore(); render(); if (gone && gone.fromDoc && !st.editing) say(gone.name + ' will come off this workout when you save.'); });
           const swBtn = mk('button', 'wl-ghost', 'Swap');
           swBtn.type = 'button';
           swBtn.setAttribute('aria-label', 'Swap ' + ex.name + ' for another exercise');
@@ -2392,7 +2471,7 @@
             exSave.textContent = 'Saving…';
             const ok = await wlSavePartial();
             exSave.disabled = false;
-            if (ok) { ex.saved = true; wlStore(); exSave.textContent = 'Saved ✓'; const prs = wlPRs([ex], st.date); say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + ex.name + ' saved for ' + fmtDay(new Date(tParse(st.date))) + '. You can close the app and carry on later.'); if (wl.lastMerged) render(); }
+            if (ok) { ex.saved = true; ex.fromDoc = true; wlStore(); exSave.textContent = 'Saved ✓'; const prs = wlPRs([ex], st.date); say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + ex.name + ' saved for ' + fmtDay(new Date(tParse(st.date))) + '. You can close the app and carry on later.'); if (wl.lastMerged) render(); }
             else { exSave.textContent = 'Save exercise'; say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
           });
           const foot = mk('div', 'wl-exfoot');
@@ -2406,14 +2485,15 @@
       wl.render = render;
 
       date.addEventListener('change', () => { if (date.value && date.validity.valid) { wl.state.date = date.value; wlStore(); render(); if (date.value !== todayStr()) say('Saving this workout for ' + fmtDay(new Date(tParse(date.value))) + '.'); } });
-      let tabArm = null;
       tabBtns.forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.s === wl.state.session) return;
         const st = wl.state;
-        if (st.editing) { st.session = b.dataset.s; wlStore(); render(); say('This workout will be saved as ' + WL_PLAN[b.dataset.s].name + '.'); return; }
+        if (st.editing) { st.session = b.dataset.s; delete st.keepSession; wlStore(); render(); say('This workout will be saved as ' + WL_PLAN[b.dataset.s].name + '.'); return; }
         const typed = st.exercises.some((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0));
-        if (typed && tabArm !== b.dataset.s) { tabArm = b.dataset.s; say('You have sets that aren\'t saved yet. Tap ' + b.textContent + ' again to switch and clear them, or save them first.', true); return; }
-        tabArm = null;
+        const arm = wl.tabArm;
+        if (typed && !(arm && arm.s === b.dataset.s && Date.now() - arm.at < 6000)) { wl.tabArm = { s: b.dataset.s, at: Date.now() }; say('You have sets that aren\'t saved yet. Tap ' + b.textContent + ' again to switch and clear them, or save them first.', true); return; }
+        wl.tabArm = null;
+        st.partialId = null; st.removed = [];
         st.session = b.dataset.s;
         st.exercises = wlFresh(b.dataset.s);
         const got = wlAbsorb(st);
@@ -2423,29 +2503,48 @@
       addBtn.addEventListener('click', () => {
         const v = addIn.value.trim();
         if (!v) return;
-        wl.state.exercises.push({ name: v, code: '', sets: wlBlank(2) });
+        wl.state.exercises.push({ name: v, code: '', sets: wlBlank(2) }); if (wl.state.removed) wl.state.removed = wl.state.removed.filter((n) => n !== v);
         addIn.value = ''; wlStore(); render();
       });
-      reset.addEventListener('click', () => { wl.state = wlNew(wl.state.session); wlStore(); render(); say(''); });
+      reset.addEventListener('click', () => {
+        const typed = wl.state.exercises.some((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0));
+        if (typed && !(wl.clearArm && Date.now() - wl.clearArm < 4000)) { wl.clearArm = Date.now(); reset.textContent = 'Tap again to clear'; setTimeout(() => { reset.textContent = 'Clear'; }, 4000); say('Clear wipes the sets you haven\'t saved. Tap Clear again to do it.', true); return; }
+        wl.clearArm = 0; reset.textContent = 'Clear';
+        wl.state = wlNew(wl.state.session); wlStore(); render(); say('');
+      });
       copy.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(wlText(wlClean(wl.state))); say('Copied.'); } catch (e) { say("Copying was blocked here. Save the workout instead.", true); }
       });
       save.addEventListener('click', async () => {
         if (wlRollover()) return;
+        if (!wlClean(wl.state).exercises.length) { say('Add reps to at least one set first.', true); return; }
+        const newNames = new Set(wl.state.exercises.filter((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0)).map((e) => e.name));
         if (wlAbsorb(wl.state)) render();
         const w = wlClean(wl.state);
-        if (!w.exercises.length) { say('Add reps to at least one set first.', true); return; }
         if (!wlOddOk(wl.state.exercises.filter((e) => !e.saved), say)) return;
         save.disabled = true;
         try {
           const id = w.date + '_' + w.session;
           const ref = await wlDocPath(id);
-          if (!wl.state.editing) { const prev = await wlReadPrev(ref); if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises); }
+          const ed = wl.state.editing;
+          if (!ed) { const prev = await wlReadPrev(ref); if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises, wl.state.removed); }
+          else if (wl.state.origId !== id) {
+            // The edit moves this workout onto a day that already has that session: ask, then combine them.
+            const there = await wlReadPrev(ref);
+            if (there) {
+              if (wl.moveArm !== id) { wl.moveArm = id; say('You already have ' + w.sessionName + ' saved on ' + fmtDay(new Date(tParse(w.date))) + '. Tap Save again to combine the two.', true); save.disabled = false; return; }
+              w.exercises = wlMergeEx(asList(there.exercises), w.exercises, wl.state.removed);
+              if (there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
+            }
+          }
+          wl.moveArm = null;
+          await wlMovePartial(wl.state, id, w);
           await ref.set(w);
           await wlDropOrig(wl.state, id);
-          const prs = wlPRs(w.exercises, w.date);
+          // Only what was typed since the last save can be a new PR, so re-saving doesn't repeat one.
+          const prs = wlPRs(w.exercises.filter((e) => newNames.has(e.name)), w.date);
           say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + w.sessionName + ' for ' + fmtDay(new Date(tParse(w.date))) + '. Your lift charts now include it.');
-          wl.state = wlNew(w.session); wlStore(); render();
+          wl.state = wlNew(WL_PLAN[w.session] ? w.session : wlTodayLift()); wlStore(); render();
         } catch (e) { say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
         save.disabled = false;
       });
@@ -2491,8 +2590,16 @@
     if (W.status === 'error') { box.append(mk('p', 'ft-note', "Your logged workouts didn't load.")); return; }
     const rows = (W.status === 'ok' && Array.isArray(W.data) ? W.data : [])
       .filter((w) => w && /^\d{4}-\d{2}-\d{2}$/.test(String(w.date)) && /^[A-Za-z0-9_-]+$/.test(String(w.id || '')))
-      .sort((a, b) => (String(a.date) < String(b.date) ? 1 : -1)).slice(0, 8);
+      .sort((a, b) => (String(a.date) < String(b.date) ? 1 : -1));
     if (!rows.length) { box.append(mk('p', 'ft-note', 'Nothing logged here yet. Your first saved workout will show up here.')); return; }
+    const shown = wl.histN || 8;
+    let more = null;
+    if (rows.length > shown) {
+      more = mk('button', 'wl-ghost wl-more', 'Show older workouts (' + (rows.length - shown) + ' more)');
+      more.type = 'button';
+      more.addEventListener('click', () => { wl.histN = shown + 20; dash.draw('wl-hist'); });
+    }
+    rows.splice(shown);
     rows.forEach((w) => {
       const item = mk('div', 'wl-h');
       const top = mk('div', 'wl-h-top');
@@ -2506,7 +2613,7 @@
       edit.addEventListener('click', () => {
         if (!wl.render) return;
         const plan = WL_PLAN[w.session] ? WL_PLAN[w.session].ex : [];
-        wl.state = { editing: true, origId: String(w.id), date: String(w.date), session: WL_PLAN[w.session] ? String(w.session) : 'other', notes: String(w.notes || ''),
+        wl.state = { editing: true, origId: String(w.id), date: String(w.date), session: WL_PLAN[w.session] ? String(w.session) : 'other', ...(WL_PLAN[w.session] ? {} : { keepSession: String(w.session || 'other'), keepName: String(w.sessionName || w.session || 'Other') }), notes: String(w.notes || ''),
           exercises: exList.filter((e) => e && e.name).map((e) => { const p = plan.find(([nm]) => nm === (e.orig || e.name)); const sw = !!(e.orig && p && e.orig !== e.name); return { name: String(e.name || ''), ...(sw ? { orig: String(e.orig) } : {}), code: p ? (sw ? wlSwapCode(p[1]) : p[1]) : '', sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) }; }) };
         wlStore(); wl.render();
         if (wl.msg) wl.msg('Editing ' + fmtDay(new Date(tParse(w.date))) + '. Save to update it.');
@@ -2528,6 +2635,7 @@
       item.append(top, acts);
       box.append(item);
     });
+    if (more) box.append(more);
   });
 
   // ---------- Back lifts ----------
@@ -2563,7 +2671,7 @@
         yTicks: 4,
         yFmt: fmtV,
         xDomain: [startT - 10 * DAY, endT + 10 * DAY],
-        xFmt: d3.utcFormat('%b %y'),
+        xFmt: d3.utcFormat("%b '%y"),
         label: name + (kind === 'reps' ? ' best reps' : ' estimated 1-rep max') + ' per session, best ' + fmtV(hi) + (kind === 'reps' ? ' reps.' : ' kg.'),
       });
       const line = d3.line().x((d) => f.x(d.t)).y((d) => f.y(d.v));
@@ -2593,7 +2701,7 @@
       const mmss = (x) => { const v = Math.round(x); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
       const rows = [];
       (Array.isArray(runs) ? runs : []).forEach((r) => {
-        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava', date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), note: String(r.note || ''), source: 'Strava screenshot' });
+        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava_' + rows.length, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), note: String(r.note || ''), source: 'Strava screenshot' });
       });
       (Array.isArray(logged) ? logged : []).forEach((r) => {
         const km = Number(r && r.distance_km);
@@ -2621,6 +2729,7 @@
   };
   document.querySelectorAll('#run-form').forEach((form) => {
     const dayEl = form.querySelector('input[name="day"]');
+    if (dayEl) { dayEl.max = todayStr(); dayEl.addEventListener('focus', () => { dayEl.max = todayStr(); }); }
     const kmEl = form.querySelector('input[name="km"]');
     const timeEl = form.querySelector('input[name="time"]');
     const typeEl = form.querySelector('select[name="type"]');
@@ -2644,7 +2753,7 @@
       const secs = parseRunTime(timeEl ? timeEl.value : '');
       // A pace faster than 2:30 /km or slower than 20:00 /km is almost certainly a typo (e.g. 52 km for 5.2).
       const pace = secs / km;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr() || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
       if (btn) btn.disabled = true;
       let ok = true;
       try {
@@ -2669,14 +2778,23 @@
     if (R.status === 'error') { box.append(mk('p', 'ft-note', "Your logged runs didn't load.")); return; }
     const rows = (R.status === 'ok' && Array.isArray(R.data) ? R.data : [])
       .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) && /^[A-Za-z0-9_-]+$/.test(String(r.id || '')))
-      .sort((a, b) => (String(a.id) < String(b.id) ? 1 : -1)).slice(0, 6);
+      .sort((a, b) => (String(a.date) !== String(b.date) ? (String(a.date) < String(b.date) ? 1 : -1) : (String(a.savedAt || '') < String(b.savedAt || '') ? 1 : -1)));
+    box.append(mk('h3', 'ft-sub', 'Your runs'));
     if (!rows.length) { box.append(mk('p', 'ft-note', 'Runs you log here show up on the Runs page.')); return; }
+    const shownN = window.bcRunN || 6;
+    const hiddenN = rows.length - shownN;
+    rows.splice(shownN);
     rows.forEach((r) => {
       const item = mk('div', 'wl-h');
       const km = Number(r.distance_km);
       const s = Number(r.seconds);
       const p = km > 0 && s > 0 ? fmtPace(s / km) + ' /km' : '';
-      item.append(mk('span', '', fmtDay(new Date(tParse(r.date))) + ': ' + String(r.type || '') + ' ' + fmtKm(km) + ' km' + (p ? ', ' + p : '')));
+      const top = mk('div', 'wl-h-top');
+      const hms = s > 0 ? (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : String(Math.floor(s / 60))) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
+      top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '')));
+      if (r.notes) top.append(mk('span', 'wl-h-note', String(r.notes)));
+      item.append(top);
+      const acts = mk('div', 'wl-h-acts');
       const del = mk('button', 'wl-ghost', 'Delete');
       del.type = 'button';
       let armed = false;
@@ -2685,9 +2803,16 @@
         del.disabled = true;
         try { const { db, uid } = await getDb(); await db.doc('data/users/' + uid + '/fitness/runs/' + String(r.id)).delete(); } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
       });
-      item.append(del);
+      acts.append(del);
+      item.append(acts);
       box.append(item);
     });
+    if (hiddenN > 0) {
+      const more = mk('button', 'wl-ghost wl-more', 'Show older runs (' + hiddenN + ' more)');
+      more.type = 'button';
+      more.addEventListener('click', () => { window.bcRunN = shownN + 20; dash.draw('run-hist'); });
+      box.append(more);
+    }
   });
 
   // ---------- Today and this week ----------
@@ -2743,8 +2868,35 @@
     const runs = new Map();
     (R.status === 'ok' && Array.isArray(R.data) ? R.data : []).forEach((r) => { runs.set(String(r.date).slice(0, 10), r); });
     const loading = S.status === 'loading' || R.status === 'loading';
-    const liftDone = (d, code) => { const n = liftNames.get(d); return !!n && (n.has('*') || !code || !WL_PLAN[code] || n.has(WL_PLAN[code].name)); };
-    return { lifts, runs, loading, liftDone, liftNames };
+    const exactDone = (d, code) => { const n = liftNames.get(d); return !!n && (n.has('*') || !code || !WL_PLAN[code] || n.has(WL_PLAN[code].name)); };
+    // A session done on a different day of the same week (Legs A on Friday after missing Thursday's Legs) counts for the missed one.
+    // Sessions logged on a day that didn't plan them are spare; each missed planned session takes one, the same kind first.
+    const credits = new Map();
+    const creditWeek = (d) => {
+      const mon = new Date(tParse(d) - ((new Date(tParse(d)).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+      if (credits.has(mon)) return credits.get(mon);
+      const out = new Map();
+      const spare = [];
+      const missed = [];
+      for (let i = 0; i < 7; i += 1) {
+        const day = new Date(tParse(mon) + i * DAY).toISOString().slice(0, 10);
+        const p = planFor(day) || {};
+        const want = p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '';
+        const names = [...(liftNames.get(day) || [])].filter((n) => n && n !== '*');
+        names.forEach((n) => { if (n !== want) spare.push({ name: n, day }); });
+        if (want && wlWeek(day) >= 1 && !exactDone(day, p.lift)) missed.push({ day, want });
+      }
+      const kind = (n) => String(n).toLowerCase().split(/[\s(]/)[0];
+      missed.forEach((m) => {
+        let k = spare.findIndex((s) => kind(s.name) === kind(m.want));
+        if (k < 0) k = spare.findIndex((s) => s.day > m.day || s.day < m.day);
+        if (k >= 0) { const [s] = spare.splice(k, 1); out.set(m.day, s); out.set('used:' + s.day + '|' + s.name, m.day); }
+      });
+      credits.set(mon, out);
+      return out;
+    };
+    const liftDone = (d, code) => exactDone(d, code) || (!!code && creditWeek(d).has(d));
+    return { lifts, runs, loading, liftDone, liftNames, creditWeek };
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
@@ -2935,6 +3087,7 @@
     if (todayStr() === shownDay) return;
     shownDay = todayStr();
     wlRollover();
+    try { headLine(); } catch (e) { /* redraw only */ }
     ['today', 'week-plan', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
   };
   setInterval(() => { dayCheck(); wlRollover(); }, 60000);
@@ -2956,6 +3109,8 @@
       if (what) txt += ' · ' + what;
     }
     if (el.textContent !== txt) el.textContent = txt;
+    const g = document.getElementById('bc-greet');
+    if (g) { const h = new Date().getHours(); const t = (h < 5 ? 'Late one' : h < 12 ? 'Morning' : h < 18 ? 'Afternoon' : 'Evening') + ', Lewis'; if (g.textContent !== t) g.textContent = t; }
   };
   dash.draw('today', (el) => {
     el.replaceChildren();
@@ -3042,7 +3197,7 @@
     const t = tParse(ds);
     const dow = (new Date(t).getUTCDay() + 6) % 7;
     const monday = t - dow * DAY;
-    const { lifts, runs, loading, liftDone, liftNames } = daysDone();
+    const { lifts, runs, loading, liftDone, liftNames, creditWeek } = daysDone();
     const w0 = wlWeek(ds);
     const head = mk('div', 'ag-head');
     head.append(mk('p', 'ft-note ag-cap', (w0 >= 1 && w0 <= 12 ? 'Week ' + w0 + ' of 12' + ([4, 8].includes(w0) ? ' (lighter week)' : w0 === 12 ? ' (test week)' : '') + ', ' : '') + fmtShort(new Date(monday)) + ' to ' + fmtShort(new Date(monday + 6 * DAY))));
@@ -3066,7 +3221,7 @@
         if (plan.rest) what.append(mk('div', 'ag-item', 'Rest day'));
         if (plan.moved) what.append(mk('div', 'ag-sub', plan.moved));
       } else what.append(mk('div', 'ag-item', 'Outside the 12-week block'));
-      if (NIGHTS_OUT.has(d)) what.append(mk('div', 'ag-sub', 'Night out'));
+      if (NIGHTS_OUT.has(d) && !/night out/i.test(String(plan.moved || ''))) what.append(mk('div', 'ag-sub', 'Night out'));
       const done = [];
       if (plan.lift && liftDone(d, plan.lift)) done.push('lift');
       if (plan.run && runs.has(d)) done.push('run');
@@ -3075,10 +3230,14 @@
       if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? 'Today: ' + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
       const other = plan.lift && !done.includes('lift') && lifts.has(d) ? [...(liftNames.get(d) || [])].filter(Boolean).join(', ') : '';
       const st = mk('span', 'ag-st');
+      const cr = creditWeek(d);
+      const by = cr.get(d);
+      if (by) what.append(mk('div', 'ag-sub', 'Done as ' + by.name + ' on ' + d3.utcFormat('%a')(new Date(tParse(by.day)))));
+      const swapFor = other && other.split(', ').map((n) => cr.get('used:' + d + '|' + n)).find(Boolean);
       if (plan.rest || !(w >= 1 && w <= 12)) st.textContent = '';
       else if (need && done.length >= need) { st.textContent = 'Done ✓'; st.className = 'ag-st ft-good'; row.classList.add('ag-done'); }
       else if (done.length) st.textContent = 'Part done';
-      else if (other) st.textContent = 'Did ' + other;
+      else if (other) { st.textContent = 'Did ' + other; st.classList.add(swapFor ? 'ft-good' : 'ag-other'); }
       else if (loading && d <= ds) st.textContent = '…';
       else { st.textContent = d < ds ? 'Missed' : d === ds ? 'To do' : ''; if (d < ds) st.classList.add('ag-miss'); if (d === ds) st.classList.add('ag-todo'); }
       row.append(when, what, st);
@@ -3105,6 +3264,15 @@
   let goalsGrown = false;
   dash.draw('goals', (box) => {
     box.replaceChildren();
+    // The line under the title: what it's all for, and how long is left in the block.
+    const why = document.getElementById('gp-why');
+    if (why) {
+      const left = Math.round((tParse('2027-02-28') - tParse(todayStr())) / DAY);
+      const t = 'Abs, a sub-4 marathon and a 140 kg bench again. ' + (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left in this block.' : left === 0 ? 'Last day of the block: test day.' : 'This block is done.');
+      if (why.textContent !== t) why.textContent = t;
+      const bw = wlWeek(todayStr());
+      setLive('plan', bw >= 1 && bw <= 12 ? 'Week ' + bw + ' of 12' + ([4, 8].includes(bw) ? ', lighter week' : bw === 12 ? ', test week' : '') : '');
+    }
     // The first time real numbers arrive, let the bars fill up once.
     if (!goalsGrown && firstRow('bench_summary').row) { goalsGrown = true; requestAnimationFrame(() => { if (!reduceMotion()) box.querySelectorAll('.gp-fill').forEach((f) => f.classList.add('gp-anim')); }); }
     // big: text, or [number, rest] to show the rest smaller. chip: { text, st: 'ok' | 'warn' | 'bad' } for the verdict. tick: where you should be by now (%).
@@ -3174,13 +3342,16 @@
     const N = firstRow('bw_now');
     if (N.row && isFinite(Number(N.row.current_kg)) && isFinite(Number(N.row.target_start_kg))) {
       const start = Number(N.row.target_start_kg);
-      const rate = Number(N.row.target_loss_pct_per_week) / 100;
-      const end = start * Math.pow(1 - rate, 12);
+      const end = isFinite(Number(N.row.target_end_kg)) && N.row.target_end_kg != null ? Number(N.row.target_end_kg) : start * Math.pow(0.995, 12);
       const cur = Number(N.row.current_kg);
       const tNow = N.row.target_kg == null ? null : Number(N.row.target_kg);
       const gap = tNow == null ? null : cur - tNow;
-      const chip = gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
-      bar('Cut to ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
+      // No weigh-in for over a week: the reading is old, so don't call it on pace.
+      const ageD = Math.round((tParse(todayStr()) - tParse(N.row.current_date)) / DAY);
+      const stale = N.row.basis === 'avg7' && ageD > 7;
+      const chip = stale ? { text: 'No weigh-in for ' + ageD + ' days', st: 'warn' } : todayStr() > String(N.row.target_end_date || '9999') ? (cur <= end + 0.5 ? { text: 'Goal reached', st: 'ok' } : { text: 'Block finished', st: '' })
+        : gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
+      bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
         (tNow == null ? '' : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg.'),
         chip, tNow == null ? null : ((start - tNow) / (start - end)) * 100);
       setLive('bodyweight', fmtKg(cur) + ' kg' + (chip ? ' · ' + chip.text.toLowerCase() : ''));
@@ -3260,7 +3431,7 @@
         if (plan.rest) what.append(mk('div', 'ag-item', 'Rest day'));
         if (plan.moved) what.append(mk('div', 'ag-sub', plan.moved));
       } else what.append(mk('div', 'ag-item', 'Outside the 12-week block'));
-      if (NIGHTS_OUT.has(d)) what.append(mk('div', 'ag-sub', 'Night out'));
+      if (NIGHTS_OUT.has(d) && !/night out/i.test(String(plan.moved || ''))) what.append(mk('div', 'ag-sub', 'Night out'));
       row.append(when, what, mk('span', 'ag-st', ''));
       box.append(row);
     }
@@ -3272,6 +3443,8 @@
     const todayDow = new Date(tParse(ds)).getUTCDay();
     const names = { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 0: 'Sun' };
     const w = Math.max(1, Math.min(12, curBlockWeek()));
+    if (curBlockWeek() > 12) box.append(mk('p', 'ft-note', 'The 12-week block finished on Sunday 28 February. This is how the week looked in week 12, the test week.'));
+    else if (curBlockWeek() < 1) box.append(mk('p', 'ft-note', 'The block starts on Monday 7 December. This is how week 1 will look.'));
     const moved = PLAN_MOVES[ds];
     if (moved) {
       const tp = moved;
@@ -3342,7 +3515,7 @@
       const li = mk('li');
       li.append(mk('b', '', fmtD(new Date(tParse(d)))));
       const bits = [];
-      if (NIGHTS_OUT.has(d)) bits.push('Night out');
+      if (NIGHTS_OUT.has(d) && !/night out/i.test(String((PLAN_MOVES[d] && PLAN_MOVES[d].moved) || ''))) bits.push('Night out');
       if (PLAN_MOVES[d] && PLAN_MOVES[d].moved) bits.push(PLAN_MOVES[d].moved);
       li.append(document.createTextNode(': ' + bits.join('. ') + '.'));
       ul.append(li);
@@ -3350,8 +3523,11 @@
   });
 
   // ---------- Calendar ----------
-  document.querySelectorAll('[data-sw="cal-lift"]').forEach((s) => { s.style.background = C0; });
-  document.querySelectorAll('[data-sw="cal-run"]').forEach((s) => { s.style.borderColor = C1; });
+  // Same colours as the rest of the app: lifts orange, runs blue.
+  const CAL_LIFT = '#E8590C';
+  const CAL_RUN = '#1C7ED6';
+  document.querySelectorAll('[data-sw="cal-lift"]').forEach((s) => { s.style.background = CAL_LIFT; });
+  document.querySelectorAll('[data-sw="cal-run"]').forEach((s) => { s.style.borderColor = CAL_RUN; });
   const calFmtSet = (r) => {
     const reps = Number(r.reps);
     const kg = r.weight_kg == null || r.weight_kg === '' ? NaN : Number(r.weight_kg);
@@ -3414,10 +3590,11 @@
         const ids = ['lifts', 'logged_sets', 'session_log', 'all_runs'];
         const loading = ids.some((id) => dash.data(id).status === 'loading');
         const failed = ids.some((id) => dash.data(id).status === 'error');
-        if (!calState.picked) {
-          const past = [...days.keys()].filter((d) => d <= ds).sort();
-          calState.sel = days.has(ds) ? ds : (past.length ? past[past.length - 1] : ds);
-          calState.month = calState.sel.slice(0, 7);
+        // Opens on today. Moving month selects that month's latest logged day (or the 1st), so the details match the grid.
+        if (!calState.picked) { calState.sel = ds; calState.month = ds.slice(0, 7); }
+        if (calState.sel.slice(0, 7) !== calState.month) {
+          const inMonth = [...days.keys()].filter((d) => d.slice(0, 7) === calState.month && d <= ds).sort();
+          calState.sel = ds.slice(0, 7) === calState.month ? ds : inMonth.length ? inMonth[inMonth.length - 1] : calState.month + '-01';
         }
         const [y, mo] = calState.month.split('-').map(Number);
         label.textContent = d3.utcFormat('%B %Y')(new Date(Date.UTC(y, mo - 1, 1)));
@@ -3437,8 +3614,8 @@
           b.setAttribute('aria-label', fmtDay(new Date(tParse(d))) + (lift ? ', workout' : '') + (run ? ', run' : ''));
           b.append(mk('span', '', String(k)));
           const marks = mk('span', 'cal-marks');
-          if (lift) { const s = mk('span', 'cal-dot'); s.style.background = C0; marks.append(s); }
-          if (run) { const s = mk('span', 'cal-ring'); s.style.borderColor = C1; marks.append(s); }
+          if (lift) { const s = mk('span', 'cal-dot'); s.style.background = CAL_LIFT; marks.append(s); }
+          if (run) { const s = mk('span', 'cal-ring'); s.style.borderColor = CAL_RUN; marks.append(s); }
           b.append(marks);
           b.addEventListener('click', () => { calState.sel = d; calState.picked = true; render(); });
           grid.append(b);

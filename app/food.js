@@ -87,7 +87,8 @@
     const timer = ctl ? setTimeout(() => ctl.abort(), ms || 12000) : 0;
     try {
       const res = await fetch(url, ctl ? { signal: ctl.signal } : undefined);
-      if (res.status === 429 || res.status === 503) { const e = new Error('busy'); e.busy = true; throw e; }
+      if (res.status === 429) { const e = new Error('busy'); e.busy = true; throw e; }
+      if (res.status >= 500) { const e = new Error('down'); e.down = true; throw e; }
       if (!res.ok && res.status !== 404) throw new Error('HTTP ' + res.status);
       return await res.json();
     } finally { if (timer) clearTimeout(timer); }
@@ -319,13 +320,15 @@
   const guessMeal = () => { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 17 ? 'snacks' : h < 21 ? 'dinner' : 'snacks'; };
 
   // ---------- Diary ----------
-  const bar = (label, val, goal, unit, note) => {
+  // Without a goal (carbs, fat) the bar shows that macro's share of the day's calories instead of sitting empty.
+  const bar = (label, val, goal, unit, note, share) => {
     const w = mk('div', 'fd-bar');
     const head = mk('div', 'fd-bar-h');
     head.append(mk('span', 'fd-bar-l', label), mk('span', 'fd-bar-v', fmtInt(val) + (goal ? ' / ' + fmtInt(goal) : '') + ' ' + unit));
     const track = mk('div', 'fd-track');
     const fill = mk('div', 'fd-fill');
-    const pct = goal ? Math.max(0, Math.min(1, (val || 0) / goal)) : 0;
+    const pct = goal ? Math.max(0, Math.min(1, (val || 0) / goal)) : Math.max(0, Math.min(1, share || 0));
+    if (!goal) fill.classList.add('fd-share');
     fill.style.width = (pct * 100).toFixed(1) + '%';
     if (goal && val > goal * 1.05) fill.classList.add('fd-over');
     track.append(fill);
@@ -341,7 +344,8 @@
     const sub = [amtLabel(e.qty, e.unit), e.brand || ''].filter(Boolean).join(' · ');
     if (sub) left.append(mk('span', 'fd-row-sub', sub));
     const right = mk('span', 'fd-row-num');
-    right.append(mk('span', 'fd-row-kcal', fmtInt(nutVal(e.n, 'kcal')) + ' kcal'), mk('span', 'fd-row-sub', fmtG(nutVal(e.n, 'protein')) + ' g protein'));
+    right.append(mk('span', 'fd-row-kcal', fmtInt(nutVal(e.n, 'kcal')) + ' kcal'));
+    if (nutVal(e.n, 'protein') != null) right.append(mk('span', 'fd-row-sub', fmtG(nutVal(e.n, 'protein')) + ' g protein'));
     r.append(left, right);
     r.addEventListener('click', () => openEntry(e));
     return r;
@@ -385,11 +389,12 @@
     if (kcal > T.kcal * 1.05) kfill.classList.add('fd-over');
     ktrack.append(kfill);
     card.append(ktrack);
-    card.append(mk('p', 'ft-note', (T.smart ? 'Smart t' : 'T') + (T.extra ? 'arget ' + fmtInt(T.base) + ' + ' + fmtInt(T.extra) + ' for the ' + fmtG(T.km) + ' km ' + T.src + '.' : 'arget ' + fmtInt(T.base) + ' kcal' + (T.km ? '' : ', no run today') + '.')));
+    card.append(mk('p', 'ft-note', (T.smart ? 'Smart t' : 'T') + (T.extra ? 'arget ' + fmtInt(T.base) + ' + ' + fmtInt(T.extra) + ' for the ' + fmtG(T.km) + ' km ' + T.src + '.' : 'arget ' + fmtInt(T.base) + ' kcal' + (T.km ? '' : ds === todayStr() ? ', no run today' : ds > todayStr() ? ', no run planned' : ', no run') + '.')));
     const macros = mk('div', 'fd-macros');
     const kc = Math.max((tot.protein || 0) * 4 + (tot.carbs || 0) * 4 + (tot.fat || 0) * 9, tot.kcal || 0);
     const pctOf = (v, f) => (kc > 0 && v > 0 ? Math.round(v * f / kc * 100) + '% of calories' : '');
-    macros.append(bar('Protein', tot.protein || 0, T.protein, 'g', pctOf(tot.protein || 0, 4)), bar('Carbs', tot.carbs || 0, 0, 'g', pctOf(tot.carbs || 0, 4)), bar('Fat', tot.fat || 0, 0, 'g', pctOf(tot.fat || 0, 9)));
+    const shareOf = (v, f) => (kc > 0 && v > 0 ? v * f / kc : 0);
+    macros.append(bar('Protein', tot.protein || 0, T.protein, 'g', pctOf(tot.protein || 0, 4)), bar('Carbs', tot.carbs || 0, 0, 'g', pctOf(tot.carbs || 0, 4), shareOf(tot.carbs || 0, 4)), bar('Fat', tot.fat || 0, 0, 'g', pctOf(tot.fat || 0, 9), shareOf(tot.fat || 0, 9)));
     card.append(macros);
     const extra = mk('p', 'ft-note fd-extra', 'Fibre ' + fmtG(tot.fiber || 0) + ' g · Sugar ' + fmtG(tot.sugar || 0) + ' g · Salt ' + fmtG(tot.salt || 0) + ' g');
     card.append(extra);
@@ -705,8 +710,11 @@
       if (q) {
         const local = [];
         const seen = new Set();
-        myFoods().forEach((f) => { if (matches(f, q)) { local.push(f); seen.add(f.id); } });
-        recentFoods().forEach(({ f }) => { if (!seen.has(f.id) && matches(f, q)) { local.push(f); seen.add(f.id); } });
+        // Foods typed in without a saved food (no id) are told apart by name and brand, and a recent food with the same name as one of My foods shows once.
+        const nameKey = (f) => 'n:' + String(f.name || '').trim().toLowerCase() + '|' + String(f.brand || '').trim().toLowerCase();
+        const mark = (f) => { if (f.id) seen.add(f.id); seen.add(nameKey(f)); };
+        myFoods().forEach((f) => { if (matches(f, q)) { local.push(f); mark(f); } });
+        recentFoods().forEach(({ f }) => { if (!(f.id && seen.has(f.id)) && !seen.has(nameKey(f)) && matches(f, q)) { local.push(f); mark(f); } });
         if (local.length) { out.append(mk('h3', 'fd-sub', 'Your foods')); local.slice(0, 15).forEach((f) => out.append(foodRow(f, f.source === 'recipe' ? 'Recipe' : f.source === 'custom' ? 'Your food' : ''))); }
         if (st.results && st.results.q === q) {
           out.append(mk('h3', 'fd-sub', 'Open Food Facts'));
@@ -714,7 +722,7 @@
           else out.append(mk('p', 'ft-note', 'No matches. Try fewer words, scan the barcode, or create the food yourself.'));
           const cf = btn("Can't find it? Create \u201C" + q + '\u201D', 'fd-link', () => go('create', { draft: { name: q } }));
           out.append(cf);
-        } else if (!local.length) out.append(mk('p', 'ft-note', 'Tap Search to look it up in Open Food Facts.'));
+        } else if (!local.length && !st.searchMsg) out.append(mk('p', 'ft-note', 'Tap Search to look it up in Open Food Facts.'));
         return;
       }
       const rec = recentFoods();
@@ -759,7 +767,7 @@
         const list = await searchOff(q);
         st.results = { q, list };
       } catch (err) {
-        st.searchMsg = err && err.busy ? 'Open Food Facts is busy (it allows about 10 searches a minute). Wait a moment and try again.' : "Couldn't reach Open Food Facts. Check your connection, or create the food yourself.";
+        st.searchMsg = err && err.busy ? 'Open Food Facts is busy (it allows about 10 searches a minute). Wait a moment and try again.' : err && err.down ? "Open Food Facts isn't responding right now. Try again in a few minutes, or create the food yourself." : "Couldn't reach Open Food Facts. Check your connection, or create the food yourself.";
       }
       sb.disabled = false; sb.textContent = 'Search';
       if (st.view === 'add' && st.query === q) render();
@@ -838,7 +846,7 @@
     qty.inputMode = 'decimal'; qty.autocomplete = 'off';
     const uf = mk('label', 'ft-field ft-grow', 'Unit');
     const sel = mk('select', 'dash-select');
-    units.forEach((u, i) => { const gtxt = fmtAmt(Math.round(u.g * 10) / 10) + ' ' + units[0].label; const o = mk('option', '', i === 0 || u.label.replace(/\s+/g, '').includes(gtxt.replace(/\s+/g, '')) ? u.label : u.label + ' (' + gtxt + ')'); o.value = String(i); sel.append(o); });
+    units.forEach((u, i) => { const gtxt = fmtAmt(Math.round(u.g * 10) / 10) + ' ' + units[0].label; const o = mk('option', '', i === 0 || u.label.replace(/\s+/g, '').includes(gtxt.replace(/\s+/g, '')) ? u.label : u.label + (/\)\s*$/.test(u.label) ? ', ' : ' (') + gtxt + (/\)\s*$/.test(u.label) ? '' : ')')); o.value = String(i); sel.append(o); });
     let ui = Math.max(0, units.findIndex((u) => u.label === preset.unit));
     if (preset.unit == null && units.length > 1 && !e) ui = 1;
     sel.value = String(ui);
@@ -910,6 +918,7 @@
           const doc = Object.assign({}, stored || foodDoc(f), { saved: !starred, updatedAt: new Date().toISOString() });
           await put('foods', f.id, cleanFood(doc));
           st.food = Object.assign({}, f, { saved: !starred });
+          st.armed = null;
           st.amount = { qty: num(qty.value), unit: (units[Number(sel.value)] || units[0]).label };
           render();
         } catch (x) { ev.target.disabled = false; }
@@ -918,7 +927,7 @@
     if (f.source === 'recipe') more.append(btn('Edit recipe', 'fd-link', () => { st.recipe = { id: f.id, name: f.name, items: (f.recipe && f.recipe.items || []).map((i) => Object.assign({}, i)), servings: f.recipe && f.recipe.servings || '', weight: f.recipe && f.recipe.weight || '' }; go('recipe'); }));
     else more.append(btn(f.source === 'custom' ? 'Edit food' : 'Edit food (fix the label values)', 'fd-link', () => go('create', { draft: { editOf: f, name: f.name, brand: f.brand, barcode: f.barcode, per: f.per, n: f.n, servings: f.servings } })));
     if (e) {
-      more.append(btn('Delete from diary', 'fd-link fd-danger', async (ev) => {
+      more.append(btn(st.armed === 'del' ? 'Tap again to delete' : 'Delete from diary', 'fd-link fd-danger', async (ev) => {
         if (st.armed !== 'del') { st.armed = 'del'; ev.target.textContent = 'Tap again to delete'; return; }
         ev.target.disabled = true;
         try { await drop('food_log', e.id); back('Deleted.'); } catch (x) { msg.hidden = false; msg.textContent = "Couldn't delete: " + (x && x.message || x); ev.target.disabled = false; }
@@ -966,7 +975,7 @@
     const quick = !!d.quick;
     const box = mk('div', 'fd');
     const head = mk('div', 'fd-head');
-    head.append(btn('← Back', 'fd-link fd-backlink', () => (d.entry ? back() : go('add'))));
+    head.append(btn('← Back', 'fd-link fd-backlink', () => (d.entry ? back() : d.editOf ? openFood(d.editOf) : go('add'))));
     head.append(mk('span', 'fd-head-t', quick ? (d.entry ? 'Edit quick add' : 'Quick add to ' + MEAL_NAME[st.meal].toLowerCase()) : d.editOf ? (d.editOf.source === 'custom' ? 'Edit your food' : 'Fix this food') : 'Create a food'));
     box.append(head);
     if (d.notFound) box.append(mk('p', 'ft-msg ft-warn', 'Barcode ' + d.barcode + " isn't in Open Food Facts" + (d.name ? ' with calories' : '') + '. Copy the values from the label and it will be found next time you scan it.'));
@@ -1124,7 +1133,10 @@
     const armedLeave = st.armed === 'leave';
     head.append(btn(armedLeave ? 'Tap again to discard' : '← Back', 'fd-link fd-backlink', () => {
       if (R.dirty && R.items.length && !armedLeave) { st.armed = 'leave'; render(); return; }
-      st.recipe = null; go('add');
+      const rid = R.id;
+      st.recipe = null;
+      const saved = rid && foodsById().get(rid);
+      if (saved) openFood(Object.assign({}, saved, { id: rid })); else go('add');
     }));
     head.append(mk('span', 'fd-head-t', R.id ? 'Edit recipe' : 'New recipe'));
     box.append(head);
@@ -1254,8 +1266,8 @@
       ev.preventDefault();
       const k = num(form.kcal.value); const p = num(form.protein.value); const pk = num(form.perKm.value);
       if (!(k >= 1000 && k <= 6000)) { msg.hidden = false; msg.textContent = 'Calories should be between 1,000 and 6,000.'; return; }
-      if (!(p >= 0 && p <= 400)) { msg.hidden = false; msg.textContent = 'Protein should be between 0 and 400 g.'; return; }
-      if (!(pk >= 0 && pk <= 200)) { msg.hidden = false; msg.textContent = 'Calories per km should be between 0 and 200.'; return; }
+      if (!(p != null && p >= 1 && p <= 400)) { msg.hidden = false; msg.textContent = 'Protein should be between 1 and 400 g.'; return; }
+      if (!(pk != null && pk >= 0 && pk <= 200)) { msg.hidden = false; msg.textContent = 'Calories per km should be between 0 and 200.'; return; }
       save.disabled = true;
       // Keep a history of target changes, so a new pace or starting target only applies from today on.
       const vals = { kcal: Math.round(k), protein: Math.round(p), perKm: Math.round(pk), runBonus: cb.checked, smart: sb.checked, rate: Number(rs.value) || 0 };
@@ -1286,7 +1298,7 @@
     const list = entriesFor(ds);
     const k = totalOf(list).kcal || 0;
     const tg = targetFor(ds).kcal;
-    const txt = list.length ? fmtInt(k) + ' of ' + fmtInt(tg) + ' kcal today' + (k > tg ? ' (' + fmtInt(k - tg) + ' over)' : '') : 'Calories and protein, scan barcodes';
+    const txt = list.length ? (k > tg ? fmtInt(k - tg) + ' kcal over today' : fmtInt(tg - k) + ' kcal left today') : 'Calories and protein, scan barcodes';
     if (el.textContent !== txt) el.textContent = txt;
     el.classList.toggle('ft-live', list.length > 0);
   };

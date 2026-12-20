@@ -178,3 +178,4 @@ html { overscroll-behavior-y: none; }
 .wl-nudge[hidden] { display: none; }
 .wl-nudge:active { transform: scale(0.98); }
 .ft-today-list .ft-up { color: var(--color-ok); font-weight: 600; }
+.ag-st.ag-other { color: var(--color-fg-muted); background: color-mix(in srgb, var(--color-fg) 7%, transparent); }

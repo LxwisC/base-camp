@@ -316,7 +316,8 @@
   const restore = (obj) => {
     if (!obj || obj.app !== 'basecamp' || typeof obj !== 'object') throw new Error("That file isn't a Base Camp backup.");
     const nextFiles = {};
-    Object.keys(FILE_SETS).forEach((id) => { const v = obj.files && obj.files[id]; nextFiles[id] = typeof v === 'string' ? v : null; });
+    // A history file the backup doesn't have at all is kept as it is, the same as collections below.
+    Object.keys(FILE_SETS).forEach((id) => { const has = obj.files && Object.prototype.hasOwnProperty.call(obj.files, id); const v = has ? obj.files[id] : files[id]; nextFiles[id] = typeof v === 'string' ? v : null; });
     const nextStore = {};
     // A collection the file doesn't have at all (such as food in a backup made before the food page) is kept as it is.
     COLLECTIONS.forEach((c) => { const has = obj.store && Object.prototype.hasOwnProperty.call(obj.store, c); const v = has ? obj.store[c] : store[c]; nextStore[c] = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
