@@ -373,7 +373,9 @@
     // A row that changed while the pages were being read can come twice: the last one counts.
     const latest = new Map();
     all.forEach((r) => latest.set(r.coll + '/' + r.id, r));
-    const rows = [...latest.values()].filter((r) => !sameAsSaved(r));
+    // A device still on an older version drops the gym from a workout it saves, so the one saved here is kept.
+    const keepGym = (r) => { const cur = r.coll === 'workouts' && !r.deleted && r.data && !r.data.gym && store.workouts[r.id]; return cur && cur.gym ? Object.assign({}, r, { data: Object.assign({}, r.data, { gym: cur.gym }) }) : r; };
+    const rows = [...latest.values()].map(keepGym).filter((r) => !sameAsSaved(r));
     const touched = new Set();
     const oldStore = {};
     const oldFiles = Object.assign({}, files);

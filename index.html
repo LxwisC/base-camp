@@ -2254,6 +2254,8 @@
       if (!d || !d.date || !Array.isArray(d.exercises) || !WL_PLAN[d.session]) return null;
       if (d.v !== 2) {
         // A draft from before sets saved themselves. An old edit was only kept if he tapped Save, so it's let go.
+        // One he'd set to an earlier day was kept for the rest of the day, so it still is.
+        if (d.touched === todayStr() && d.date !== todayStr()) d.dated = true;
         if (d.editing || !wlFresh4(d)) return null;
         d.v = 2;
         d.exercises.forEach((e) => { if (e.saved) (e.sets || []).forEach((q) => { if (Number(q.reps) > 0) q.sv = wlSv(q); }); delete e.saved; });
