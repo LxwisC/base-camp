@@ -15,7 +15,7 @@
   const MEAL_NAME = Object.fromEntries(MEALS);
   // key, label, unit. Values are per 100 g (or 100 ml) on a food, and totals on a diary entry.
   const NUTS = [['kcal', 'Calories', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g'], ['fiber', 'Fibre', 'g'], ['sugar', 'Sugar', 'g'], ['salt', 'Salt', 'g']];
-  const DEFAULTS = { kcal: 2500, protein: 170, runBonus: true, perKm: 70, smart: true, rate: 0.5 };
+  const DEFAULTS = { kcal: 2500, protein: 170, fat: 75, runBonus: true, perKm: 70, smart: true, rate: 0.5 };
 
   // ---------- Small helpers ----------
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -78,7 +78,12 @@
     const logged = rows('all_runs').filter((r) => String(r.date).slice(0, 10) === ds).reduce((a, r) => a + (Number(r.distance_km) || 0), 0);
     if (logged > 0) { km = logged; src = 'run'; } else if (window.bcPlan && ds >= todayStr()) { km = Number(window.bcPlan.runKm(ds)) || 0; src = km ? 'planned run' : ''; }
     const extra = s.runBonus && km > 0 ? Math.round(km * (Number(s.perKm) || 0) / 10) * 10 : 0;
-    return { base, extra, km, src, kcal: base + extra, protein: Number(s.protein) || DEFAULTS.protein, smart: !!smart };
+    const kcal = base + extra;
+    const protein = Number(s.protein) || DEFAULTS.protein;
+    const fat = Number(s.fat) || DEFAULTS.fat;
+    // Carbs fill whatever calories protein and fat leave, so they rise on run days and follow the smart target.
+    const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4 / 5) * 5);
+    return { base, extra, km, src, kcal, protein, fat, carbs, smart: !!smart };
   };
 
   // ---------- Open Food Facts ----------
@@ -394,7 +399,7 @@
     const kc = Math.max((tot.protein || 0) * 4 + (tot.carbs || 0) * 4 + (tot.fat || 0) * 9, tot.kcal || 0);
     const pctOf = (v, f) => (kc > 0 && v > 0 ? Math.round(v * f / kc * 100) + '% of calories' : '');
     const shareOf = (v, f) => (kc > 0 && v > 0 ? v * f / kc : 0);
-    macros.append(bar('Protein', tot.protein || 0, T.protein, 'g', pctOf(tot.protein || 0, 4)), bar('Carbs', tot.carbs || 0, 0, 'g', pctOf(tot.carbs || 0, 4), shareOf(tot.carbs || 0, 4)), bar('Fat', tot.fat || 0, 0, 'g', pctOf(tot.fat || 0, 9), shareOf(tot.fat || 0, 9)));
+    macros.append(bar('Protein', tot.protein || 0, T.protein, 'g', pctOf(tot.protein || 0, 4)), bar('Carbs', tot.carbs || 0, T.carbs, 'g', pctOf(tot.carbs || 0, 4), shareOf(tot.carbs || 0, 4)), bar('Fat', tot.fat || 0, T.fat, 'g', pctOf(tot.fat || 0, 9), shareOf(tot.fat || 0, 9)));
     card.append(macros);
     const extra = mk('p', 'ft-note fd-extra', 'Fibre ' + fmtG(tot.fiber || 0) + ' g · Sugar ' + fmtG(tot.sugar || 0) + ' g · Salt ' + fmtG(tot.salt || 0) + ' g');
     card.append(extra);
@@ -1237,7 +1242,7 @@
       sc.append(mk('p', 'ft-note', cs.learned ? 'Your maintenance is about ' + fmtInt(Math.round(cs.maint / 10) * 10) + ' kcal (' + cs.conf.toLowerCase() + ' confidence). ' + (cs.why || '') : 'Still learning your maintenance' + (cs.need ? ': it needs ' + cs.need + ' in the last 3–4 weeks' : '') + '. Until then it uses your starting target below.'));
       box.append(sc);
     }
-    box.append(mk('p', 'ft-note', 'With the smart target on, your calories start at the number below and then adjust each Monday from your weigh-ins and food log, by up to 150 kcal a week, to keep you at the pace you pick. Once it has learned your maintenance, a new pace takes effect from the next Monday. On run days the target goes up by the calories per km below, using your logged run or, until you log it, the planned one.'));
+    box.append(mk('p', 'ft-note', 'With the smart target on, your calories start at the number below and then adjust each Monday from your weigh-ins and food log, by up to 150 kcal a week, to keep you at the pace you pick. Once it has learned your maintenance, a new pace takes effect from the next Monday. On run days the target goes up by the calories per km below, using your logged run or, until you log it, the planned one. Carbs get whatever calories protein and fat leave, so they go up on run days too.'));
     const form = mk('form', 'ft-form');
     const f = (label, name, val) => { const l = mk('label', 'ft-field', label); const i = mk('input', 'ft-input ft-input-kg'); i.name = name; i.inputMode = 'decimal'; i.value = String(val); l.append(i); return l; };
     const smartOn = s.smart !== false;
@@ -1254,7 +1259,7 @@
     rates.forEach(([v, t]) => { const o = mk('option', '', t); o.value = String(v); if (v === cur) o.selected = true; rs.append(o); });
     rl.append(rs);
     rl.hidden = !smartOn;
-    form.append(sl, rl, kcalField, f('Protein a day (g)', 'protein', s.protein), f('Extra kcal per run km', 'perKm', s.perKm));
+    form.append(sl, rl, kcalField, f('Protein a day (g)', 'protein', s.protein), f('Fat a day (g)', 'fat', s.fat), f('Extra kcal per run km', 'perKm', s.perKm));
     const cl = mk('label', 'ft-field fd-check');
     const cb = mk('input'); cb.type = 'checkbox'; cb.name = 'runBonus'; cb.checked = !!s.runBonus;
     cl.append(cb, document.createTextNode(' Eat more on run days'));
@@ -1264,13 +1269,15 @@
     const msg = mk('p', 'ft-msg ft-warn'); msg.hidden = true;
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const k = num(form.kcal.value); const p = num(form.protein.value); const pk = num(form.perKm.value);
+      const k = num(form.kcal.value); const p = num(form.protein.value); const ft = num(form.fat.value); const pk = num(form.perKm.value);
       if (!(k >= 1000 && k <= 6000)) { msg.hidden = false; msg.textContent = 'Calories should be between 1,000 and 6,000.'; return; }
       if (!(p != null && p >= 1 && p <= 400)) { msg.hidden = false; msg.textContent = 'Protein should be between 1 and 400 g.'; return; }
+      if (!(ft != null && ft >= 1 && ft <= 300)) { msg.hidden = false; msg.textContent = 'Fat should be between 1 and 300 g.'; return; }
+      if (p * 4 + ft * 9 > k) { msg.hidden = false; msg.textContent = 'Protein and fat alone come to more than your calories, so there is no room for carbs.'; return; }
       if (!(pk != null && pk >= 0 && pk <= 200)) { msg.hidden = false; msg.textContent = 'Calories per km should be between 0 and 200.'; return; }
       save.disabled = true;
       // Keep a history of target changes, so a new pace or starting target only applies from today on.
-      const vals = { kcal: Math.round(k), protein: Math.round(p), perKm: Math.round(pk), runBonus: cb.checked, smart: sb.checked, rate: Number(rs.value) || 0 };
+      const vals = { kcal: Math.round(k), protein: Math.round(p), fat: Math.round(ft), perKm: Math.round(pk), runBonus: cb.checked, smart: sb.checked, rate: Number(rs.value) || 0 };
       const old = rows('nutrition').find((r) => r.id === 'settings') || {};
       let hist = Array.isArray(old.hist) ? old.hist.filter((x) => x && x.from) : [];
       if (!hist.length) hist.push({ from: '2000-01-01', kcal: Number(old.kcal) || DEFAULTS.kcal, rate: old.rate != null ? Number(old.rate) : DEFAULTS.rate, perKm: old.perKm != null ? Number(old.perKm) : DEFAULTS.perKm, runBonus: old.runBonus !== false });
