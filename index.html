@@ -618,7 +618,7 @@
   <section class="ft-section ft-page" id="log-workout" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a workout</h2>
-    <p class="ft-note">Pick the session, type reps and kg for each set, then save. Your lift charts update as soon as it's saved. Only you can see your logged workouts.</p>
+    <p class="ft-note">Type your reps and each set saves by itself. Grey weights are suggestions until you do. Tap Finish workout at the end. Only you can see your logged workouts.</p>
     <div class="wl" id="workout-logger" data-draw="wl" data-source="workouts lifts logged_sets swaps lift_best"></div>
     <h3 class="ft-sub" id="wl-recent-title">Recently logged here</h3>
     <div id="workout-history" data-draw="wl-hist" data-source="workouts"></div>
@@ -2207,7 +2207,7 @@
         if (s && s.date) rows.push({ key: String(s.date).slice(0, 10) + '_notes', date: String(s.date).slice(0, 10), session: String(s.session || ''), notes: String(s.notes || ''), source: 'iPhone Notes' });
       });
       (Array.isArray(workouts) ? workouts : []).forEach((w) => {
-        if (w && w.date) rows.push({ key: String(w.id || (String(w.date) + '_' + String(w.session))), date: String(w.date).slice(0, 10), session: String(w.sessionName || w.session || ''), notes: String(w.notes || ''), source: 'Logged here' });
+        if (w && w.date) rows.push({ key: String(w.id || (String(w.date) + '_' + String(w.session))), date: String(w.date).slice(0, 10), session: String(w.sessionName || w.session || ''), notes: String(w.notes || ''), source: 'Logged here', partial: w.partial === true });
       });
       return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     },
@@ -2259,28 +2259,52 @@
     if (!uid) throw new Error('unavailable');
     return db.doc('data/users/' + uid + '/fitness/swaps/' + wlSwapId(session, from));
   };
-  const wlNew = (session) => ({ date: todayStr(), session, exercises: wlFresh(session), notes: '' });
+  const wlNew = (session) => ({ v: 2, date: todayStr(), session, exercises: wlFresh(session), notes: '' });
   const wlStore = () => { wl.tabArm = null; wl.moveArm = null; if (wl.state) { wl.state.touched = todayStr(); wl.state.touchedAt = Date.now(); } try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
+  // The same, without counting as him using the form (after an autosave, or data arriving).
+  const wlKeepDraft = () => { try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
   // A draft (an edit of an old workout too) is kept for the rest of the day it was last touched, or for 4 hours if a session runs past midnight.
-  // Anything older is dropped (its saved exercises are already in the store), so a new workout never picks up an old date.
+  // Anything older is put away under its own date (wlPutAway), so a new workout never picks up an old date.
   const WL_KEEP_MS = 4 * 3600e3;
-  const wlFresh4 = (d) => !!d && (d.touched === todayStr() || (Number(d.touchedAt) > 0 && Date.now() - Number(d.touchedAt) < WL_KEEP_MS));
-  const wlLoad = () => { try { const d = JSON.parse(localStorage.getItem(WL_DRAFT) || 'null'); if (d && d.date && Array.isArray(d.exercises) && WL_PLAN[d.session] && wlFresh4(d)) return d; } catch (e) { /* none */ } return null; };
+  const wlTyped = (d) => !!d && (d.exercises || []).some((e) => (e.sets || []).some((q) => Number(q.reps) > 0));
+  const wlFresh4 = (d) => {
+    if (!d) return false;
+    // Last night's session, still going after midnight, only gets the 4 hours.
+    if (d.touched === todayStr() && (d.editing || d.dated || d.date === todayStr() || !Number(d.touchedAt))) return true;
+    // A form with nothing typed in it doesn't carry yesterday's date into a new day.
+    if (!d.editing && !d.dated && d.date !== todayStr() && !wlTyped(d) && !wlTyping()) return false;
+    return Number(d.touchedAt) > 0 && Date.now() - Number(d.touchedAt) < WL_KEEP_MS;
+  };
+  const wlLoad = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(WL_DRAFT) || 'null');
+      if (!d || !d.date || !Array.isArray(d.exercises) || !WL_PLAN[d.session]) return null;
+      if (d.v !== 2) {
+        // A draft from before sets saved themselves. An old edit was only kept if he tapped Save, so it's let go.
+        if (d.editing || !wlFresh4(d)) return null;
+        d.v = 2;
+        d.exercises.forEach((e) => { if (e.saved) (e.sets || []).forEach((q) => { if (Number(q.reps) > 0) q.sv = wlSv(q); }); delete e.saved; });
+      }
+      if (wlFresh4(d)) return d;
+      localStorage.removeItem(WL_DRAFT);
+      wlPutAway(d);
+    } catch (e) { /* none */ }
+    return null;
+  };
   const wlTodayLift = () => { const tp = planFor(todayStr()); return tp && tp.lift && WL_PLAN[tp.lift] ? tp.lift : 'pushA'; };
   // If the page was left open (overnight, or an edit left hanging), start a fresh form for today so nothing saves under an old date.
   const wlRollover = () => {
     const st = wl.state;
     if (!st || wlFresh4(st)) return false;
     if (st.date === todayStr() && !st.editing) return false;
-    wl.state = wlNew(wlTodayLift()); wl.partialDone = false; wlStore();
-    if (wl.render) wl.render();
-    if (wl.msg) wl.msg('New day, so this is a fresh workout for today. Anything you saved before is in Your workouts below.');
+    wlPutAway(st);
+    wlUse(wlTodayState()); wl.partialDone = false;
+    if (wl.msg) wl.msg('New day, so this is a fresh workout for today. Anything you logged before is in Recently logged below.');
     return true;
   };
   // Sets with numbers that are probably typos. The first save asks to check them, the second save goes ahead.
   const wlOdd = (exList) => { const bad = []; (exList || []).forEach((e) => (e.sets || []).forEach((q) => { if (Number(q.reps) > 50 || Number(q.kg) > 300) bad.push(e.name + ' ' + q.reps + ' × ' + (q.kg === '' || q.kg == null ? 'bw' : q.kg + ' kg')); })); return bad; };
-  const wlOddOk = (exList, say) => { const bad = wlOdd(exList); if (!bad.length) return true; const key = bad.join('|'); if (wl.oddKey === key) return true; wl.oddKey = key; say('Is ' + bad[0] + ' right? Fix it, or tap save again to keep it.', true); return false; };
-  const wlDirty = (ex, card) => { if (!ex.saved) return; ex.saved = false; card.querySelectorAll('.wl-exsave').forEach((b) => { b.textContent = 'Save exercise'; }); };
+  const wlOddOk = (exList, say) => { const bad = wlOdd(exList); if (!bad.length) return true; const key = bad.join('|'); if (wl.oddKey === key) return true; wl.oddKey = key; say('Is ' + bad[0] + ' right? Fix it, or tap ' + (wl.state && wl.state.editing ? 'Done' : 'Finish') + ' again to keep it.', true); return false; };
   const WL_BW = ['Pull ups', 'Chin ups', 'Dips', 'Push ups', 'Hanging leg raises'];
   const wlFmtSet = (s) => s.reps + '×' + (s.kg == null || s.kg === '' || !(Number(s.kg) > 0) ? 'bw' : fmtKg(s.kg) + ' kg');
   const wlFmtBw = (s) => s.reps + '×bw' + (Number(s.added) > 0 ? ' + ' + fmtKg(s.added) + ' kg' : '');
@@ -2330,7 +2354,7 @@
     if (!bw && !day.some((r) => Number(r.weight_kg) > 0)) return null;
     const top = Math.max(...day.map(kgOf).filter((k) => k >= 0));
     const work = day.filter((r) => kgOf(r) >= top * 0.9);
-    return { d, top, work, bw };
+    return { d, top, work, bw, day };
   };
   const wlNudge = (ex, date, skipId, gym) => {
     if (!ex || !ex.name || wlDeload(date)) return null;
@@ -2440,18 +2464,6 @@
       return d && typeof d === 'object' && d.exercises != null ? d : null;
     } catch (e) { return null; }
   };
-  // Keeps every exercise already saved for the day; the form's version wins for the same exercise.
-  const wlMergeEx = (prevList, cur, removed) => {
-    const names = new Set(cur.map((e) => e.name).concat(removed || []));
-    const kept = [];
-    prevList.forEach((e) => {
-      const n = String((e && e.name) || '');
-      if (!n || names.has(n)) return;
-      const sets = (Array.isArray(e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg == null || s.kg === '' ? null : Number(s.kg) }));
-      if (sets.length) { kept.push({ name: n, sets }); names.add(n); }
-    });
-    return kept.concat(cur);
-  };
   // Moving an edited workout onto one that already exists: same exercise in both keeps every set (the existing ones first).
   const wlJoinEx = (prevList, cur, removed) => {
     const out = cur.map((e) => ({ ...e, sets: e.sets.slice() }));
@@ -2462,100 +2474,287 @@
       const sets = (Array.isArray(e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg == null || s.kg === '' ? null : Number(s.kg) }));
       if (!sets.length) return;
       const here = out.find((x) => x.name === n);
-      if (here) here.sets = sets.concat(here.sets); else out.unshift({ name: n, sets });
+      if (here) here.sets = sets.concat(here.sets); else out.unshift({ name: n, ...(e.orig ? { orig: String(e.orig) } : {}), sets });
     });
     return out;
   };
-  const wlAbsorb = (st, given) => {
-    if (!st || st.editing) return 0;
-    const id = wlId(st);
-    const W = dash.data('workouts');
-    const prev = given !== undefined ? given : (W.status === 'ok' && Array.isArray(W.data) ? W.data.find((r) => r && String(r.id) === id) : null);
-    if (!prev) return 0;
+  // ---------- Suggested weights ----------
+  // Every set has reps and kg as shown. sug: the kg is only a suggestion (grey) until reps are typed. man: he typed the kg himself.
+  // car: the kg was carried from an earlier set. sg: what was suggested for that set. sv: what's saved for that set.
+  const wlBenchKg = (code, date) => {
+    const w = wlWeek(date);
+    if (w < 1 || w > 12) return null;
+    const at = (txt) => { const m = /(\d+) × \d+ @ ([\d.]+) kg/.exec(txt); return m ? Array(Number(m[1])).fill(m[2]) : []; };
+    const b = WL_BENCH[w - 1];
+    if (code === 'paused') return at(b[2]);
+    const top = /^\d+ × ([\d.]+) kg/.exec(b[0]);
+    return top ? [top[1]].concat(at(b[1])) : [''];
+  };
+  // The weights to suggest for an exercise, set by set: the bench plan, else last time's sets, with the nudge weight in place of the working sets.
+  const wlSugKg = (ex, date) => {
+    const plan = ex.code === 'bench' || ex.code === 'paused' ? wlBenchKg(ex.code, date) : null;
+    if (plan) return plan;
+    const lw = wlLastWork(ex, date, wlSkip());
+    if (!lw) return [];
+    const n = wlNudge(ex, date, wlSkip());
+    return (lw.day || lw.work).slice().sort((a, b) => Number(a.set) - Number(b.set)).map((r) => {
+      const kg = Number(lw.bw ? r.added_kg : r.weight_kg);
+      if (!(kg > 0)) return '';
+      return wlKgTxt(n && kg >= lw.top * 0.9 ? n.kg : kg);
+    });
+  };
+  const wlSuggest = (st) => st.exercises.forEach((ex) => {
+    const list = wlSugKg(ex, st.date);
+    ex.sets.forEach((q, j) => {
+      q.sg = list.length ? list[Math.min(j, list.length - 1)] : '';
+      if (Number(q.reps) > 0 || q.man || q.car || (q.kg !== '' && q.kg != null && !q.sug)) return;
+      q.kg = q.sg; q.sug = !!q.sg;
+    });
+  });
+  // A kg changed on one set carries to the sets after it that are still suggestions, where the plan or last time had the same weight on both.
+  const wlCarry = (ex, q) => {
+    for (let j = ex.sets.indexOf(q) + 1; j > 0 && j < ex.sets.length; j += 1) {
+      const x = ex.sets[j];
+      if ((x.sg || '') !== (q.sg || '')) continue;
+      if (Number(x.reps) > 0 || x.man || (x.kg && !x.sug)) break;
+      const v = q.kg || x.sg || '';
+      x.kg = v; x.sug = !!v; x.car = !!q.kg;
+    }
+  };
+
+  // ---------- Saving as he goes ----------
+  const wlTyping = () => { const a = document.activeElement; return !!a && !!a.closest && !!a.closest('#workout-logger') && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
+  const wlHasKg = (q) => q.kg !== '' && q.kg != null && isFinite(Number(q.kg));
+  const wlSv = (q) => ({ reps: Number(q.reps), kg: wlHasKg(q) ? Number(q.kg) : null });
+  const wlSame = (a, b) => !!a && !!b && a.reps === b.reps && a.kg === b.kg;
+  const wlOddKey = (q) => q.reps + '|' + q.kg;
+  const wlIsOdd = (q) => (Number(q.reps) > 50 || Number(q.kg) > 300) && q.ok !== wlOddKey(q);
+  // A stored set, as the form holds it. Odd numbers already stored were checked when they were saved.
+  const wlSetIn = (r) => { const q = { reps: String(r.reps == null ? '' : r.reps), kg: r.kg == null ? '' : String(r.kg) }; if (Number(q.reps) > 0) { q.sv = wlSv(q); q.ok = wlOddKey(q); } return q; };
+  const wlSetsIn = (e) => (Array.isArray(e && e.sets) ? e.sets : []).filter((r) => Number(r && r.reps) > 0).map(wlSetIn);
+  // Marks every set with finished numbers as ready to save. Never called while a number is half typed: only on leaving a box or after a pause.
+  // hard: a set with no kg goes in too (Finish, or putting an old draft away). Odd numbers wait until he says they're right.
+  const wlSettle = (st, hard) => st.exercises.forEach((ex) => ex.sets.forEach((q) => {
+    if (!(Number(q.reps) > 0)) { if (q.sv) { delete q.sv; ex.d = 1; } return; }
+    if (wlIsOdd(q)) return;
+    if (!wlHasKg(q) && !WL_BW.includes(ex.name) && !(hard === 'finish' || (hard && !q.sv))) return;
+    const v = wlSv(q);
+    if (wlSame(q.sv, v)) return;
+    q.sv = v; ex.d = 1; ex.told = false;
+  }));
+  // The stored workout this form belongs to: the one being edited, or the one its sets have been saving to.
+  const wlLink = (st) => String((st.editing ? st.origId : st.partialId) || '');
+  const wlRow = (id) => { const W = dash.data('workouts'); return W.status === 'ok' && Array.isArray(W.data) ? W.data.find((r) => r && String(r.id) === id) || null : null; };
+  // Sets saved for this day and session that the form doesn't have yet are pulled into it, so a save only ever adds.
+  const wlAbsorb = (st, prev) => {
+    if (!st || st.editing || !prev) return 0;
+    const live = wlTyping();
     let added = 0;
     const fresh = [];
     asList(prev.exercises).forEach((e) => {
       const name = String((e && e.name) || '');
-      const sets = (Array.isArray(e && e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: String(s.reps), kg: s.kg == null ? '' : String(s.kg) }));
-      if (!name || !sets.length) return;
-      if (st.removed && st.removed.includes(name)) return;
-      const here = st.exercises.find((x) => x.name === name);
-      if (here && here.sets.some((s) => Number(s.reps) > 0)) {
-        // Sets typed after the workout was saved go after the ones already saved, rather than replacing them.
-        if (here.fromDoc) return;
-        here.sets = sets.concat(here.sets.filter((s) => Number(s.reps) > 0)); here.fromDoc = true; here.saved = false; added += 1; return;
-      }
-      if (here) { here.sets = sets; here.saved = true; here.fromDoc = true; } else fresh.push({ name, code: '', saved: true, fromDoc: true, sets });
+      const sets = wlSetsIn(e);
+      if (!name || !sets.length || (st.removed && st.removed.includes(name))) return;
+      const same = st.exercises.filter((x) => x.name === name);
+      if (same.some((x) => x.fromDoc)) return;
+      const here = same[0];
       added += 1;
+      if (!here) { fresh.push({ name, ...(e.orig ? { orig: String(e.orig) } : {}), code: '', fromDoc: true, told: prev.partial !== true, sets }); return; }
+      // Sets typed after the workout was saved go after the ones already saved. Empty rows stay only if he may be typing in one, or there are sets still to do.
+      const mine = here.sets.filter((q) => Number(q.reps) > 0);
+      const blank = here.sets.filter((q) => !(Number(q.reps) > 0));
+      const left = prev.partial === true ? Math.max(0, here.sets.length - sets.length - mine.length) : 0;
+      here.told = prev.partial !== true && !mine.length;
+      if (mine.length) here.d = 1;
+      here.sets = sets.concat(live ? here.sets : mine.concat(blank.slice(0, left)));
+      here.fromDoc = true;
     });
     if (fresh.length) st.exercises = fresh.concat(st.exercises);
-    if (!String(st.notes || '').trim() && prev.notes) st.notes = String(prev.notes);
+    if (!wlLink(st) && !String(st.notes || '').trim() && prev.notes) st.notes = String(prev.notes);
+    if (added && st === wl.state) wl.stale = true;
     return added;
   };
-  // When an edit changes the date or session, the workout moves: the old copy is removed so it never counts twice.
-  const wlDropOrig = async (st, id) => {
-    if (!st.editing || !st.origId || st.origId === id) return;
-    try { const old = await wlDocPath(st.origId); await old.delete(); st.origId = id; } catch (e) { /* the new copy is saved; the old one stays */ }
+  // Changes made on another device show up in exercises he hasn't changed here.
+  const wlPull = (st) => {
+    const own = st && wlLink(st) ? wlRow(wlLink(st)) : null;
+    if (!own) return;
+    wlAbsorb(st, own);
+    st.exercises.forEach((ex) => {
+      if (!ex.fromDoc || ex.d || ex.sets.some((q) => q.sv && !wlSame(q.sv, wlSv(q)))) return;
+      const p = asList(own.exercises).filter((e) => e && e.name === ex.name);
+      if (p.length !== 1 || st.exercises.filter((x) => x.name === ex.name).length !== 1) return;
+      const now = wlSetsIn(p[0]);
+      const was = ex.sets.filter((q) => q.sv);
+      if (now.length === was.length && now.every((q, j) => wlSame(q.sv, was[j].sv))) return;
+      const mine = ex.sets.filter((q) => !q.sv && Number(q.reps) > 0);
+      const blank = ex.sets.filter((q) => !q.sv && !(Number(q.reps) > 0));
+      ex.sets = now.concat(mine, blank.slice(0, Math.max(0, ex.sets.length - now.length - mine.length)));
+      if (st === wl.state) wl.stale = true;
+    });
   };
-  // Exercises saved one at a time, then the date or session changed: move them, so they're not counted on two days.
-  const wlMovePartial = async (st, id, w) => {
-    if (st.editing || !st.partialId || st.partialId === id) return;
-    try {
-      const old = await wlDocPath(st.partialId);
-      const was = await wlReadPrev(old);
-      if (was && was.partial === true) { w.exercises = wlMergeEx(asList(was.exercises), w.exercises, st.removed); await old.delete(); }
-    } catch (e) { /* the new copy still saves */ }
-    st.partialId = null;
+  // The exercises to store: his version of anything he changed, the stored version of the rest, and stored exercises the form doesn't show.
+  const wlBuild = (st, own) => {
+    const P = own ? asList(own.exercises).filter((e) => e && e.name) : [];
+    const names = st.exercises.map((e) => e.name);
+    const once = (list, n) => list.filter((x) => x === n).length === 1;
+    const out = P.filter((e) => !names.includes(e.name) && !(st.removed || []).includes(e.name));
+    st.exercises.forEach((ex) => {
+      const p = ex.fromDoc && !ex.d && once(names, ex.name) && once(P.map((e) => e.name), ex.name) ? P.find((e) => e.name === ex.name) : null;
+      const e = p || wlClean({ ...st, exercises: [{ ...ex, sets: ex.sets.filter((q) => q.sv).map((q) => q.sv) }] }).exercises[0];
+      if (e) out.push(e);
+    });
+    return out;
   };
-  const wlSavePartial = async () => {
-    const st = wl.state;
-    if (!st) return false;
+  const wlSig = (w) => JSON.stringify([asList(w.exercises).map((e) => [e.name, e.orig || '', (e.sets || []).map((q) => [q.reps, q.kg == null ? null : q.kg])]),
+    Object.keys(w).filter((k) => k !== 'exercises' && k !== 'savedAt' && k !== 'id').sort().map((k) => [k, w[k]])]);
+  // When the date or session changes the workout moves: the old copy is removed so it never counts twice.
+  const wlDropOrig = async (id) => { try { await (await wlDocPath(id)).delete(); } catch (e) { /* the new copy is saved; the old one stays */ } };
+  // o.finish: Finish or Done was tapped. o.move: a changed date or session may be applied. o.join: he agreed to combine two workouts.
+  const wlSaveNow = async (st, o) => {
+    const lid = wlLink(st);
     const id = wlId(st);
-    if (st.editing) {
-      const w = wlClean(st, false);
-      if (!w.exercises.length) return false;
-      try {
-        const ref = await wlDocPath(id);
-        // Moving onto a day that already has this session: keep both sets of exercises.
-        if (st.origId !== id) { const there = await wlReadPrev(ref); if (there) w.exercises = wlJoinEx(asList(there.exercises), w.exercises, st.removed); }
-        await ref.set(w); await wlDropOrig(st, id); wlStore(); return true;
-      } catch (e) { return false; }
+    if (!lid && !st.exercises.some((e) => e.sets.some((q) => q.sv))) return { ok: true, empty: true };
+    let own = lid ? await wlReadPrev(await wlDocPath(lid)) : null;
+    let there = !lid || (id !== lid && (o.move || !own)) ? await wlReadPrev(await wlDocPath(id)) : null;
+    if (!lid && there && !st.editing) { wlAbsorb(st, there); own = there; there = null; } else if (own) wlAbsorb(st, own);
+    const clash = !!there && !o.join;
+    if (clash) { if (o.finish || !own) return { ok: false, clash }; there = null; }
+    const tid = own && lid && (clash || !o.move) ? lid : id;
+    const list = wlBuild(st, own);
+    const dirty = st.exercises.filter((e) => e.d);
+    if (!list.length) {
+      // Nothing left: a workout in progress goes away, a finished one is left as it was.
+      if (own && own.partial === true && !st.editing) { await wlDropOrig(lid || id); st.partialId = null; st.exercises.forEach((e) => { e.fromDoc = false; e.d = 0; }); }
+      return { ok: true, empty: true, clash };
     }
-    let ref = null;
-    let prev;
-    try { ref = await wlDocPath(id); prev = await wlReadPrev(ref); } catch (e) { ref = null; }
-    wl.lastMerged = wlAbsorb(st, prev);
-    const w = wlClean(st, true);
-    if (!w.exercises.length) return false;
-    if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises, st.removed);
-    // Adding to a workout that was already finished keeps it finished.
-    if (prev && prev.partial === false) w.partial = false;
+    if (lid && !own && !dirty.length && !o.finish) return { ok: true };
+    const w = wlClean({ ...st, exercises: [] }, o.finish ? false : own ? own.partial === true : !st.editing);
+    Object.keys(w).forEach((k) => { if (w[k] === undefined) delete w[k]; });
+    w.exercises = there ? wlJoinEx(asList(there.exercises), list, st.removed) : list;
+    if (there && there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
+    if (tid !== id) { w.date = own.date; w.session = own.session; w.sessionName = own.sessionName; }
+    const full = { ...(there || {}), ...(own || {}), ...w };
+    dirty.forEach((e) => { e.d = 0; });
     try {
-      await wlMovePartial(st, id, w);
-      if (!ref) ref = await wlDocPath(id);
-      await ref.set(w);
-      st.partialId = id;
-      wlStore();
-      return true;
-    } catch (e) { return false; }
+      if (!own || tid !== (lid || id) || wlSig(full) !== wlSig(own)) await (await wlDocPath(tid)).set(full);
+    } catch (e) { dirty.forEach((x) => { x.d = 1; }); return { ok: false }; }
+    if (lid && own && tid !== lid) await wlDropOrig(lid);
+    if (st.editing) st.origId = tid; else st.partialId = tid;
+    st.exercises.forEach((e) => { if (e.sets.some((q) => q.sv)) e.fromDoc = true; });
+    return { ok: true, clash, w: full };
+  };
+  // One save at a time, in order. Each works on the form it was given, even if another form has opened since.
+  const wlSave = (st, o) => {
+    clearTimeout(wl.tSave);
+    wl.q = (wl.q || Promise.resolve()).then(() => wlSaveNow(st, o || {})).catch(() => ({ ok: false })).then((r) => {
+      if (st === wl.state) { wl.failed = !r.ok && !r.clash; wlKeepDraft(); if (wl.mark) wl.mark(); if (wl.stale) wlLater(); }
+      return r;
+    });
+    return wl.q;
+  };
+  const wlAuto = (st) => wlSave(st, { move: !st.editing }).then((r) => {
+    if (r.clash && !st.editing && st === wl.state && wl.clashSaid !== wlId(st)) { wl.clashSaid = wlId(st); if (wl.msg) wl.msg('You already have ' + (WL_PLAN[st.session] || {}).name + ' saved on ' + fmtDay(new Date(tParse(st.date))) + '. Tap Finish workout to combine the two, or change the date back.', true); }
+    if (!r.ok && !r.clash && st === wl.state && wl.msg) wl.msg("That wasn't saved. Your sets are still here, and it will try again.", true);
+    return r;
+  });
+  const wlSoon = (ms) => { const st = wl.state; clearTimeout(wl.tSave); wl.tSave = setTimeout(() => wlAuto(st), ms); };
+  // Left a box: save shortly. Still in it: save after a pause.
+  const wlLeft = () => { clearTimeout(wl.tPause); wlSettle(wl.state); wlSoon(400); };
+  const wlPause = () => { const st = wl.state; clearTimeout(wl.tPause); clearTimeout(wl.tSave); wl.tPause = setTimeout(() => { if (st === wl.state) { wlSettle(st); wlSoon(0); } }, 1500); };
+  // Save right now (the app is closing, or he's going to another page).
+  const wlFlush = (hard) => { const st = wl.state; clearTimeout(wl.tPause); if (!st) return Promise.resolve({ ok: true }); wlSettle(st, hard); wlKeepDraft(); return wlAuto(st); };
+  // Redraw for sets that came from elsewhere, but only once he's not in a box.
+  const wlLater = () => { clearTimeout(wl.tLater); wl.tLater = setTimeout(() => { if (wlTyping()) return; wlPull(wl.state); if (wl.stale && wl.render) { wl.stale = false; wlKeepDraft(); wl.render(); } }, 400); };
+  // Swap the form for another one.
+  const wlUse = (st) => { clearTimeout(wl.tPause); clearTimeout(wl.tSave); wl.state = st; wl.undo = null; wl.stale = false; wl.failed = false; wl.clashSaid = ''; wlStore(); if (wl.render) wl.render(); };
+  // An old draft: whatever was typed is saved to the workout and date it belongs to.
+  const wlPutAway = (st) => {
+    if (!st) return;
+    if (st.back) { const b = st.back; delete st.back; wlPutAway(b); }
+    wlSettle(st, true);
+    wlSave(st, { move: true });
   };
   const wlFromPartial = (w) => {
-    const session = WL_PLAN[w.session] ? String(w.session) : 'other';
+    const known = !!WL_PLAN[w.session];
+    const session = known ? String(w.session) : 'other';
     const done = asList(w.exercises).filter((e) => e && e.name).map((e) => {
       const p = WL_PLAN[session].ex.find(([nm]) => nm === (e.orig || e.name));
-      return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code: p ? (e.orig ? wlSwapCode(p[1]) : p[1]) : '', saved: true, fromDoc: true, sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) };
+      const code = p ? (e.orig ? wlSwapCode(p[1]) : p[1]) : '';
+      const sets = wlSetsIn(e);
+      return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code, fromDoc: true, sets: sets.concat(p ? wlBlank(Math.max(0, wlCount(code) - sets.length)) : []) };
     });
     const fresh = wlFresh(session);
     const same = (f, e) => e.name === f.name || (!!e.orig && e.orig === (f.orig || f.name));
     const exercises = fresh.map((f) => done.find((e) => same(f, e)) || f).concat(done.filter((e) => !fresh.some((f) => same(f, e))));
-    return { date: String(w.date), session, notes: String(w.notes || ''), exercises, partialId: String(w.id) };
+    return { v: 2, date: String(w.date), session, ...(known ? {} : { keepSession: String(w.session || 'other'), keepName: String(w.sessionName || w.session || 'Other') }), notes: String(w.notes || ''), exercises, partialId: String(w.id) };
   };
+  // Today's workout in progress, if there is one.
+  const wlOpenPartial = (session) => {
+    const W = dash.data('workouts');
+    return (W.status === 'ok' && Array.isArray(W.data) ? W.data : [])
+      .filter((w) => w && w.partial === true && String(w.date) === todayStr() && (!session || w.session === session) && /^[A-Za-z0-9_-]+$/.test(String(w.id || '')))
+      .sort((a, b) => (String(a.savedAt) < String(b.savedAt) ? 1 : -1))[0] || null;
+  };
+  // Today's form: the one he left to edit an old workout, else today's workout in progress, else a new one.
+  const wlTodayState = (back) => {
+    if (back && !back.editing && wlFresh4(back) && (wlTyped(back) || !wlOpenPartial())) return back;
+    const p = wlOpenPartial();
+    return p ? wlFromPartial(p) : wlNew(wlTodayLift());
+  };
+  // Stop editing an old workout: the changes go to that workout, and the form goes back to today's.
+  const wlEndEdit = () => {
+    const st = wl.state;
+    if (!st || !st.editing) return;
+    wlSettle(st, true);
+    const odd = wlOdd(st.exercises.map((e) => ({ ...e, sets: e.sets.filter(wlIsOdd) })));
+    const day = wlFmtBar(new Date(tParse(st.date)));
+    const back = st.back;
+    delete st.back;
+    wlSave(st, { move: true }).then((r) => {
+      if (!wl.msg) return;
+      if (!r.ok) wl.msg("Your changes to that old workout weren't saved.", true);
+      else if (r.clash) wl.msg('Changes saved, but the workout kept its old date: you already have that session on ' + day + '.', true);
+      else if (r.empty) wl.msg('A workout needs at least one set, so ' + day + ' was left as it was. Use Delete under Recently logged to remove it.', true);
+      else if (odd.length) wl.msg('Changes saved, but ' + odd[0] + ' looked wrong, so it was left out.', true);
+    });
+    wlUse(wlTodayState(back));
+  };
+  const wlFmtBar = d3.utcFormat('%a %-d %b');
+  // Coming to the logger from another page: always today's workout, never an old one left open for editing.
+  const wlArrive = () => { if (!wl.state) wl.state = wlLoad(); if (wl.state && wl.state.editing) wlEndEdit(); };
+  const wlLeave = () => { if (!wl.state) return; if (wl.state.editing) wlEndEdit(); else wlFlush(); };
+  // Today > Log this workout.
+  const wlOpenSession = (session) => {
+    if (!wl.state) wl.state = wlLoad();
+    if (wl.state && wl.state.editing) wlEndEdit();
+    const cur = wl.state;
+    if (cur && cur.date === todayStr() && cur.session === session && (wlTyped(cur) || wlLink(cur))) return;
+    if (cur) wlFlush(true);
+    const p = wlOpenPartial(session);
+    wlUse(p ? wlFromPartial(p) : wlNew(session));
+  };
+  // Swapping an exercise takes the old one out of the stored workout.
+  const wlRename = (st, ex, name) => {
+    const old = ex.name;
+    ex.name = name;
+    if (ex.sets.some((q) => q.sv)) { ex.d = 1; ex.told = false; }
+    ex.sets.forEach((q) => { if (!(Number(q.reps) > 0) && !q.man) { q.kg = ''; q.sug = false; q.car = false; } });
+    st.removed = (st.removed || []).filter((n) => n !== name);
+    if (old !== name && !st.exercises.some((e) => e.name === old)) st.removed.push(old);
+    wlSettle(st);
+    wlStore(); wlSoon(0);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) wlFlush(); });
+  window.addEventListener('pagehide', () => { wlFlush(); });
 
   dash.draw('wl', {
     mount: (el) => {
       el.replaceChildren();
       const todayPlan = planFor(todayStr());
-      wl.state = wlLoad() || wlNew(todayPlan && todayPlan.lift && WL_PLAN[todayPlan.lift] ? todayPlan.lift : 'pushA');
+      wl.state = wl.state || wlLoad() || wlNew(todayPlan && todayPlan.lift && WL_PLAN[todayPlan.lift] ? todayPlan.lift : 'pushA');
+      if (!wl.state.v) wl.state.v = 2;
+      wlSettle(wl.state);
+      if (wlTyped(wl.state)) wlSoon(400);
       wl.partialDone = false;
       const top = mk('div', 'wl-top');
       const dl = mk('label', 'ft-field', 'Date');
@@ -2587,7 +2786,7 @@
       notes.placeholder = 'How it felt: sleep, food, energy, any pain';
       nl.append(notes);
       const actions = mk('div', 'wl-actions');
-      const save = mk('button', 'ft-btn', 'Save workout');
+      const save = mk('button', 'ft-btn', 'Finish workout');
       save.type = 'button';
       const copy = mk('button', 'wl-ghost', 'Copy as text');
       copy.type = 'button';
@@ -2596,13 +2795,72 @@
       actions.append(save, copy, reset);
       const msg = mk('p', 'ft-msg');
       msg.setAttribute('role', 'status');
-      const gymBar = window.bcGym.bar({ state: () => wl.state, changed: () => { wlStore(); render(); }, say: (t, bad) => say(t, bad) });
-      el.append(gymBar.el, top, week, exs, addRow, nl, actions, msg);
+      const gymBar = window.bcGym.bar({ state: () => wl.state, changed: () => { wlStore(); render(); if (!wl.state.editing) wlSoon(0); }, say: (t, bad) => say(t, bad) });
+      // Shown while the form isn't for today: which workout this is, and the way back.
+      const bar = mk('div', 'wl-bar');
+      const barT = mk('b');
+      const barB = mk('button', 'ft-btn', 'Done');
+      barB.type = 'button';
+      bar.append(barT, barB);
+      el.append(bar, gymBar.el, top, week, exs, addRow, nl, actions, msg);
       const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); if (t) bcToast(msg, t, bad); };
       wl.msg = say;
 
+      // The quiet line on each exercise: saved, waiting for a weight, or a number that looks wrong.
+      let rows = [];
+      const mark = () => {
+        const st = wl.state;
+        exs.querySelectorAll('.wl-state').forEach((line, i) => {
+          const ex = st.exercises[i];
+          if (!ex) return;
+          const done = ex.sets.filter((q) => Number(q.reps) > 0);
+          const odd = done.find(wlIsOdd);
+          const noKg = !WL_BW.includes(ex.name) && done.some((q) => !wlHasKg(q) && !q.sv);
+          const saved = done.length > 0 && !ex.d && done.every((q) => wlSame(q.sv, wlSv(q)));
+          const t = odd ? 'Is ' + odd.reps + ' × ' + (wlHasKg(odd) ? odd.kg + ' kg' : 'bw') + ' right?' : noKg ? 'Add the kg (0 for no weight)' : saved ? 'Saved ✓' : done.length && wl.failed ? 'Not saved yet' : '';
+          const s = line.querySelector('span');
+          if (s.textContent !== t) s.textContent = t;
+          line.classList.toggle('wl-warn', !!odd || t === 'Not saved yet');
+          setHid(line.querySelector('button'), !odd);
+        });
+        rows.forEach(({ q, kg, done }) => {
+          if (document.activeElement !== kg && kg.value !== String(q.kg == null ? '' : q.kg)) kg.value = q.kg == null ? '' : q.kg;
+          const grey = !!q.sug && !(Number(q.reps) > 0);
+          kg.classList.toggle('wl-sug', grey);
+          done.textContent = grey ? 'Suggested' : '';
+        });
+      };
+      wl.mark = mark;
+      // The Undo bar, where the thing was removed, for 8 seconds.
+      let undoT = 0;
+      const undoBar = (where, ex) => {
+        const u = wl.undo;
+        if (!u || u.where !== where || u.ex !== ex || Date.now() >= u.until) return null;
+        const b = mk('div', 'fd-undo wl-undo');
+        b.setAttribute('role', 'status');
+        const go = mk('button', 'fd-chip', 'Undo');
+        go.type = 'button';
+        go.addEventListener('click', () => { if (wl.undo !== u) return; wl.undo = null; u.back(); });
+        b.append(mk('span', 'fd-undo-t', u.text), go);
+        return b;
+      };
+      const offerUndo = (u) => {
+        wl.undo = { ...u, until: Date.now() + 8000 };
+        clearTimeout(undoT);
+        undoT = setTimeout(() => { wl.undo = null; el.querySelectorAll('.wl-undo').forEach((b) => b.remove()); }, 8000);
+        render();
+      };
       const render = () => {
         const st = wl.state;
+        wlSuggest(st);
+        rows = [];
+        const old = st.editing || st.date !== todayStr();
+        el.classList.toggle('wl-editing', old);
+        setHid(bar, !old);
+        barT.textContent = (st.editing ? 'Editing ' : 'Logging for ') + wlFmtBar(new Date(tParse(st.date)));
+        barB.textContent = st.editing ? 'Done' : 'Go to today';
+        save.textContent = st.editing ? 'Done' : 'Finish workout';
+        setHid(reset, !!st.editing);
         date.value = st.date;
         gymBar.update();
         tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === st.session)));
@@ -2632,21 +2890,31 @@
             // Bodyweight moves: an empty kg on a set with reps means it was done at bodyweight, so only fill sets not done yet.
             const bwEx = WL_BW.includes(ex.name);
             let filled = 0;
-            ex.sets.forEach((q) => { if ((q.kg === '' || q.kg == null) && !(bwEx && q.reps)) { q.kg = v; filled += 1; } });
+            ex.sets.forEach((q) => { if ((q.kg === '' || q.kg == null || (q.sug && !(Number(q.reps) > 0))) && !(bwEx && q.reps)) { q.kg = v; q.sug = false; q.man = true; filled += 1; } });
             if (!filled) { say('Your sets already have a weight. Change them to ' + v + ' kg if you want to go up.'); return; }
-            wlDirty(ex, card); wlStore(); render();
+            wlStore(); render(); wlLeft();
             say(v + ' kg filled in for ' + ex.name + '.');
           });
           t.append(ndg);
           const rm = mk('button', 'wl-ghost wl-x', '×');
           rm.type = 'button';
           rm.setAttribute('aria-label', 'Remove ' + ex.name);
-          rm.addEventListener('click', () => { const [gone] = st.exercises.splice(i, 1); if (gone && (gone.fromDoc || gone.saved || st.editing)) st.removed = (st.removed || []).filter((n) => n !== gone.name).concat(gone.name); wlStore(); render(); if (gone && gone.fromDoc && !st.editing) say(gone.name + ' will come off this workout when you save.'); });
+          rm.addEventListener('click', () => {
+            st.exercises.splice(i, 1);
+            if ((ex.fromDoc || ex.sets.some((q) => q.sv) || st.editing) && !st.exercises.some((e) => e.name === ex.name)) st.removed = (st.removed || []).filter((n) => n !== ex.name).concat(ex.name);
+            wlStore(); wlSoon(400);
+            offerUndo({ where: 'ex' + i, text: ex.name + ' removed.', back: () => {
+              st.exercises.splice(Math.min(i, st.exercises.length), 0, ex);
+              st.removed = (st.removed || []).filter((n) => n !== ex.name);
+              if (ex.sets.some((q) => q.sv)) ex.d = 1;
+              wlStore(); render(); wlSoon(0);
+            } });
+          });
           const swBtn = mk('button', 'wl-ghost', 'Swap');
           swBtn.type = 'button';
           swBtn.setAttribute('aria-label', 'Swap ' + ex.name + ' for another exercise');
           const btns = mk('div', 'wl-btns');
-          btns.append(swBtn, rm);
+          btns.append(rm);
           head.append(t, btns);
           // Hold the top of an exercise, then drag it up or down to change the order. Its sets move with it.
           let lp = null;
@@ -2689,7 +2957,7 @@
             if (!d.on) return;
             d.cards.forEach((c) => { c.style.transform = ''; });
             card.classList.remove('wl-drag');
-            if (d.target !== i) { const [m] = st.exercises.splice(i, 1); st.exercises.splice(d.target, 0, m); wlStore(); render(); say(m.name + ' moved.'); }
+            if (d.target !== i) { const [m] = st.exercises.splice(i, 1); st.exercises.splice(d.target, 0, m); wlStore(); render(); wlSoon(400); say(m.name + ' moved.'); }
           };
           head.addEventListener('pointerup', dragEnd);
           head.addEventListener('pointercancel', dragEnd);
@@ -2719,8 +2987,8 @@
               const pe = planList.find(([nm]) => nm === ex.orig);
               const sess = st.session;
               const orig = ex.orig;
-              ex.name = orig; ex.code = pe ? pe[1] : ''; delete ex.orig;
-              wlStore(); render();
+              ex.code = pe ? pe[1] : ''; delete ex.orig;
+              wlRename(st, ex, orig); render();
               if (wlSwaps().some((s) => s.session === sess && s.from === orig)) {
                 try { const ref = await wlSwapRef(sess, orig); await ref.delete(); say('Back to ' + orig + ', now and in future sessions.'); }
                 catch (e) { say("Switched back for today, but the saved swap wasn't removed.", true); }
@@ -2734,9 +3002,8 @@
             if (!v || v === ex.name) return;
             const sess = st.session;
             if (planEx) { ex.orig = from; ex.code = wlSwapCode(planEx[1]); } else { ex.code = ''; }
-            ex.name = v;
             const remember = keep.checked && !!planEx;
-            wlStore(); render();
+            wlRename(st, ex, v); render();
             if (remember) {
               try { const ref = await wlSwapRef(sess, from); await ref.set({ session: sess, from, to: v }); say(v + ' will replace ' + from + ' in future ' + WL_PLAN[sess].name + ' sessions.'); }
               catch (e) { say("Swapped for today, but it wasn't saved for next time.", true); }
@@ -2748,108 +3015,157 @@
             const reps = mk('input', 'ft-input');
             reps.inputMode = 'numeric'; reps.placeholder = 'reps'; reps.value = s.reps;
             reps.setAttribute('aria-label', ex.name + ' set ' + (j + 1) + ' reps');
-            reps.addEventListener('input', () => { const v = reps.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== reps.value) reps.value = v; s.reps = v; wlDirty(ex, card); wlStore(); });
-            const kg = mk('input', 'ft-input');
-            kg.inputMode = 'decimal'; kg.placeholder = 'kg'; kg.value = s.kg;
-            kg.setAttribute('aria-label', ex.name + ' set ' + (j + 1) + ' kg');
-            kg.addEventListener('input', () => { let v = kg.value.replace(/,/g, '.').replace(/[^0-9.]/g, ''); const dot = v.indexOf('.'); if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, ''); if (v !== kg.value) kg.value = v; s.kg = v; wlDirty(ex, card); wlStore(); });
-            const del = mk('button', 'wl-ghost wl-x', '−');
+            reps.addEventListener('input', () => { const v = reps.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== reps.value) reps.value = v; s.reps = v; wlStore(); mark(); wlPause(); });
+            const kg = mk('input', 'ft-input wl-kg');
+            kg.inputMode = 'decimal'; kg.placeholder = WL_BW.includes(ex.name) ? 'bw' : 'kg'; kg.value = s.kg;
+            const lab = ex.name + ' set ' + (j + 1) + (WL_BW.includes(ex.name) ? ' added kg, empty for bodyweight' : ' kg');
+            kg.setAttribute('aria-label', lab);
+            const hint = mk('span', 'ft-vh');
+            hint.id = listId + '-s' + i + '-' + j;
+            kg.setAttribute('aria-describedby', hint.id);
+            const setKg = (v) => { s.kg = v; s.sug = false; s.car = false; s.man = true; wlCarry(ex, s); wlStore(); mark(); wlPause(); };
+            kg.addEventListener('input', () => { let v = kg.value.replace(/,/g, '.').replace(/[^0-9.]/g, ''); const dot = v.indexOf('.'); if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, ''); if (v !== kg.value) kg.value = v; setKg(v); });
+            // Tapping the box picks the whole number, so typing replaces it.
+            kg.addEventListener('focus', () => setTimeout(() => { if (document.activeElement === kg) try { kg.setSelectionRange(0, kg.value.length); } catch (e) { /* selection only */ } }));
+            [reps, kg].forEach((b) => b.addEventListener('blur', () => { if (st === wl.state && b.isConnected) { wlLeft(); mark(); } }));
+            const step = (dir) => {
+              const b = mk('button', 'wl-step', dir < 0 ? '−' : '+');
+              b.type = 'button';
+              const by = wlStep(ex.name);
+              b.setAttribute('aria-label', (dir < 0 ? 'Take ' : 'Add ') + by + ' kg, ' + ex.name + ' set ' + (j + 1));
+              // Keeps the keyboard up if he's typing.
+              b.addEventListener('mousedown', (e) => e.preventDefault());
+              b.addEventListener('click', () => { const n = Math.max(0, (Number(s.kg) || 0) + dir * by); const v = n > 0 ? wlKgTxt(n) : ''; kg.value = v; setKg(v); });
+              return b;
+            };
+            const box = mk('div', 'wl-kgbox');
+            box.append(step(-1), kg, step(1), hint);
+            const del = mk('button', 'wl-ghost wl-x', '×');
             del.type = 'button';
-            del.setAttribute('aria-label', 'Remove set ' + (j + 1));
-            del.addEventListener('click', () => { ex.sets.splice(j, 1); wlStore(); render(); });
-            row.append(mk('span', 'wl-n', String(j + 1)), reps, mk('span', 'wl-times', '×'), kg, del);
+            del.setAttribute('aria-label', 'Remove ' + ex.name + ' set ' + (j + 1));
+            del.addEventListener('click', () => {
+              const at = ex.sets.indexOf(s);
+              if (at < 0) return;
+              ex.sets.splice(at, 1);
+              if (s.sv) ex.d = 1;
+              wlStore(); wlSoon(400);
+              offerUndo({ where: 'set' + at, ex, text: 'Set ' + (at + 1) + (Number(s.reps) > 0 ? ' (' + wlFmtSet(s) + ')' : '') + ' removed.', back: () => { ex.sets.splice(Math.min(at, ex.sets.length), 0, s); if (s.sv) ex.d = 1; wlStore(); render(); wlSoon(0); } });
+            });
+            rows.push({ q: s, kg, done: hint });
+            const u = undoBar('set' + j, ex);
+            if (u) sets.append(u);
+            row.append(mk('span', 'wl-n', String(j + 1)), reps, box, del);
             sets.append(row);
           });
+          { const u = undoBar('set' + ex.sets.length, ex); if (u) sets.append(u); }
           const more = mk('button', 'wl-ghost', '+ Add set');
           more.type = 'button';
-          more.addEventListener('click', () => { const p = ex.sets[ex.sets.length - 1]; ex.sets.push({ reps: '', kg: p ? p.kg : '' }); wlStore(); render(); });
-          const exSave = mk('button', 'ft-btn wl-exsave', ex.saved ? 'Saved ✓' : 'Save exercise');
-          exSave.type = 'button';
-          exSave.addEventListener('click', async () => {
-            if (wlRollover()) return;
-            if (!ex.sets.some((s) => Number(s.reps) > 0)) { say('Type reps for ' + ex.name + ' first.', true); return; }
-            if (!wlOddOk([ex], say)) return;
-            exSave.disabled = true;
-            exSave.textContent = 'Saving…';
-            const ok = await wlSavePartial();
-            exSave.disabled = false;
-            if (ok) { ex.saved = true; ex.fromDoc = true; wlStore(); exSave.textContent = 'Saved ✓'; const prs = wlPRs([ex], st.date); say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + ex.name + ' saved for ' + fmtDay(new Date(tParse(st.date))) + '. You can close the app and carry on later.'); if (wl.lastMerged) render(); }
-            else { exSave.textContent = 'Save exercise'; say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
-          });
+          more.addEventListener('click', () => { const p = ex.sets[ex.sets.length - 1]; ex.sets.push({ reps: '', kg: p ? p.kg : '', sug: !!(p && p.kg), car: !!p && (!!p.kg || !!p.man) }); wlStore(); render(); });
+          const line = mk('div', 'wl-state');
+          const keepOdd = mk('button', 'wl-ghost', 'Keep it');
+          keepOdd.type = 'button';
+          keepOdd.hidden = true;
+          keepOdd.addEventListener('click', () => { ex.sets.forEach((q) => { if (wlIsOdd(q)) q.ok = wlOddKey(q); }); wlLeft(); mark(); });
+          line.append(mk('span'), keepOdd);
           const foot = mk('div', 'wl-exfoot');
-          foot.append(more, exSave);
-          card.append(head, swapRow, sets, foot);
+          foot.append(more, swBtn, line);
+          card.append(head, sets, foot, swapRow);
+          const gone = undoBar('ex' + i);
+          if (gone) exs.append(gone);
           exs.append(card);
         });
+        { const gone = undoBar('ex' + st.exercises.length) || undoBar('clear'); if (gone) exs.append(gone); }
         if (!st.exercises.length) exs.append(mk('p', 'ft-note', 'Add the exercises you did below.'));
         notes.value = st.notes || '';
+        mark();
       };
       wl.render = render;
 
-      date.addEventListener('change', () => { if (date.value && date.validity.valid) { wl.state.date = date.value; wlStore(); render(); if (date.value !== todayStr()) say('Saving this workout for ' + fmtDay(new Date(tParse(date.value))) + '.'); } });
+      date.addEventListener('change', () => {
+        if (!date.value || !date.validity.valid) return;
+        const st = wl.state;
+        st.date = date.value;
+        st.dated = !st.editing && date.value !== todayStr();
+        wlStore(); render();
+        if (!st.editing) wlPause();
+        if (date.value !== todayStr()) say('This workout will be saved for ' + fmtDay(new Date(tParse(date.value))) + '.');
+      });
+      barB.addEventListener('click', () => { if (wl.state.editing) { save.click(); return; } wlFlush(true); wlUse(wlTodayState()); window.scrollTo(0, 0); });
       tabBtns.forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.s === wl.state.session) return;
         const st = wl.state;
-        if (st.editing) { st.session = b.dataset.s; delete st.keepSession; wlStore(); render(); say('This workout will be saved as ' + WL_PLAN[b.dataset.s].name + '.'); return; }
-        const typed = st.exercises.some((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0));
+        if (st.editing) { st.session = b.dataset.s; delete st.keepSession; wlStore(); render(); say('This workout will be saved as ' + WL_PLAN[b.dataset.s].name + ' when you tap Done.'); return; }
+        clearTimeout(wl.tPause);
+        wlSettle(st);
+        // Sets with no weight yet, or a number that looks wrong, aren't saved: a second tap clears them.
+        const typed = st.exercises.some((e) => e.sets.some((q) => Number(q.reps) > 0 && !wlSame(q.sv, wlSv(q))));
         const arm = wl.tabArm;
-        if (typed && !(arm && arm.s === b.dataset.s && Date.now() - arm.at < 6000)) { wl.tabArm = { s: b.dataset.s, at: Date.now() }; say('You have sets that aren\'t saved yet. Tap ' + b.textContent + ' again to switch and clear them, or save them first.', true); return; }
-        wl.tabArm = null;
-        st.partialId = null; st.removed = [];
-        st.session = b.dataset.s;
-        st.exercises = wlFresh(b.dataset.s);
-        const got = wlAbsorb(st);
-        wlStore(); render(); say(got ? 'Picked up what you already saved for ' + WL_PLAN[b.dataset.s].name + ' today.' : '');
+        if (typed && !(arm && arm.s === b.dataset.s && Date.now() - arm.at < 6000)) { wlSoon(400); wl.tabArm = { s: b.dataset.s, at: Date.now() }; say('You have sets that aren\'t finished. Tap ' + b.textContent + ' again to switch and clear them, or add their weight first.', true); return; }
+        const kept = st.exercises.some((e) => e.sets.some((q) => q.sv));
+        if (kept || wlLink(st)) wlAuto(st);
+        const next = { ...wlNew(b.dataset.s), date: st.date, dated: st.dated, notes: kept || wlLink(st) ? '' : st.notes };
+        const prev = wlRow(wlId(next));
+        const got = wlAbsorb(next, prev);
+        if (got) next.partialId = String(prev.id);
+        wlUse(next);
+        say((got ? 'Picked up what you already saved for ' + WL_PLAN[b.dataset.s].name + '. ' : '') + (kept ? 'Your ' + (st.keepName || WL_PLAN[st.session].name) + ' sets are saved in Recently logged below.' : ''));
       }));
-      notes.addEventListener('input', () => { wl.state.notes = notes.value; wlStore(); });
+      notes.addEventListener('input', () => { wl.state.notes = notes.value; wlStore(); wlPause(); });
+      notes.addEventListener('blur', () => { if (wl.state) wlLeft(); });
+      el.addEventListener('focusout', () => { if (wl.stale || wl.later) { wl.later = false; wlLater(); } });
       addBtn.addEventListener('click', () => {
         const v = addIn.value.trim();
         if (!v) return;
         wl.state.exercises.push({ name: v, code: '', sets: wlBlank(2) }); if (wl.state.removed) wl.state.removed = wl.state.removed.filter((n) => n !== v);
         addIn.value = ''; wlStore(); render();
       });
-      reset.addEventListener('click', () => {
-        const typed = wl.state.exercises.some((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0));
-        if (typed && !(wl.clearArm && Date.now() - wl.clearArm < 4000)) { wl.clearArm = Date.now(); reset.textContent = 'Tap again to clear'; setTimeout(() => { reset.textContent = 'Clear'; }, 4000); say('Clear wipes the sets you haven\'t saved. Tap Clear again to do it.', true); return; }
+      reset.addEventListener('click', async () => {
+        const typed = wlTyped(wl.state);
+        if (typed && !(wl.clearArm && Date.now() - wl.clearArm < 4000)) { wl.clearArm = Date.now(); reset.textContent = 'Tap again to clear'; setTimeout(() => { reset.textContent = 'Clear'; }, 4000); say('Clear takes everything off this workout. Tap Clear again to do it.', true); return; }
         wl.clearArm = 0; reset.textContent = 'Clear';
-        wl.state = wlNew(wl.state.session); wlStore(); render(); say('');
+        const st = wl.state;
+        await wlFlush();
+        if (st !== wl.state) return;
+        // A workout in progress comes off your list too. One you finished stays saved.
+        const id = wlLink(st);
+        const own = id ? wlRow(id) : null;
+        let ref = null;
+        if (own && own.partial === true) { try { ref = await wlDocPath(id); await ref.delete(); } catch (e) { ref = null; } }
+        wlUse({ ...wlNew(st.session), date: st.date, dated: st.dated }); say('');
+        if (typed) offerUndo({ where: 'clear', text: 'Workout cleared.', back: async () => {
+          clearTimeout(wl.tSave);
+          if (wl.q) await wl.q;
+          if (ref) { const doc = { ...own }; delete doc.id; try { await ref.set(doc); } catch (e) { say("That didn't come back. Try again.", true); } }
+          wlUse(st);
+        } });
       });
       copy.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(wlText(wlClean(wl.state))); say('Copied.'); } catch (e) { say("Copying was blocked here. Save the workout instead.", true); }
       });
       save.addEventListener('click', async () => {
         if (wlRollover()) return;
-        if (!wlClean(wl.state).exercises.length) { say('Add reps to at least one set first.', true); return; }
-        // Sets typed since the last save, for PR checks: an exercise loaded from the saved workout and then changed counts whole.
-        const fresh = wlClean({ ...wl.state, exercises: wl.state.exercises.filter((e) => !e.saved) }).exercises;
-        if (wlAbsorb(wl.state)) render();
-        const w = wlClean(wl.state);
-        if (!wlOddOk(wl.state.exercises.filter((e) => !e.saved), say)) return;
+        const st = wl.state;
+        const ed = !!st.editing;
+        clearTimeout(wl.tPause);
+        if (!wlTyped(st)) { if (ed) wlEndEdit(); else say('Add reps to at least one set first.', true); return; }
+        if (!wlOddOk(st.exercises.map((e) => ({ ...e, sets: e.sets.filter((q) => Number(q.reps) > 0 && wlIsOdd(q)) })), say)) return;
+        st.exercises.forEach((e) => e.sets.forEach((q) => { if (wlIsOdd(q)) q.ok = wlOddKey(q); }));
+        wlSettle(st, 'finish');
         save.disabled = true;
-        try {
-          const id = w.date + '_' + w.session;
-          const ref = await wlDocPath(id);
-          const ed = wl.state.editing;
-          if (!ed) { const prev = await wlReadPrev(ref); if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises, wl.state.removed); }
-          else if (wl.state.origId !== id) {
-            // The edit moves this workout onto a day that already has that session: ask, then combine them.
-            const there = await wlReadPrev(ref);
-            if (there) {
-              if (wl.moveArm !== id) { wl.moveArm = id; say('You already have ' + w.sessionName + ' saved on ' + fmtDay(new Date(tParse(w.date))) + '. Tap Save again to combine the two.', true); save.disabled = false; return; }
-              w.exercises = wlJoinEx(asList(there.exercises), w.exercises, wl.state.removed);
-              if (there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
-            }
-          }
-          wl.moveArm = null;
-          await wlMovePartial(wl.state, id, w);
-          await ref.set(w);
-          await wlDropOrig(wl.state, id);
-          // Only what was typed since the last save can be a new PR, so re-saving doesn't repeat one.
-          const prs = wlPRs(fresh, w.date);
-          say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + w.sessionName + ' for ' + fmtDay(new Date(tParse(w.date))) + '. Your lift charts now include it.');
-          wl.state = wlNew(WL_PLAN[w.session] ? w.session : wlTodayLift()); wlStore(); render();
-        } catch (e) { say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
+        const id = wlId(st);
+        const r = await wlSave(st, { finish: true, move: true, join: wl.moveArm === id });
         save.disabled = false;
+        if (r.clash) {
+          // The date or session was changed to one that's already saved: ask, then combine them.
+          wl.moveArm = id;
+          say('You already have that session saved on ' + fmtDay(new Date(tParse(st.date))) + '. Tap ' + (ed ? 'Done' : 'Finish workout') + ' again to combine the two.', true); return;
+        }
+        if (!r.ok || !r.w) { say("That wasn't saved. Your sets are still here, so try again.", true); return; }
+        // Only sets logged or changed since the last Finish can be a new PR, so finishing again doesn't repeat one.
+        const prs = wlPRs(st.exercises.filter((e) => !e.told).map((e) => ({ name: e.name, sets: e.sets.filter((q) => q.sv).map((q) => q.sv) })), r.w.date);
+        const back = st.back;
+        wlUse(ed ? wlTodayState(back) : wlNew(WL_PLAN[st.session] ? st.session : wlTodayLift()));
+        say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + r.w.sessionName + ' for ' + fmtDay(new Date(tParse(r.w.date))) + '. Your lift charts now include it.');
       });
       render();
       return { render };
@@ -2858,24 +3174,24 @@
       if (wlRollover()) return;
       const st = wl.state;
       if (!st) return;
-      if (!wl.partialDone && dash.data('workouts').status !== 'loading') {
+      const typing = wlTyping();
+      if (!typing && !wl.partialDone && dash.data('workouts').status !== 'loading') {
         wl.partialDone = true;
-        const typedNow = st.exercises.some((e) => e.sets.some((s) => s.reps));
-        const W = dash.data('workouts');
-        const open = !typedNow && W.status === 'ok' && Array.isArray(W.data)
-          ? W.data.filter((w) => w && w.partial === true && String(w.date) === todayStr() && /^[A-Za-z0-9_-]+$/.test(String(w.id || ''))).sort((a, b) => (String(a.savedAt) < String(b.savedAt) ? 1 : -1))[0]
-          : null;
-        if (open && made && made.render) {
-          wl.state = wlFromPartial(open); wlStore(); made.render();
+        const open = !st.editing && !wlTyped(st) && !wlLink(st) && st.date === todayStr() ? wlOpenPartial() : null;
+        if (open) {
+          wlUse(wlFromPartial(open));
           if (wl.msg) wl.msg('Picked up your ' + (WL_PLAN[wl.state.session] ? WL_PLAN[wl.state.session].name : 'workout') + ' where you left off.');
           return;
         }
       }
-      if (!wl.swapsDone && dash.data('swaps').status !== 'loading') {
+      if (!typing && !wl.swapsDone && dash.data('swaps').status !== 'loading') {
         wl.swapsDone = true;
-        const typed = st.exercises.some((e) => e.sets.some((s) => s.reps));
-        if (!typed && wlSwaps().length && made && made.render) { st.exercises = wlFresh(st.session); wlStore(); made.render(); return; }
+        if (!st.editing && !wlTyped(st) && !wlLink(st) && wlSwaps().length && made && made.render) { st.exercises = wlFresh(st.session); wlKeepDraft(); made.render(); return; }
       }
+      // New data can change this workout or the suggested weights. Nothing is redrawn while he's in a box.
+      if (typing) wl.later = true; else { wlPull(st); if (wl.stale) { wl.stale = false; wlKeepDraft(); made.render(); return; } }
+      wlSuggest(st);
+      wl.mark();
       el.querySelectorAll('.wl-ex').forEach((card, i) => {
         const e = st.exercises[i];
         const l = card.querySelector('.wl-last');
@@ -2910,18 +3226,28 @@
       const top = mk('div', 'wl-h-top');
       const exList = asList(w.exercises);
       const n = exList.reduce((a, e) => a + (e && Array.isArray(e.sets) ? e.sets.length : 0), 0);
-      top.append(mk('b', '', fmtDay(new Date(tParse(w.date))) + ', ' + String(w.sessionName || w.session || '') + (w.partial === true ? ' (in progress)' : '')), mk('span', 'wl-last', exList.length + (exList.length === 1 ? ' exercise, ' : ' exercises, ') + n + (n === 1 ? ' set' : ' sets')));
+      top.append(mk('b', '', fmtDay(new Date(tParse(w.date))) + ', ' + String(w.sessionName || w.session || '') + (w.partial === true && String(w.date) === todayStr() ? ' (in progress)' : '')), mk('span', 'wl-last', exList.length + (exList.length === 1 ? ' exercise, ' : ' exercises, ') + n + (n === 1 ? ' set' : ' sets')));
       if (w.notes) top.append(mk('span', 'wl-h-note', String(w.notes)));
       const acts = mk('div', 'wl-h-acts');
       const edit = mk('button', 'wl-ghost', 'Edit');
       edit.type = 'button';
-      edit.addEventListener('click', () => {
+      edit.addEventListener('click', async () => {
         if (!wl.render) return;
-        const plan = WL_PLAN[w.session] ? WL_PLAN[w.session].ex : [];
-        wl.state = { editing: true, origId: String(w.id), date: String(w.date), session: WL_PLAN[w.session] ? String(w.session) : 'other', ...(WL_PLAN[w.session] ? {} : { keepSession: String(w.session || 'other'), keepName: String(w.sessionName || w.session || 'Other') }), notes: String(w.notes || ''),
-          exercises: exList.filter((e) => e && e.name).map((e) => { const p = plan.find(([nm]) => nm === (e.orig || e.name)); const sw = !!(e.orig && p && e.orig !== e.name); return { name: String(e.name || ''), ...(sw ? { orig: String(e.orig) } : {}), code: p ? (sw ? wlSwapCode(p[1]) : p[1]) : '', sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) }; }) };
-        wlStore(); wl.render();
-        if (wl.msg) wl.msg('Editing ' + fmtDay(new Date(tParse(w.date))) + '. Save to update it.');
+        // Whatever is in the form is saved first: an edit goes to its own workout, today's sets wait in back.
+        if (wl.state.editing) wlEndEdit();
+        const mine = wlLink(wl.state) === String(w.id);
+        await wlFlush(mine);
+        const now = wlRow(String(w.id));
+        if (!now) return;
+        if (now.partial === true && String(now.date) === todayStr()) { if (!mine) wlUse(wlFromPartial(now)); }
+        else {
+          const known = !!WL_PLAN[now.session];
+          const plan = known ? WL_PLAN[now.session].ex : [];
+          const back = mine ? null : wl.state;
+          wlUse({ v: 2, editing: true, back, origId: String(now.id), date: String(now.date), session: known ? String(now.session) : 'other', ...(known ? {} : { keepSession: String(now.session || 'other'), keepName: String(now.sessionName || now.session || 'Other') }), notes: String(now.notes || ''),
+            exercises: asList(now.exercises).filter((e) => e && e.name).map((e) => { const p = plan.find(([nm]) => nm === (e.orig || e.name)); const sw = !!(e.orig && p && e.orig !== e.name); return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code: p ? (sw ? wlSwapCode(p[1]) : p[1]) : '', fromDoc: true, told: true, sets: wlSetsIn(e) }; }) });
+        }
+        if (wl.msg) wl.msg('');
         document.querySelectorAll('#log-workout').forEach((s) => s.scrollIntoView({ block: 'start' }));
       });
       const del = mk('button', 'wl-ghost', 'Delete');
@@ -2931,9 +3257,13 @@
         if (!armed) { armed = true; del.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000); return; }
         del.disabled = true;
         try {
+          clearTimeout(wl.tPause); clearTimeout(wl.tSave);
+          if (wl.q) await wl.q;
           const ref = await wlDocPath(String(w.id)); await ref.delete();
           const st = wl.state;
-          if (st && (st.editing ? st.origId === String(w.id) : st.date + '_' + st.session === String(w.id))) { wl.state = wlNew(wlTodayLift()); wlStore(); if (wl.render) wl.render(); if (wl.msg) wl.msg(''); }
+          const hit = (x) => !!x && (wlLink(x) || wlId(x)) === String(w.id);
+          if (st && hit(st.back)) st.back = null;
+          if (hit(st)) { wlUse(wlTodayState(st.back)); if (wl.msg) wl.msg(''); }
         } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
       });
       acts.append(edit, del);
@@ -3267,7 +3597,11 @@
   const daysDone = () => {
     const S = dash.data('session_log');
     const R = dash.data('all_runs');
-    const sRows = S.status === 'ok' && Array.isArray(S.data) ? S.data : [];
+    const all = S.status === 'ok' && Array.isArray(S.data) ? S.data : [];
+    // Today's workout isn't done until he taps Finish. From the next day it counts, finished or not.
+    const open = (s) => s.partial === true && String(s.date).slice(0, 10) === todayStr();
+    const sRows = all.filter((s) => !open(s));
+    const inProg = new Set(all.filter(open).map((s) => String(s.session || '')));
     const lifts = new Set(sRows.map((s) => String(s.date).slice(0, 10)));
     // Which sessions were logged each day, by name, so a day only counts as done when its planned session was logged.
     const liftNames = new Map();
@@ -3303,7 +3637,7 @@
       return out;
     };
     const liftDone = (d, code) => exactDone(d, code) || (!!code && creditWeek(d).has(d));
-    return { lifts, runs, loading, liftDone, liftNames, creditWeek };
+    return { lifts, runs, loading, liftDone, liftNames, creditWeek, inProg };
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
@@ -3397,7 +3731,7 @@
     curPage = id;
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
     if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
-    if (id === 'log-workout') wlRollover();
+    if (id === 'log-workout') { wlRollover(); if (from !== id && !fromHash) wlArrive(); } else if (from === 'log-workout') wlLeave();
     if (id !== from) { ['bw-say', 'waist-say', 'run-say'].forEach((x) => say(x, '')); if (runEditing()) freshRun(); if (waistEditing()) freshWaist(); }
     rollDays();
     const back = id === 'home' && from !== 'home';
@@ -3497,7 +3831,7 @@
     shownDay = todayStr();
     wlRollover();
     try { headLine(); } catch (e) { /* redraw only */ }
-    ['today', 'week-plan', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
+    ['today', 'week-plan', 'wl-hist', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
   };
   setInterval(() => { dayCheck(); wlRollover(); rollDays(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); wlRollover(); rollDays(); } });
@@ -3534,7 +3868,7 @@
     if (plan.moved) el.append(mk('p', 'ft-note', plan.moved + '.'));
     if (NIGHTS_OUT.has(ds)) el.append(mk('p', 'ft-note', 'Night out tonight. Get today\'s session done earlier in the day.'));
     if (NIGHTS_OUT.has(dayBefore(ds)) && !plan.rest) el.append(mk('p', 'ft-note', 'Morning after a night out: drink plenty of water, and if you feel rough, keep the weights a little lighter or the run easy.'));
-    const { lifts, runs } = daysDone();
+    const { lifts, runs, inProg } = daysDone();
     const cards = mk('div', 'ft-cards ft-today-cards');
     if (plan.lift) {
       const c = mk('div', 'ft-card ft-today-card');
@@ -3553,14 +3887,11 @@
       if (hasOpt(plan)) c.append(mk('span', 'ft-label', OPT_TXT));
       if (lifts.has(ds)) c.append(mk('span', 'ft-label ft-good', 'Logged today'));
       else {
-        const b = mk('button', 'ft-btn', 'Log this workout');
+        const going = inProg.has(WL_PLAN[plan.lift].name);
+        if (going) c.append(mk('span', 'ft-label ft-prog', 'In progress'));
+        const b = mk('button', 'ft-btn', going ? 'Carry on' : 'Log this workout');
         b.type = 'button';
-        b.addEventListener('click', () => {
-          const cur = wl.state || wlLoad();
-          const typed = !!cur && cur.exercises.some((e) => e.sets.some((s) => s.reps));
-          if (!cur || !typed || cur.session !== plan.lift) { wl.state = wlNew(plan.lift); wlStore(); if (wl.render) wl.render(); }
-          goTo('log-workout');
-        });
+        b.addEventListener('click', () => { wlOpenSession(plan.lift); goTo('log-workout'); });
         c.append(b);
       }
       cards.append(c);
@@ -3605,7 +3936,7 @@
     const t = tParse(ds);
     const dow = (new Date(t).getUTCDay() + 6) % 7;
     const monday = t - dow * DAY;
-    const { lifts, runs, loading, liftDone, liftNames, creditWeek } = daysDone();
+    const { lifts, runs, loading, liftDone, liftNames, creditWeek, inProg } = daysDone();
     const w0 = wlWeek(ds);
     const head = mk('div', 'ag-head');
     head.append(mk('p', 'ft-note ag-cap', (w0 >= 1 && w0 <= 12 ? 'Week ' + w0 + ' of 12' + ([4, 8].includes(w0) ? ' (lighter week)' : w0 === 12 ? ' (test week)' : '') + ', ' : '') + fmtShort(new Date(monday)) + ' to ' + fmtShort(new Date(monday + 6 * DAY))));
@@ -3635,7 +3966,7 @@
       if (plan.run && runs.has(d)) done.push('run');
       const need = (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
       if (w >= 1 && w <= 12) { planned += need; doneN += Math.min(need, done.length); }
-      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? 'Today: ' + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
+      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? 'Today: ' + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : inProg.has(WL_PLAN[plan.lift].name) ? ', in progress' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
       const other = plan.lift && !done.includes('lift') && lifts.has(d) ? [...(liftNames.get(d) || [])].filter(Boolean).join(', ') : '';
       const st = mk('span', 'ag-st');
       const cr = creditWeek(d);
@@ -3644,6 +3975,7 @@
       const swapFor = other && other.split(', ').map((n) => cr.get('used:' + d + '|' + n)).find(Boolean);
       if (plan.rest || !(w >= 1 && w <= 12)) st.textContent = '';
       else if (need && done.length >= need) { st.textContent = 'Done ✓'; st.className = 'ag-st ft-good'; row.classList.add('ag-done'); }
+      else if (d === ds && plan.lift && !done.includes('lift') && inProg.has(WL_PLAN[plan.lift].name)) { st.textContent = 'In progress'; st.classList.add('ag-todo'); }
       else if (done.length) st.textContent = 'Part done';
       else if (other) { st.textContent = 'Did ' + other; st.classList.add(swapFor ? 'ft-good' : 'ag-other'); }
       else if (loading && d <= ds) st.textContent = '…';
