@@ -177,7 +177,15 @@
   // One record per Monday from the first week with food logged: the maintenance estimate and the base
   // target for that week. Recomputed from the logs whenever they change.
   let cache = { key: '', model: null };
+  // Working out the key reads every food entry, and the page asks for it many times per redraw. The runtime hands
+  // back the same lists until something is saved, so the last key is reused while the lists and the day are the same.
+  let sigOf = null;
   const signature = () => {
+    const now = [todayStr(), rows('food_log'), rows('weighins'), rows('all_runs'), rows('nutrition')];
+    if (!sigOf || now.some((v, i) => v !== sigOf.now[i])) sigOf = { now, key: signatureFull() };
+    return sigOf.key;
+  };
+  const signatureFull = () => {
     let h = 7;
     const mix = (str) => { for (let i = 0; i < str.length; i += 1) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; };
     rows('food_log').forEach((e) => mix(String(e.date) + ':' + (e.n && e.n.kcal) + ':' + (e.n && e.n.protein) + ';'));

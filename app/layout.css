@@ -113,5 +113,12 @@
 #bc-toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60; padding: 12px 16px; border-radius: 14px; background: #1f2a24; color: #fff; font-size: 14px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s, transform .2s; }
 #bc-toast.on { opacity: 1; transform: none; pointer-events: auto; }
 #bc-toast.bad { background: #7a2e12; }
+/* Small bar for "New version ready" and "storage is full" (app/update.js) */
+.bc-notes { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 55; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.bc-note { display: flex; max-width: 440px; pointer-events: auto; border-radius: 14px; background: #1f2a24; color: #fff; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.bc-note button { font: inherit; color: inherit; background: none; border: 0; min-height: 44px; cursor: pointer; }
+.bc-note-t { flex: 1; padding: 10px 4px 10px 16px; text-align: left; }
+.bc-note-x { flex: none; min-width: 44px; font-size: 20px !important; }
+.bc-note.bad { background: #7a2e12; }
 .bc-msg:empty { display: none; }
 .ft-ctrls .dash-select, .ft-ctrls select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }

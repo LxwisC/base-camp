@@ -429,9 +429,9 @@
             <path id="bc-trail-lit" class="bc-lit" d="M79 248.3 C86 249.5 100 249 110 247.5 C120 246 128 244 128 240 C128 236 116 236 116 232 C116 228 124 228.5 122 226 C120 224 115.5 225 114 224 C117.7 221.3 114.7 216.0 120 214 C125.3 212.0 138.3 213.3 146 212 C153.7 210.7 165.3 208.2 166 206 C166.7 203.8 148.0 201.0 150 199 C152.0 197.0 169.7 195.5 178 194 C186.3 192.5 198.7 192.0 200 190 C201.3 188.0 183.7 184.3 186 182 C188.3 179.7 206.7 178.0 214 176 C221.3 174.0 226.0 172.7 230 170 C234.0 167.3 239.3 162.8 238 160 C236.7 157.2 227.3 155.0 222 153 C216.7 151.0 206.3 150.2 206 148 C205.7 145.8 221.7 142.7 220 140 C218.3 137.3 201.7 134.5 196 132 C190.3 129.5 185.3 127.5 186 125 C186.7 122.5 201.7 119.5 200 117 C198.3 114.5 182.7 112.8 176 110 C169.3 107.2 161.0 102.8 160 100 C159.0 97.2 167.0 95.3 170 93 C173.0 90.7 178.7 88.3 178 86 C177.3 83.7 166.3 81.5 166 79 C165.7 76.5 173.0 73.5 176 71 C179.0 68.5 184.7 66.5 184 64 C183.3 61.5 173.0 58.8 172 56 C171.0 53.2 175.7 49.7 178 47 C180.3 44.3 186.0 42.5 186 40 C186.0 37.5 179.0 35.0 178 32 C177.0 29.0 179.7 23.7 180 22" fill="none"/>
             <g class="bc-flag"><path d="M180 21 V-8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
             <path d="M181 -8 L202 -2 L181 4 Z" fill="#D6336C"/></g>
-            <g class="cp"><circle cx="120" cy="214" r="5.5" fill="#E8590C"/><text class="cp-label" x="129" y="218">Visible abs</text></g>
-            <g class="cp"><circle cx="238" cy="160" r="5.5" fill="#D6336C"/><text class="cp-label" x="247" y="164">140 kg bench</text></g>
-            <g class="cp"><circle cx="160" cy="100" r="5.5" fill="#1C7ED6"/><text class="cp-label" x="151" y="104" text-anchor="end">Sub-4 marathon</text></g>
+            <g class="cp" data-at="0.175"><circle cx="120" cy="214" r="5.5" fill="#E8590C"/><text class="cp-label" x="129" y="218">Visible abs</text></g>
+            <g class="cp" data-at="0.515"><circle cx="238" cy="160" r="5.5" fill="#D6336C"/><text class="cp-label" x="247" y="164">140 kg bench</text></g>
+            <g class="cp" data-at="0.785"><circle cx="160" cy="100" r="5.5" fill="#1C7ED6"/><text class="cp-label" x="151" y="104" text-anchor="end">Sub-4 marathon</text></g>
           </g>
         </svg>
   </div>
@@ -452,12 +452,11 @@
     var L = lit.getTotalLength();
     lit.style.strokeDasharray = L + ' ' + L;
     lit.style.strokeDashoffset = L;
-    // Each checkpoint lights up as the trail reaches it.
+    // Each checkpoint lights up as the trail reaches it. data-at is how far along the trail it sits (0 to 1).
+    // If the trail or a checkpoint moves, work it out again: try k from 0 to 200, and keep the k / 200 where
+    // lit.getPointAtLength(L * k / 200) is closest to the checkpoint's cx, cy.
     [].forEach.call(s.querySelectorAll('.cp'), function (g) {
-      var c = g.querySelector('circle'); var cx = +c.getAttribute('cx'); var cy = +c.getAttribute('cy');
-      var best = 0, bd = 1e9;
-      for (var k = 0; k <= 200; k++) { var pt = lit.getPointAtLength(L * k / 200); var d = (pt.x - cx) * (pt.x - cx) + (pt.y - cy) * (pt.y - cy); if (d < bd) { bd = d; best = k / 200; } }
-      g.style.animationDelay = Math.round(best * DUR) + 'ms';
+      g.style.animationDelay = Math.round((+g.getAttribute('data-at') || 0) * DUR) + 'ms';
     });
   } catch (e) { /* drawing only */ }
   var done = false;
@@ -3846,9 +3845,7 @@
 <script src="app/sync.js"></script>
 <script>
   window.baseCamp.start();
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  }
 </script>
+<script src="app/update.js"></script>
 </body>
 </html>
