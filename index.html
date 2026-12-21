@@ -628,14 +628,16 @@
     <h2>Log a run</h2>
     <p class="ft-note">Type the distance and time from Strava. Time can be 27:51 or 1:32:10. Your run charts update as soon as it's saved.</p>
     <form class="ft-form" id="run-form">
+      <p class="br-editing" id="run-editing" hidden></p>
       <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2024-01-01" required></label>
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
       <label class="ft-field">Distance (km)<input class="ft-input ft-input-kg" type="text" name="km" inputmode="decimal" autocomplete="off" placeholder="5.00" required></label>
       <label class="ft-field">Time<input class="ft-input ft-input-kg" type="text" name="time" inputmode="numeric" autocomplete="off" placeholder="27:51" required></label>
       <label class="ft-field ft-grow">Notes<input class="ft-input" type="text" name="notes" placeholder="How it felt"></label>
       <button class="ft-btn" type="submit">Save run</button>
+      <button class="wl-ghost br-cancel" type="button" hidden>Cancel</button>
     </form>
-    <p class="ft-msg ft-good" id="run-saved" hidden>Saved. Your run charts now include it.</p>
+    <div class="br-say" id="run-say" role="status"></div>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
   </section>
@@ -710,6 +712,15 @@
   <section class="ft-section ft-page" id="bodyweight" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Bodyweight</h2>
+    <h3 class="ft-sub ft-vh" id="log">Log a weigh-in</h3>
+    <form class="ft-form br-form" id="bw-form">
+      <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2020-01-01" required></label>
+      <label class="ft-field">Weight (kg)<input class="ft-input ft-input-kg" type="text" name="kg" inputmode="decimal" autocomplete="off" placeholder="86.5" required></label>
+      <button class="ft-btn" type="submit">Save</button>
+    </form>
+    <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the weight, then try again.</p>
+    <div class="br-say" id="bw-say" role="status"></div>
+    <p class="ft-note">Weigh yourself first thing in the morning for the most consistent numbers.</p>
     <div class="ft-cards" id="bodyweight-cards">
       <div class="ft-card" id="card-now">
         <span class="ft-label">Bodyweight now</span>
@@ -728,6 +739,20 @@
       </div>
     </div>
 
+    <h3 class="ft-sub" id="waist">Waist <span class="br-due" id="waist-due" hidden>Due</span></h3>
+    <p class="ft-note">Stand relaxed, tape level with your navel, same time of day. Once a week is plenty.</p>
+    <form class="ft-form br-form" id="waist-form">
+      <p class="br-editing" id="waist-editing" hidden></p>
+      <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2020-01-01" required></label>
+      <label class="ft-field">Waist (cm)<input class="ft-input ft-input-kg" type="text" name="cm" inputmode="decimal" autocomplete="off" placeholder="0.0" required></label>
+      <button class="ft-btn" type="submit">Save</button>
+      <button class="wl-ghost br-cancel" type="button" hidden>Cancel</button>
+    </form>
+    <button class="wl-ghost" type="button" id="waist-add" hidden>Add a measurement</button>
+    <p class="ft-msg ft-warn" id="waist-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the measurement in cm, then try again.</p>
+    <div class="br-say" id="waist-say" role="status"></div>
+    <div id="waist-list" data-draw="waist" data-source="body"></div>
+
     <h3 class="ft-sub" id="bodyweight-chart-title">Bodyweight over time</h3>
     <div class="ft-toolbar">
       <ul class="ft-legend">
@@ -745,15 +770,6 @@
     </div>
     <div class="ft-chart dash-skeleton" id="bw-chart" data-draw="bwchart" data-source="bw_history weighins bw_avg7 bw_now"></div>
 
-    <h3 class="ft-sub" id="log">Log a weigh-in</h3>
-    <form class="ft-form" id="bw-form">
-      <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2020-01-01" required></label>
-      <label class="ft-field">Weight (kg)<input class="ft-input ft-input-kg" type="text" name="kg" inputmode="decimal" autocomplete="off" placeholder="86.5" required></label>
-      <button class="ft-btn" type="submit">Save</button>
-    </form>
-    <p class="ft-msg ft-good" id="bw-saved" hidden>Saved.</p>
-    <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the weight, then try again.</p>
-    <p class="ft-note">Weigh yourself first thing in the morning for the most consistent numbers. Saving again on the same date replaces that day's entry. Only you can see your weigh-ins.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="weighin-table" data-source="weighins" data-row-key="id">
         <thead><tr><th data-field="date">Recent weigh-ins</th><th data-field="kg" class="ft-num">kg</th><th class="ft-num"><span class="ft-vh">Remove</span></th></tr></thead>
@@ -1206,7 +1222,7 @@
       .filter((d) => isFinite(d.t) && isFinite(d.kg))
       .sort((a, b) => a.t - b.t);
     if (!est.length && !logs.length) {
-      note(el, H.status === 'error' || A.status === 'error' ? "The bodyweight data didn't load." : 'No bodyweight data yet. Log your first weigh-in below.');
+      note(el, H.status === 'error' || A.status === 'error' ? "The bodyweight data didn't load." : 'No bodyweight data yet. Log your first weigh-in above.');
       return;
     }
     if (H.status === 'error') note(el, "The monthly estimates didn't load, so only your weigh-ins are shown.");
@@ -1339,6 +1355,58 @@
   };
   const setMsg = (sel, show) => document.querySelectorAll(sel).forEach((p) => { setHid(p, !show); });
   const SAFE_ID = /^[A-Za-z0-9_.~:@+-]+$/;
+  const fitDoc = async (coll, id) => { const { db, uid } = await getDb(); return db.doc('data/users/' + uid + '/fitness/' + coll + '/' + id); };
+  const fmtDow = d3.utcFormat('%a %-d %b');
+  const dowTxt = (d) => fmtDow(new Date(tParse(d)));
+  // Undo: copy the saved entries before a change, and put them back exactly as they were (one that wasn't there is removed).
+  const snapDocs = (coll, ids) => Promise.all([...new Set(ids)].map(async (id) => { const x = await (await fitDoc(coll, id)).get(); return { coll, id, data: x ? x.data : null }; }));
+  const putBack = async (snap) => {
+    for (const s of snap) if (s.data) await (await fitDoc(s.coll, s.id)).set(s.data);
+    for (const s of snap) if (!s.data) await (await fitDoc(s.coll, s.id)).delete();
+  };
+  // The message under a form: a line, an optional Undo, and an optional quieter line. Lines with nothing more to them clear themselves.
+  const say = (id, text, undo, more) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    clearTimeout(el.sayT);
+    el.replaceChildren();
+    if (!text) return;
+    const row = document.createElement('p'); row.className = 'ft-msg ft-good'; row.textContent = text;
+    el.append(row);
+    if (undo) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wl-ghost'; b.textContent = 'Undo';
+      b.addEventListener('click', async () => { b.disabled = true; try { await undo(); } catch (e) { b.disabled = false; b.textContent = "Couldn't undo"; } });
+      row.append(' ', b);
+    }
+    if (more) { const m = document.createElement('p'); m.className = 'ft-note'; m.textContent = more; el.append(m); }
+    if (!undo && !more) el.sayT = setTimeout(() => el.replaceChildren(), 5000);
+  };
+  // Date boxes show today and move on with the day, unless you picked another date yourself. A picked date (or an edit)
+  // lasts the day, or 4 hours past the last touch if that runs over midnight, so a new entry never lands on an old date.
+  const dayBoxes = [];
+  const dayBox = (el, onRoll) => {
+    const b = { picked: false, on: '', at: 0, lapsed: null };
+    b.pick = () => { b.picked = true; b.on = todayStr(); b.at = Date.now(); };
+    b.roll = () => {
+      const t = todayStr();
+      if (el.max !== t) el.max = t;
+      if (b.picked && b.on !== t && !(Date.now() - b.at < 4 * 3600e3)) { b.picked = false; if (b.lapsed) b.lapsed(); }
+      if (!b.picked && el.value !== t) el.value = t;
+      if (onRoll) onRoll();
+    };
+    b.clear = () => { b.picked = false; b.roll(); };
+    const own = () => { if (el.value && el.value !== todayStr()) b.pick(); else b.picked = false; if (onRoll) onRoll(); };
+    el.addEventListener('input', own);
+    el.addEventListener('change', own);
+    el.addEventListener('focus', () => { const t = todayStr(); if (el.max !== t) el.max = t; });
+    if (el.form) el.form.addEventListener('input', () => { b.at = Date.now(); });
+    dayBoxes.push(b);
+    b.roll();
+    return b;
+  };
+  const rollDays = () => dayBoxes.forEach((b) => b.roll());
+  window.addEventListener('pageshow', rollDays);
+  window.addEventListener('focus', rollDays);
 
   dash.draw('recent', (tb) => {
     const W = dash.data('weighins');
@@ -1390,32 +1458,166 @@
     });
   });
 
+  const badDay = (d) => !/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr();
   document.querySelectorAll('#bw-form').forEach((form) => {
     const dayEl = form.querySelector('input[name="day"]');
-    if (dayEl) { dayEl.max = todayStr(); dayEl.addEventListener('focus', () => { dayEl.max = todayStr(); }); }
     const kgEl = form.querySelector('input[name="kg"]');
     const btn = form.querySelector('button[type="submit"]');
-    if (dayEl && !dayEl.value) dayEl.value = todayStr();
-    let savedTimer = null;
+    const day = dayBox(dayEl);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const d = dayEl ? dayEl.value : '';
-      const kg = kgEl ? numIn(kgEl.value) : NaN;
-      setMsg('#bw-saved', false);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr() || !(kg >= 30 && kg <= 250)) { setMsg('#bw-unsaved', true); return; }
-      if (btn) btn.disabled = true;
-      let ok = true;
+      day.roll();
+      const d = dayEl.value;
+      const kg = Math.round(numIn(kgEl.value) * 10) / 10;
+      say('bw-say', '');
+      if (badDay(d) || !(kg >= 30 && kg <= 250)) { setMsg('#bw-unsaved', true); return; }
+      btn.disabled = true;
+      let snap = null;
       try {
-        const { db, uid } = await getDb();
-        await db.doc('data/users/' + uid + '/fitness/weighins/' + d).set({ date: d, kg: Math.round(kg * 10) / 10 });
-      } catch (err) { ok = false; }
-      if (btn) btn.disabled = false;
-      setMsg('#bw-unsaved', !ok);
-      setMsg('#bw-saved', ok);
-      if (ok && kgEl) kgEl.value = '';
-      if (savedTimer) clearTimeout(savedTimer);
-      if (ok) savedTimer = setTimeout(() => setMsg('#bw-saved', false), 4000);
+        snap = await snapDocs('weighins', [d]);
+        await (await fitDoc('weighins', d)).set(Object.assign({}, snap[0].data, { date: d, kg }));
+      } catch (err) { snap = null; }
+      btn.disabled = false;
+      setMsg('#bw-unsaved', !snap);
+      if (!snap) return;
+      kgEl.value = '';
+      day.clear();
+      const avgTxt = () => { const A = dash.data('bw_avg7'); const last = A.status === 'ok' && Array.isArray(A.data) ? A.data[A.data.length - 1] : null; return last ? '7-day average: ' + Number(last.avg7).toFixed(1) + ' kg.' : ''; };
+      const old = snap[0].data ? Number(snap[0].data.kg) : NaN;
+      const on = ' for ' + dowTxt(d) + '.';
+      if (isFinite(old) && old !== kg) say('bw-say', 'Replaced ' + old.toFixed(1) + ' kg' + on, async () => { await putBack(snap); say('bw-say', 'Put back ' + old.toFixed(1) + ' kg' + on, null, avgTxt()); }, avgTxt());
+      else say('bw-say', 'Saved ' + kg.toFixed(1) + ' kg' + on, null, avgTxt());
     });
+  });
+
+  // ---------- Waist ----------
+  // One optional measurement a week, saved as body/<date> {date, waist_cm, savedAt}. Anything else on that day's entry is kept.
+  const waistRows = () => {
+    const B = dash.data('body');
+    return (B.status === 'ok' && Array.isArray(B.data) ? B.data : [])
+      .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.id)) && Number(r.waist_cm) > 0)
+      .map((r) => ({ date: String(r.id), t: tParse(r.id), cm: Number(r.waist_cm) }))
+      .sort((a, b) => a.t - b.t);
+  };
+  const cmTxt = (v) => Number(v).toFixed(1) + ' cm';
+  const dropWaist = async (s) => {
+    const rest = Object.assign({}, s.data);
+    delete rest.waist_cm;
+    const ref = await fitDoc('body', s.id);
+    if (Object.keys(rest).some((k) => k !== 'date' && k !== 'savedAt')) await ref.set(rest); else await ref.delete();
+  };
+  const waist = { edit: '', open: false, all: false };
+  const waistEditing = () => waist.edit;
+  let startWaistEdit = () => {};
+  let freshWaist = () => {};
+  document.querySelectorAll('#waist-form').forEach((form) => {
+    const dayEl = form.querySelector('input[name="day"]');
+    const cmEl = form.querySelector('input[name="cm"]');
+    const btn = form.querySelector('button[type="submit"]');
+    const cancel = form.querySelector('.br-cancel');
+    const head = document.getElementById('waist-editing');
+    const add = document.getElementById('waist-add');
+    const day = dayBox(dayEl);
+    const show = () => {
+      head.textContent = waist.edit ? 'Editing ' + dowTxt(waist.edit) : '';
+      setHid(head, !waist.edit);
+      setHid(cancel, !waist.edit && !waist.open);
+      dash.draw('waist');
+    };
+    freshWaist = () => { waist.edit = ''; waist.open = false; cmEl.value = ''; setMsg('#waist-unsaved', false); day.clear(); show(); };
+    day.lapsed = () => { if (waist.edit) freshWaist(); };
+    startWaistEdit = (r) => {
+      waist.edit = r.date;
+      say('waist-say', ''); setMsg('#waist-unsaved', false);
+      dayEl.value = r.date; cmEl.value = r.cm.toFixed(1); day.pick();
+      show();
+      form.scrollIntoView({ block: 'center' });
+    };
+    cancel.addEventListener('click', () => freshWaist());
+    add.addEventListener('click', () => { waist.open = true; show(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      day.roll();
+      const d = dayEl.value;
+      const cm = Math.round(numIn(cmEl.value) * 2) / 2;
+      const from = waist.edit;
+      say('waist-say', '');
+      if (badDay(d) || !(cm >= 40 && cm <= 200)) { setMsg('#waist-unsaved', true); return; }
+      btn.disabled = true;
+      let snap = null;
+      try {
+        snap = await snapDocs('body', from ? [d, from] : [d]);
+        try {
+          await (await fitDoc('body', d)).set(Object.assign({}, snap[0].data, { date: d, waist_cm: cm, savedAt: new Date().toISOString() }));
+          if (from && from !== d) await dropWaist(snap[1]);
+        } catch (err) { await putBack(snap); throw err; }
+      } catch (err) { snap = null; }
+      btn.disabled = false;
+      setMsg('#waist-unsaved', !snap);
+      if (!snap) return;
+      freshWaist();
+      const old = snap[0].data ? Number(snap[0].data.waist_cm) : NaN;
+      if (isFinite(old) && (old !== cm || (from && from !== d))) say('waist-say', 'Replaced ' + cmTxt(old) + ' for ' + dowTxt(d) + '.', async () => { await putBack(snap); say('waist-say', 'Put back ' + cmTxt(old) + ' for ' + dowTxt(d) + '.'); });
+      else say('waist-say', 'Saved ' + cmTxt(cm) + ' for ' + dowTxt(d) + '.');
+    });
+  });
+  dash.draw('waist', (box) => {
+    const B = dash.data('body');
+    if (B.status === 'loading') return;
+    const rows = waistRows();
+    const last = rows[rows.length - 1];
+    const due = !!last && tParse(todayStr()) - last.t >= 7 * DAY;
+    // The form is out of the way until a week has passed, unless you open it.
+    const shut = !!last && !due && !waist.open && !waist.edit;
+    document.querySelectorAll('#waist-due').forEach((n) => setHid(n, !due));
+    document.querySelectorAll('#waist-form').forEach((n) => setHid(n, shut));
+    document.querySelectorAll('#waist-add').forEach((n) => setHid(n, !shut));
+    box.replaceChildren();
+    if (B.status === 'error') { note(box, "Your waist measurements didn't load."); return; }
+    if (!last) return;
+    const first = rows[0];
+    if (rows.length > 1) {
+      const diff = last.cm - first.cm;
+      note(box, (diff ? cmTxt(Math.abs(diff)) + (diff < 0 ? ' down' : ' up') : 'No change') + ' since ' + fmtShort(new Date(first.t)) + '.');
+      const c = document.createElement('div'); c.className = 'ft-chart ft-chart-sm';
+      box.append(c);
+      const f = frame(c, {
+        height: () => 150, top: 20, yTicks: 3, yFmt: (v) => String(v),
+        yDomain: [d3.min(rows, (r) => r.cm) - 1, d3.max(rows, (r) => r.cm) + 1],
+        xDomain: [first.t - 3 * DAY, last.t + 3 * DAY], xFmt: fmtShort,
+        label: 'Waist from ' + cmTxt(first.cm) + ' on ' + fmtDay(new Date(first.t)) + ' to ' + cmTxt(last.cm) + ' on ' + fmtDay(new Date(last.t)) + '.',
+      });
+      f.plot.append('path').datum(rows).attr('d', d3.line().x((r) => f.x(r.t)).y((r) => f.y(r.cm))).attr('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 1.75);
+      f.plot.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => f.x(r.t)).attr('cy', (r) => f.y(r.cm)).attr('r', 3).style('fill', 'var(--accent)');
+      valueLabel(f, f.x(last.t), f.y(last.cm) - 9, cmTxt(last.cm));
+      attachTip(c, f, rows.map((r) => ({ px: f.x(r.t), py: f.y(r.cm), lines: [[fmtDay(new Date(r.t)), 'ft-tip-head'], [cmTxt(r.cm), '']] })));
+    }
+    const btn = (text, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'wl-ghost'; b.textContent = text; if (label) b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; };
+    const list = rows.slice().reverse();
+    const more = waist.all ? 0 : list.length - 4;
+    if (more > 0) list.splice(4);
+    list.forEach((r) => {
+      const item = document.createElement('div'); item.className = 'wl-h';
+      const top = document.createElement('div'); top.className = 'wl-h-top';
+      const b = document.createElement('b'); b.textContent = cmTxt(r.cm);
+      const s = document.createElement('span'); s.className = 'wl-last';
+      s.textContent = dowTxt(r.date) + (r === first ? (rows.length > 1 ? ', start' : '') : ', ' + (r.cm === first.cm ? 'same as the start' : cmTxt(Math.abs(r.cm - first.cm)) + (r.cm < first.cm ? ' down' : ' up')));
+      top.append(b, s);
+      const acts = document.createElement('div'); acts.className = 'wl-h-acts';
+      acts.append(btn('Edit', 'Edit waist for ' + dowTxt(r.date), () => startWaistEdit(r)), btn('Delete', 'Delete waist for ' + dowTxt(r.date), async (ev) => {
+        ev.currentTarget.disabled = true;
+        try {
+          const snap = await snapDocs('body', [r.date]);
+          if (snap[0].data) await dropWaist(snap[0]);
+          if (waist.edit === r.date) freshWaist();
+          say('waist-say', 'Deleted ' + cmTxt(r.cm) + ' for ' + dowTxt(r.date) + '.', async () => { await putBack(snap); say('waist-say', 'Put back ' + cmTxt(r.cm) + ' for ' + dowTxt(r.date) + '.'); });
+          document.getElementById('waist-say').scrollIntoView({ block: 'nearest' });
+        } catch (e) { dash.draw('waist'); }
+      }));
+      item.append(top, acts);
+      box.append(item);
+    });
+    if (more > 0) { const m = btn('Show older (' + more + ' more)', '', () => { waist.all = true; dash.draw('waist'); }); m.classList.add('wl-more'); box.append(m); }
   });
 
   // ---------- Runs ----------
@@ -2792,15 +2994,83 @@
     if (p.length === 2) return p[0] * 60 + p[1];
     return p[0] * 3600 + p[1] * 60 + p[2];
   };
+  // Easy and long runs have a pace range in the plan. Clearly quicker (15 s/km or more) gets one calm line; quality runs never do.
+  // A long run with marathon-pace km in the plan is allowed the average those make.
+  const secsOf = (m, i) => Number(m[i]) * 60 + Number(m[i + 1]);
+  const runQuick = (r) => {
+    const w = wlWeek(String(r.date));
+    const i = r.type === 'Easy' ? 0 : r.type === 'Long' ? 2 : -1;
+    const km = Number(r.distance_km);
+    const pace = Number(r.seconds) / km;
+    if (i < 0 || !(w >= 1 && w <= 12) || !(pace > 0)) return null;
+    const txt = RUN_PLAN[w - 1][i];
+    const e = /Easy at (\d+):(\d\d)–(\d+):(\d\d)/.exec(runPace(''));
+    if (!e) return null;
+    const mix = /last (\d+(?:\.\d+)?) km at marathon pace/.exec(txt);
+    const mp = mix && /km at (\d+):(\d\d) \/km/.exec(runPace(txt));
+    const n = mp ? Math.min(km, Number(mix[1])) : 0;
+    const fast = mp ? (secsOf(e, 1) * (km - n) + secsOf(mp, 1) * n) / km : secsOf(e, 1);
+    if (pace > fast - 15) return null;
+    const range = mp ? 'about ' + fmtPace(Math.round(fast / 5) * 5) : e[1] + ':' + e[2] + '–' + e[3] + ':' + e[4];
+    return { line: fmtPace(pace) + ' /km. ' + (mp ? 'With its marathon pace km, this long run is meant to average ' : r.type + ' runs are meant to be ') + range + ', so the hard ones can be hard.', short: 'Quicker than ' + range };
+  };
+  // The planned run on a day: the type box starts on it until you pick one yourself.
+  const planType = (d) => { try { const w = wlWeek(d); const p = planFor(d); return p && p.run && w >= 1 && w <= 12 ? RUN_TYPE[p.run] : 'Easy'; } catch (e) { return 'Easy'; } };
+  // Filled in by the run form: startRunEdit(run) opens a run in the form, freshRun() drops any edit and goes back to today.
+  let runEditing = () => '';
+  let startRunEdit = () => {};
+  let freshRun = () => {};
   document.querySelectorAll('#run-form').forEach((form) => {
     const dayEl = form.querySelector('input[name="day"]');
-    if (dayEl) { dayEl.max = todayStr(); dayEl.addEventListener('focus', () => { dayEl.max = todayStr(); }); }
     const kmEl = form.querySelector('input[name="km"]');
     const timeEl = form.querySelector('input[name="time"]');
     const typeEl = form.querySelector('select[name="type"]');
     const notesEl = form.querySelector('input[name="notes"]');
     const btn = form.querySelector('button[type="submit"]');
-    if (dayEl && !dayEl.value) dayEl.value = todayStr();
+    const cancel = form.querySelector('.br-cancel');
+    const head = document.getElementById('run-editing');
+    let typePicked = false;
+    // The run being edited: its id, saved entry, and anything typed in the form before Edit was tapped.
+    let edit = null;
+    const setType = () => { if (typePicked || edit) return; const t = planType(dayEl.value); if (typeEl.value !== t) typeEl.value = t; };
+    const day = dayBox(dayEl, setType);
+    typeEl.addEventListener('change', () => { typePicked = true; });
+    const fields = [dayEl, typeEl, kmEl, timeEl, notesEl];
+    const showEdit = () => {
+      head.textContent = edit ? 'Editing ' + String(edit.data.type || 'Run').toLowerCase() + ' run, ' + dowTxt(edit.data.date) : '';
+      setHid(head, !edit);
+      setHid(cancel, !edit);
+      btn.textContent = edit ? 'Save changes' : 'Save run';
+      setMsg('#run-unsaved', false);
+    };
+    const endEdit = () => {
+      const was = edit.was;
+      edit = null;
+      fields.forEach((f, i) => { f.value = was.vals[i]; });
+      typePicked = was.typePicked;
+      if (!was.picked) day.clear(); else { day.pick(); day.roll(); }
+      showEdit();
+    };
+    runEditing = () => (edit ? edit.id : '');
+    freshRun = () => { if (edit) endEdit(); typePicked = false; day.clear(); };
+    day.lapsed = () => { if (edit) endEdit(); };
+    startRunEdit = (r) => {
+      const data = Object.assign({}, r);
+      delete data.id;
+      const was = edit ? edit.was : { vals: fields.map((f) => f.value), typePicked, picked: day.picked };
+      edit = { id: String(r.id), data, was };
+      const s = Math.round(Number(r.seconds) || 0);
+      dayEl.value = String(r.date);
+      typeEl.value = [...typeEl.options].some((o) => o.value === r.type) ? r.type : 'Other';
+      kmEl.value = String(r.distance_km);
+      timeEl.value = (s >= 3600 ? Math.floor(s / 3600) + ':' + pad2(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ':' + pad2(s % 60);
+      notesEl.value = String(r.notes || '');
+      day.pick();
+      say('run-say', '');
+      showEdit();
+      form.scrollIntoView({ block: 'center' });
+    };
+    cancel.addEventListener('click', () => { if (edit) endEdit(); });
     // The time box opens the number pad, which has no colon, so the colons go in as you type: 2751 -> 27:51, 13210 -> 1:32:10.
     if (timeEl) timeEl.addEventListener('input', () => {
       const v = timeEl.value;
@@ -2809,33 +3079,42 @@
       const f = d.length <= 2 ? d : d.length <= 4 ? d.slice(0, -2) + ':' + d.slice(-2) : d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
       if (f !== v) timeEl.value = f;
     });
-    let timer = null;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      setMsg('#run-saved', false);
-      const d = dayEl ? dayEl.value : '';
-      const km = kmEl ? numIn(kmEl.value) : NaN;
-      const secs = parseRunTime(timeEl ? timeEl.value : '');
+      day.roll();
+      say('run-say', '');
+      const d = dayEl.value;
+      const km = Math.round(numIn(kmEl.value) * 100) / 100;
+      const secs = parseRunTime(timeEl.value);
       // A pace faster than 2:30 /km or slower than 20:00 /km is almost certainly a typo (e.g. 52 km for 5.2).
       const pace = secs / km;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr() || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
-      if (btn) btn.disabled = true;
+      if (badDay(d) || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
+      btn.disabled = true;
+      const type = typeEl.value;
+      const run = { date: d, type, distance_km: km, seconds: Math.round(secs), notes: notesEl.value.trim() };
+      const ed = edit;
       let ok = true;
       try {
-        const { db, uid } = await getDb();
-        const type = typeEl ? typeEl.value : 'Other';
-        const id = d + '_' + type.toLowerCase() + '_' + Date.now().toString(36);
-        await db.doc('data/users/' + uid + '/fitness/runs/' + id).set({ date: d, type, distance_km: Math.round(km * 100) / 100, seconds: Math.round(secs), notes: notesEl ? notesEl.value.trim() : '', savedAt: new Date().toISOString() });
+        // The id starts with the date, so an edit that changes the date saves a new entry first, then removes the old one.
+        const id = ed && ed.data.date === d ? ed.id : d + '_' + type.toLowerCase() + '_' + Date.now().toString(36);
+        const snap = await snapDocs('runs', ed ? [id, ed.id] : [id]);
+        try {
+          await (await fitDoc('runs', id)).set(Object.assign({}, ed ? ed.data : {}, run, { savedAt: ed && ed.data.savedAt ? ed.data.savedAt : new Date().toISOString() }));
+          if (ed && id !== ed.id) await (await fitDoc('runs', ed.id)).delete();
+        } catch (err) { await putBack(snap); throw err; }
       } catch (err) { ok = false; }
-      if (btn) btn.disabled = false;
+      btn.disabled = false;
       setMsg('#run-unsaved', !ok);
-      setMsg('#run-saved', ok);
-      if (ok) { if (kmEl) kmEl.value = ''; if (timeEl) timeEl.value = ''; if (notesEl) notesEl.value = ''; }
-      if (timer) clearTimeout(timer);
-      if (ok) timer = setTimeout(() => setMsg('#run-saved', false), 5000);
+      if (!ok) return;
+      if (ed) { if (edit) endEdit(); say('run-say', 'Changes saved for ' + dowTxt(d) + '.'); return; }
+      kmEl.value = ''; timeEl.value = ''; notesEl.value = '';
+      freshRun();
+      const quick = runQuick(run);
+      say('run-say', 'Saved for ' + dowTxt(d) + '. Your run charts now include it.', null, quick ? quick.line : '');
     });
   });
 
+  let runGone = null;
   dash.draw('run-hist', (box) => {
     const R = dash.data('run_log');
     box.replaceChildren();
@@ -2845,30 +3124,55 @@
       .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) && /^[A-Za-z0-9_-]+$/.test(String(r.id || '')))
       .sort((a, b) => (String(a.date) !== String(b.date) ? (String(a.date) < String(b.date) ? 1 : -1) : (String(a.savedAt || '') < String(b.savedAt || '') ? 1 : -1)));
     box.append(mk('h3', 'ft-sub', 'Your runs'));
+    // A run just deleted keeps its place in the list for a moment, with an Undo.
+    if (runGone && rows.some((r) => String(r.id) === runGone.id)) runGone = null;
+    if (runGone) { const k = rows.findIndex((r) => String(r.date) < runGone.date); rows.splice(k < 0 ? rows.length : k, 0, runGone); }
     if (!rows.length) { box.append(mk('p', 'ft-note', 'Runs you log here show up on the Runs page.')); return; }
     const shownN = window.bcRunN || 6;
     const hiddenN = rows.length - shownN;
     rows.splice(shownN);
     rows.forEach((r) => {
       const item = mk('div', 'wl-h');
+      if (r.snap) {
+        const ub = mk('button', 'wl-ghost', 'Undo');
+        ub.type = 'button';
+        ub.addEventListener('click', async () => { ub.disabled = true; try { await putBack(r.snap); } catch (e) { ub.disabled = false; ub.textContent = "Couldn't undo"; } });
+        item.append(mk('span', 'wl-last', r.text), ub);
+        item.classList.add('br-gone');
+        box.append(item);
+        return;
+      }
       const km = Number(r.distance_km);
       const s = Number(r.seconds);
       const p = km > 0 && s > 0 ? fmtPace(s / km) + ' /km' : '';
       const top = mk('div', 'wl-h-top');
       const hms = s > 0 ? (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : String(Math.floor(s / 60))) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
       top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '')));
+      const quick = runQuick(r);
+      if (quick) top.append(mk('span', 'wl-last', quick.short));
       if (r.notes) top.append(mk('span', 'wl-h-note', String(r.notes)));
       item.append(top);
       const acts = mk('div', 'wl-h-acts');
+      const ed = mk('button', 'wl-ghost', 'Edit');
+      ed.type = 'button';
+      ed.setAttribute('aria-label', 'Edit run on ' + dowTxt(r.date));
+      ed.addEventListener('click', () => startRunEdit(r));
       const del = mk('button', 'wl-ghost', 'Delete');
       del.type = 'button';
-      let armed = false;
+      del.setAttribute('aria-label', 'Delete run on ' + dowTxt(r.date));
       del.addEventListener('click', async () => {
-        if (!armed) { armed = true; del.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000); return; }
         del.disabled = true;
-        try { const { db, uid } = await getDb(); await db.doc('data/users/' + uid + '/fitness/runs/' + String(r.id)).delete(); } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
+        const was = runGone;
+        try {
+          const snap = await snapDocs('runs', [String(r.id)]);
+          const gone = { id: String(r.id), date: String(r.date), snap, text: 'Deleted ' + fmtKm(km) + ' km on ' + dowTxt(r.date) + '.' };
+          runGone = gone;
+          await (await fitDoc('runs', String(r.id))).delete();
+          if (runEditing() === String(r.id)) freshRun();
+          setTimeout(() => { if (runGone === gone) { runGone = null; dash.draw('run-hist'); } }, 15000);
+        } catch (e) { runGone = was; del.disabled = false; del.textContent = "Couldn't delete"; }
       });
-      acts.append(del);
+      acts.append(ed, del);
       item.append(acts);
       box.append(item);
     });
@@ -2885,7 +3189,7 @@
   const RUN_PLAN = [
     ['5 km easy', '6 × 2 min fast, 2 min jog (6 km)', '12 km long run'],
     ['6 km easy', '6 × 800 m, 400 m jog (7 km)', '14 km long run'],
-    ['6 km easy', '20 min tempo (7 km)', '16 km long run'],
+    ['6 km easy', '20 min tempo (7 km)', '14 km long run, or 13 if tired'],
     ['5 km easy', '5 km easy with 6 × 20 s strides', '12 km long run'],
     ['6 km easy', '5 × 1 km, 2 min jog (8 km)', '16 km long run'],
     ['7 km easy', '25 min tempo (8 km)', '18 km long run'],
@@ -3056,6 +3360,8 @@
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
     if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
     if (id === 'log-workout') wlRollover();
+    if (id !== from) { ['bw-say', 'waist-say', 'run-say'].forEach((x) => say(x, '')); if (runEditing()) freshRun(); if (waistEditing()) freshWaist(); }
+    rollDays();
     const back = id === 'home' && from !== 'home';
     // Back Home: land on the same screen, scrolled to the same place.
     if (id === 'home') { goPane(paneIdx, false); if (panes[paneIdx]) panes[paneIdx].scrollTop = back ? paneY[paneIdx] : panes[paneIdx].scrollTop; window.scrollTo(0, 0); }
@@ -3153,10 +3459,10 @@
     shownDay = todayStr();
     wlRollover();
     try { headLine(); } catch (e) { /* redraw only */ }
-    ['today', 'week-plan', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
+    ['today', 'week-plan', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
   };
-  setInterval(() => { dayCheck(); wlRollover(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); wlRollover(); } });
+  setInterval(() => { dayCheck(); wlRollover(); rollDays(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); wlRollover(); rollDays(); } });
 
   // The line under "Base Camp" on Home: today's date and session, like "Fri 18 Dec · Push B + easy run".
   const fmtHead = d3.utcFormat('%a %-d %b');
@@ -3231,8 +3537,7 @@
         const b = mk('button', 'ft-btn', 'Log this run');
         b.type = 'button';
         b.addEventListener('click', () => {
-          document.querySelectorAll('#run-form select[name="type"]').forEach((s) => { s.value = RUN_TYPE[plan.run]; });
-          document.querySelectorAll('#run-form input[name="day"]').forEach((s) => { s.value = ds; });
+          freshRun();
           goTo('log-run');
         });
         c.append(b);
@@ -3319,11 +3624,18 @@
     runKm: (d) => { try { const p = planFor(d); const w = wlWeek(d); return p && p.run && w >= 1 && w <= 12 ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0; } catch (e) { return 0; } },
     // For the weekly check-in (app/coach.js): the plan week (1 to 12), and what was planned on a day and whether the lift was logged.
     week: (d) => wlWeek(d),
+    // A planned lighter week (4 and 8) or the test week (12), and the estimated 1-rep max the bench plan asks for that week.
+    light: (d) => [4, 8, 12].includes(wlWeek(d)),
+    bench: (d) => {
+      const b = WL_BENCH[wlWeek(d) - 1];
+      const e = (m) => (m ? Number(m[2]) * (m[1] === '1' ? 1 : 1 + Number(m[1]) / 30) : null);
+      return b ? { 'Bench press': e(/^(\d+) × ([\d.]+) kg/.exec(b[0])), 'Paused bench press': e(/× (\d+) @ ([\d.]+) kg/.exec(b[2])) } : {};
+    },
     plan: (d) => {
       const w = wlWeek(d);
       if (!(w >= 1 && w <= 12)) return null;
       const p = planFor(d) || {};
-      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
+      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', opt: !p.run && hasOpt(p), runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
     },
   };
   let goalsGrown = false;
@@ -3438,6 +3750,7 @@
         exported: new Date().toISOString(),
         workouts_logged_in_tracker: w.map((x) => Object.assign({}, x, { exercises: asList(x.exercises) })).sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)),
         runs_logged_in_tracker: rl.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), runs_all_including_strava: r, weighins: b.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), exercise_swaps: s,
+        body_measurements: ((dash.data('body') || {}).data || []),
         food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []), meal_templates: ((dash.data('meals') || {}).data || []),
       }, null, 2);
       return { filename: 'fitness-tracker-' + stamp + '.json', data };
