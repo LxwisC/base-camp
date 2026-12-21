@@ -20,6 +20,7 @@ const FILES = [
   'app/logger.css',
   'app/body-runs.css',
   'app/earth.css',
+  'app/contours.svg',
   'vendor/zxing.min.js',
   'vendor/supabase.js',
   'vendor/d3.min.js',

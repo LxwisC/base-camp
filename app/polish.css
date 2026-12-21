@@ -2,8 +2,8 @@
    one button and card style everywhere, and the key numbers made bigger.
    Loaded after every other style so it can tidy them without rewriting them. */
 
-:root { --r-control: 12px; --r-card: 14px; --r-pill: 999px; --color-bad: #c92a2a; }
-@media (prefers-color-scheme: dark) { :root { --color-bad: #ff6b6b; } }
+:root { --r-control: 12px; --r-card: 14px; --r-pill: 999px; --color-bad: #a5271c; }
+@media (prefers-color-scheme: dark) { :root { --color-bad: #f0796a; } }
 
 /* ---------- Native feel ---------- */
 html { overscroll-behavior-y: none; }
@@ -52,7 +52,7 @@ html { overscroll-behavior-y: none; }
   .ft-nav .ft-tile:active, .ft-nav .ft-tile.ft-press { transform: scale(0.96); z-index: 2; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); filter: brightness(1.06); transition-duration: 0.1s; }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ft-nav .ft-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3); }
+  .ft-nav .ft-tile:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(40, 30, 15, 0.22); }
   .ft-nav .ft-tile:active { transform: scale(0.97); }
 }
 
@@ -106,9 +106,9 @@ html { overscroll-behavior-y: none; }
 .ag-st:empty { padding: 0; }
 .ag-st.ft-good { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 14%, transparent); }
 .ag-st.ag-miss { color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 12%, transparent); }
-.ag-today .ag-st.ag-todo { color: #fff; background: #E8590C; }
+.ag-today .ag-st.ag-todo { color: #fff; background: var(--clay); }
 .ag-day.ag-done .ag-item { color: var(--color-fg-muted); }
-.ag-today { background: color-mix(in srgb, #E8590C 6%, var(--color-panel)); }
+.ag-today { background: color-mix(in srgb, var(--c-lift) 6%, var(--color-panel)); }
 
 /* Live line on the home buttons (today's session, km left, calories) */
 .ft-nav .ft-tile-s.ft-live { opacity: 1; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -122,11 +122,7 @@ html { overscroll-behavior-y: none; }
 .fd-meal { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--r-card); padding: 8px 14px; }
 .fd-meal-t { font-size: var(--cds-font-size-heading); }
 
-/* Check-in: clean coloured edge on the suggestion cards */
-.ck-sug { border: 1px solid var(--color-border-line); border-radius: var(--r-card); box-shadow: inset 4px 0 0 var(--accent); padding-left: 18px; font-size: 15px; }
-.ck-sug.ck-warn { box-shadow: inset 4px 0 0 var(--color-warn); }
-.ck-sug.ck-good { box-shadow: inset 4px 0 0 var(--color-ok); }
-.ck-sug.ck-info { box-shadow: inset 4px 0 0 var(--color-fg-muted); }
+/* Check-in */
 .ck-big { font-size: 22px; letter-spacing: -0.01em; }
 
 /* ---------- Page change animation ---------- */
@@ -168,7 +164,7 @@ html { overscroll-behavior-y: none; }
 }
 @keyframes ft-sink { to { opacity: 0; transform: translateY(10px) scale(0.99); } }
 @keyframes ft-fadein { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ft-glow { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 2px 6px rgba(0, 0, 0, 0.25); transform: scale(0.96); } 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--t1) 45%, transparent), 0 8px 18px rgba(0, 0, 0, 0.3); transform: scale(1.02); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 2px 6px rgba(0, 0, 0, 0.25); transform: none; } }
+@keyframes ft-glow { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(0, 0, 0, 0); transform: scale(0.96); } 40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--t1) 45%, transparent), 0 8px 18px rgba(0, 0, 0, 0.3); transform: scale(1.02); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 0 0 rgba(0, 0, 0, 0); transform: none; } }
 @keyframes gp-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .fd-fill { transform-origin: left center; }
 .ck-fill { transform-origin: left center; }

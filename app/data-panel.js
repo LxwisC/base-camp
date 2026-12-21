@@ -41,7 +41,7 @@
     const box = mk('section', 'bc-data');
     box.id = 'your-data';
     box.append(mk('h2', '', 'Backup and restore'));
-    box.append(mk('p', '', 'Everything you log is saved on this phone, and in your account too once you sign in to Sync. A backup file is a spare copy: make one now and then, and keep it in Files or iCloud Drive.'));
+    box.append(mk('p', '', 'Your log is saved on this phone, and in your account once you sign in to Sync. A backup file is a spare copy to keep in Files or iCloud Drive.'));
     const row = mk('div', 'bc-row');
     const b1 = mk('button', 'bc-btn', 'Back up data'); b1.type = 'button'; b1.addEventListener('click', doBackup);
     const b2 = mk('button', 'bc-btn', 'Restore from backup'); b2.type = 'button'; b2.addEventListener('click', doRestore);

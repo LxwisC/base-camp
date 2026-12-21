@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Base Camp</title>
-<meta name="theme-color" content="#0f1a33">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1ebdd">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1814">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Base Camp">
@@ -162,29 +163,15 @@
   .wl-ex-h { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
   .wl-drag .wl-ex-h { cursor: grabbing; }
   .wl-grip { color: var(--color-fg-muted); margin-right: 6px; font-size: 0.9em; }
-  /* Colours and pictures */
-  .t-workout { --t1: #E8590C; --t2: #B8420A; }
-  .t-run { --t1: #1C7ED6; --t2: #1660A8; }
-  .t-cal { --t1: #7950F2; --t2: #5634C4; }
-  .t-bw { --t1: #0B9A6E; --t2: #087052; }
-  .t-runs { --t1: #1098AD; --t2: #0B6E80; }
-  .t-lifts { --t1: #D6336C; --t2: #A61E4D; }
-  #log-workout { --accent: #E8590C; }
-  #log-run { --accent: #1C7ED6; }
-  #calendar { --accent: #7950F2; }
-  #bodyweight { --accent: #0B9A6E; }
-  #runs { --accent: #1098AD; }
-  #lifts { --accent: #D6336C; }
+  /* Buttons and pictures (colours are in app/earth.css) */
   .ft-nav { gap: 10px; }
-  .ft-nav .ft-tile { position: relative; overflow: hidden; isolation: isolate; color: #fff; border: 0; border-radius: 14px; background: linear-gradient(140deg, var(--t1), var(--t2)); justify-content: space-between; gap: var(--cds-gap-sm); min-height: 118px; padding: 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+  .ft-nav .ft-tile { position: relative; overflow: hidden; isolation: isolate; color: #fff; border: 0; border-radius: 14px; justify-content: space-between; gap: var(--cds-gap-sm); min-height: 118px; padding: 14px; }
   .ft-nav .ft-tile-main { min-height: 138px; }
   .ft-tile-txt { display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 1; }
   .ft-nav .ft-tile-t { font-size: var(--cds-font-size-heading); font-weight: 600; }
   .ft-nav .ft-tile-s { opacity: 0.9; }
   .ft-tile-i { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; background: rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 6px; box-sizing: content-box; }
   .ft-tile-main .ft-tile-i { width: 38px; height: 38px; }
-  .ft-tile-bg { position: absolute; right: 12px; top: 12px; width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.18; z-index: 0; }
-  .ft-tile-main .ft-tile-bg { width: 78px; height: 78px; right: 14px; top: 14px; }
   .ft-tile-txt { gap: 3px; max-width: 100%; }
   .ft-nav .ft-tile-t { font-size: 17px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ft-nav .ft-tile-main .ft-tile-t { font-size: 19px; }
@@ -199,20 +186,19 @@
   .ft-nav .ft-tile:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 2px; }
   .ft-back { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-panel); color: var(--color-fg); }
   .ft-page > h2 { display: flex; align-items: center; gap: 10px; font-size: var(--cds-font-size-title); font-family: var(--font-anthropic-serif); font-weight: 400; }
-  .ft-page > h2::before { content: ''; flex: none; width: 6px; height: 1em; border-radius: 3px; background: var(--accent, var(--color-fg)); }
-  .ft-page .ft-btn { background: var(--accent, var(--color-fg)); border-color: var(--accent, var(--color-fg)); color: #fff; border-radius: 10px; font-weight: var(--cds-font-weight-medium); }
+  .ft-page .ft-btn { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; border-radius: 10px; font-weight: var(--cds-font-weight-medium); }
   #home .ft-btn { background: var(--color-fg); border-color: var(--color-fg); color: var(--color-bg); }
-  .ft-page .wl-tab[aria-pressed="true"] { background: var(--accent, var(--color-fg)); border-color: var(--accent, var(--color-fg)); color: #fff; }
+  .ft-page .wl-tab[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
   .ft-page .wl-ex, .ft-page .ft-card, .ft-page .cal-card { border-radius: 12px; }
-  #calendar .cal-day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #calendar .cal-day[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
   #calendar .cal-day[aria-pressed="true"] .cal-dot { background: #fff !important; }
   #calendar .cal-day[aria-pressed="true"] .cal-ring { border-color: #fff !important; }
   .ag-day { border-radius: 12px; }
-  .ag-today { border-color: #E8590C; box-shadow: 0 0 0 1px #E8590C; }
-  .ag-today .ag-flag { color: #E8590C; }
+  .ag-today { border-color: var(--c-lift); }
+  .ag-today .ag-flag { color: var(--c-lift); }
   .ag-lift::before, .ag-run::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-  .ag-lift::before { background: #E8590C; }
-  .ag-run::before { background: #1C7ED6; }
+  .ag-lift::before { background: var(--c-lift); }
+  .ag-run::before { background: var(--c-run); }
   .ag-st.ft-good { font-weight: var(--cds-font-weight-medium); }
   #home .ft-today-card { border-radius: 12px; }
   .ft-hero { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 26px 18px 22px; border-radius: 18px; border: 1px solid var(--color-border-line); background: linear-gradient(135deg, rgba(232, 89, 12, 0.18), rgba(121, 80, 242, 0.14) 50%, rgba(28, 126, 214, 0.16)); }
@@ -245,9 +231,6 @@
   .ft-goalchips li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--color-panel); border: 1px solid var(--color-border-line); font-size: 13px; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
   .gc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .ft-hero .ft-lead { margin: 2px 0 0; padding: 12px 18px; border-radius: 14px; background: var(--color-panel); border: 1px solid var(--color-border-line); max-width: 560px; line-height: 1.5; }
-  .t-plan { --t1: #C27C0E; --t2: #8F5A08; }
-  .t-food { --t1: #5C940D; --t2: #3E6B06; }
-  #plan { --accent: #C27C0E; }
   .ft-nav .ft-tile:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 96px; }
   .plan-days { display: flex; flex-direction: column; gap: 8px; }
   .plan-day { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 12px; padding: 0 14px; }
@@ -312,7 +295,7 @@
   /* Page open animation */
   .ft { position: relative; }
   .ft-nav .ft-tile.ft-press { transform: scale(1.09); z-index: 3; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
-  .ft-wipe { position: absolute; inset: 0; z-index: 50; pointer-events: none; background: linear-gradient(140deg, var(--t1, #333333), var(--t2, #222222)); }
+  .ft-wipe { position: absolute; inset: 0; z-index: 50; pointer-events: none; background: var(--t1, #333); }
   .ft-wipe[hidden] { display: none; }
   .ft-wipe-grow { transition: clip-path 0.34s cubic-bezier(0.3, 0.7, 0.2, 1); }
   .ft-wipe-out { opacity: 0; transition: opacity 0.26s ease-out; }
@@ -327,7 +310,6 @@
     .ft-page.ft-enter > *:nth-child(4) { animation-delay: 0.12s; }
     .ft-page.ft-enter > *:nth-child(5) { animation-delay: 0.16s; }
     .ft-page.ft-enter > *:nth-child(n+6) { animation-delay: 0.2s; }
-    .ft-page.ft-enter > h2::before { animation: ft-bar 0.5s 0.15s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
     .ft-home.ft-enter .ft-nav .ft-tile { animation: ft-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
     .ft-home.ft-enter .ft-nav .ft-tile:nth-child(2) { animation-delay: 0.05s; }
     .ft-home.ft-enter .ft-nav .ft-tile:nth-child(3) { animation-delay: 0.1s; }
@@ -337,7 +319,6 @@
     .ft-home.ft-enter .ft-nav .ft-tile:nth-child(n+7) { animation-delay: 0.22s; }
   }
   @keyframes ft-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-  @keyframes ft-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes ft-pop { from { opacity: 0; transform: scale(0.92) translateY(8px); } to { opacity: 1; transform: none; } }
 </style>
 <link rel="stylesheet" href="app/polish.css">
@@ -352,45 +333,45 @@
     <svg class="ft-mtn" viewBox="0 -14 360 290" role="img" aria-label="The climb from base camp to the summit: checkpoint 1 visible abs, checkpoint 2 a 140 kg bench, checkpoint 3 a sub-4-hour marathon, then the summit flag.">
           <defs>
             <clipPath id="mtn-clip"><rect x="-200" y="-14" width="760" height="290"/></clipPath>
-            <linearGradient id="mtn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1a33"/><stop offset="0.45" stop-color="#2c3d66"/><stop offset="0.78" stop-color="#8a6f86"/><stop offset="1" stop-color="#e3a173"/></linearGradient>
-            <radialGradient id="mtn-sun" cx="0.651" cy="0.78" r="0.2"><stop offset="0" stop-color="#ffd2a1" stop-opacity="0.85"/><stop offset="1" stop-color="#ffd2a1" stop-opacity="0"/></radialGradient>
-            <linearGradient id="mtn-lit" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#9fb0cf"/><stop offset="0.55" stop-color="#5f7298"/><stop offset="1" stop-color="#3a4a6e"/></linearGradient>
-            <linearGradient id="mtn-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36456a"/><stop offset="1" stop-color="#1c2640"/></linearGradient>
-            <linearGradient id="mtn-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b4c4" stop-opacity="0"/><stop offset="1" stop-color="#c9b4c4" stop-opacity="0.35"/></linearGradient>
+            <linearGradient id="mtn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d221b"/><stop offset="0.45" stop-color="#454a39"/><stop offset="0.78" stop-color="#96805c"/><stop offset="1" stop-color="#d9a869"/></linearGradient>
+            <radialGradient id="mtn-sun" cx="0.651" cy="0.78" r="0.2"><stop offset="0" stop-color="#ffdca8" stop-opacity="0.85"/><stop offset="1" stop-color="#ffdca8" stop-opacity="0"/></radialGradient>
+            <linearGradient id="mtn-lit" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#c3b99f"/><stop offset="0.55" stop-color="#857d66"/><stop offset="1" stop-color="#514e3e"/></linearGradient>
+            <linearGradient id="mtn-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a3a"/><stop offset="1" stop-color="#292b22"/></linearGradient>
+            <linearGradient id="mtn-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6c29b" stop-opacity="0"/><stop offset="1" stop-color="#d6c29b" stop-opacity="0.35"/></linearGradient>
           </defs>
           <g clip-path="url(#mtn-clip)">
             <rect x="-200" y="-14" width="760" height="290" fill="url(#mtn-sky)"/>
             <rect x="-200" y="-14" width="760" height="276" fill="url(#mtn-sun)"/>
             <g fill="#ffffff"><circle cx="546" cy="-11" r="0.9" opacity="0.45"/><circle cx="367" cy="73" r="0.7" opacity="0.45"/><circle cx="460" cy="15" r="0.9" opacity="0.78"/><circle cx="431" cy="64" r="0.5" opacity="0.85"/><circle cx="435" cy="4" r="0.7" opacity="0.71"/><circle cx="453" cy="87" r="0.9" opacity="0.45"/><circle cx="406" cy="23" r="1.0" opacity="0.46"/><circle cx="428" cy="94" r="0.7" opacity="0.90"/><circle cx="-124" cy="91" r="0.9" opacity="0.67"/><circle cx="-48" cy="37" r="0.7" opacity="0.62"/><circle cx="438" cy="67" r="0.5" opacity="0.83"/><circle cx="-138" cy="87" r="0.5" opacity="0.73"/><circle cx="-140" cy="6" r="1.0" opacity="0.47"/><circle cx="428" cy="-11" r="0.7" opacity="0.51"/><circle cx="-147" cy="4" r="0.5" opacity="0.90"/><circle cx="500" cy="54" r="0.9" opacity="0.59"/><circle cx="-194" cy="34" r="1.0" opacity="0.70"/><circle cx="-108" cy="46" r="0.7" opacity="0.36"/><circle cx="-72" cy="90" r="0.5" opacity="0.54"/><circle cx="365" cy="31" r="0.9" opacity="0.51"/><circle cx="-9" cy="8" r="0.7" opacity="0.82"/><circle cx="-155" cy="71" r="0.5" opacity="0.77"/><circle cx="-158" cy="-1" r="0.7" opacity="0.47"/><circle cx="410" cy="64" r="0.5" opacity="0.57"/><circle cx="-106" cy="26" r="0.9" opacity="0.72"/><circle cx="438" cy="-5" r="0.9" opacity="0.67"/><circle cx="-52" cy="71" r="1.0" opacity="0.47"/><circle cx="-25" cy="53" r="0.9" opacity="0.68"/><circle cx="-113" cy="44" r="0.7" opacity="0.44"/><circle cx="394" cy="-10" r="0.7" opacity="0.82"/></g>
             <g fill="#ffffff"><circle cx="163" cy="67" r="0.8" opacity="0.6"/><circle cx="306" cy="15" r="0.9" opacity="0.61"/><circle cx="221" cy="14" r="0.8" opacity="0.52"/><circle cx="34" cy="103" r="0.5" opacity="0.68"/><circle cx="143" cy="52" r="1.0" opacity="0.69"/><circle cx="58" cy="-10" r="0.9" opacity="0.38"/><circle cx="279" cy="34" r="0.9" opacity="0.81"/><circle cx="187" cy="79" r="0.8" opacity="0.35"/><circle cx="13" cy="68" r="0.5" opacity="0.57"/><circle cx="303" cy="43" r="0.5" opacity="0.82"/><circle cx="2" cy="18" r="0.5" opacity="0.61"/><circle cx="351" cy="44" r="0.5" opacity="0.66"/><circle cx="113" cy="-10" r="0.8" opacity="0.77"/><circle cx="44" cy="23" r="0.5" opacity="0.36"/><circle cx="168" cy="57" r="1.0" opacity="0.66"/><circle cx="161" cy="15" r="1.0" opacity="0.77"/><circle cx="151" cy="42" r="0.8" opacity="0.58"/><circle cx="78" cy="26" r="0.9" opacity="0.52"/><circle cx="317" cy="18" r="0.8" opacity="0.9"/><circle cx="216" cy="70" r="0.5" opacity="0.89"/><circle cx="107" cy="-2" r="0.5" opacity="0.46"/><circle cx="133" cy="76" r="0.6" opacity="0.88"/><circle cx="174" cy="70" r="0.8" opacity="0.45"/><circle cx="57" cy="117" r="0.6" opacity="0.75"/><circle cx="58" cy="77" r="0.9" opacity="0.46"/><circle cx="340" cy="113" r="0.8" opacity="0.38"/><circle cx="41" cy="61" r="0.7" opacity="0.48"/><circle cx="253" cy="24" r="0.9" opacity="0.62"/><circle cx="187" cy="120" r="0.6" opacity="0.48"/><circle cx="201" cy="109" r="0.7" opacity="0.47"/><circle cx="148" cy="23" r="0.5" opacity="0.45"/><circle cx="133" cy="69" r="0.6" opacity="0.4"/><circle cx="51" cy="52" r="0.7" opacity="0.71"/><circle cx="248" cy="71" r="0.6" opacity="0.67"/><circle cx="331" cy="55" r="0.7" opacity="0.74"/><circle cx="345" cy="-9" r="1.0" opacity="0.39"/><circle cx="26" cy="32" r="0.6" opacity="0.9"/><circle cx="29" cy="66" r="1.0" opacity="0.37"/><circle cx="345" cy="37" r="0.5" opacity="0.73"/><circle cx="224" cy="42" r="0.9" opacity="0.36"/><circle cx="28" cy="1" r="0.5" opacity="0.9"/><circle cx="264" cy="70" r="0.8" opacity="0.6"/><circle cx="195" cy="62" r="0.9" opacity="0.37"/><circle cx="216" cy="56" r="0.6" opacity="0.88"/><circle cx="42" cy="99" r="0.8" opacity="0.49"/><circle cx="6" cy="31" r="1.0" opacity="0.69"/><circle cx="333" cy="59" r="0.6" opacity="0.53"/><circle cx="239" cy="16" r="0.8" opacity="0.79"/><circle cx="271" cy="16" r="0.6" opacity="0.56"/><circle cx="210" cy="33" r="0.6" opacity="0.42"/><circle cx="25" cy="127" r="0.5" opacity="0.6"/><circle cx="100" cy="18" r="0.8" opacity="0.56"/><circle cx="187" cy="83" r="0.9" opacity="0.6"/><circle cx="29" cy="-8" r="0.9" opacity="0.37"/><circle cx="254" cy="69" r="0.7" opacity="0.71"/><circle cx="203" cy="79" r="0.8" opacity="0.6"/></g><g fill="#ffffff"><circle class="tw" cx="38" cy="10" r="1.4"/><circle class="tw tw2" cx="96" cy="40" r="1.4"/><circle class="tw tw3" cx="140" cy="-4" r="1.4"/><circle class="tw tw2" cx="262" cy="24" r="1.4"/><circle class="tw" cx="318" cy="2" r="1.4"/><circle class="tw tw3" cx="350" cy="58" r="1.4"/><circle class="tw tw2" cx="24" cy="62" r="1.4"/><circle class="tw" cx="212" cy="48" r="1.4"/></g>
-            <path d="M-200 176 L-170 150 L-140 166 L-104 128 L-76 152 L-48 140 L-22 166 L0 190 L28 168 L44 174 L70 150 L92 162 L110 146 L128 160 L150 150 L240 150 L262 138 L284 152 L306 134 L330 150 L360 140 L388 158 L420 124 L452 150 L486 132 L520 158 L560 140 L560 262 L-200 262 Z" fill="#7c86a8" opacity="0.55"/>
-            <path d="M-200 206 L-176 190 L-150 200 L-120 178 L-92 196 L-64 186 L-36 204 L-14 194 L0 214 L22 196 L40 202 L58 186 L84 200 L120 206 L250 204 L276 184 L298 196 L318 178 L340 192 L360 186 L384 200 L410 182 L438 198 L470 176 L500 196 L530 186 L560 200 L560 262 L-200 262 Z" fill="#4f5b80" opacity="0.8"/>
+            <path d="M-200 176 L-170 150 L-140 166 L-104 128 L-76 152 L-48 140 L-22 166 L0 190 L28 168 L44 174 L70 150 L92 162 L110 146 L128 160 L150 150 L240 150 L262 138 L284 152 L306 134 L330 150 L360 140 L388 158 L420 124 L452 150 L486 132 L520 158 L560 140 L560 262 L-200 262 Z" fill="#8d8a70" opacity="0.55"/>
+            <path d="M-200 206 L-176 190 L-150 200 L-120 178 L-92 196 L-64 186 L-36 204 L-14 194 L0 214 L22 196 L40 202 L58 186 L84 200 L120 206 L250 204 L276 184 L298 196 L318 178 L340 192 L360 186 L384 200 L410 182 L438 198 L470 176 L500 196 L530 186 L560 200 L560 262 L-200 262 Z" fill="#5f6350" opacity="0.8"/>
             <path d="M20 262 L70 200 L95 185 L120 140 L140 120 L152 92 L162 72 L172 45 L180 20 L192 42 L205 60 L222 95 L238 110 L250 136 L262 160 L290 195 L340 262 Z" fill="url(#mtn-shade)"/>
             <path d="M20 262 L70 200 L95 185 L120 140 L140 120 L152 92 L162 72 L172 45 L180 20 L186 58 L179 98 L191 138 L176 190 L196 262 Z" fill="url(#mtn-lit)"/>
-            <g stroke="#0d1424" stroke-width="0.8" opacity="0.35" fill="none" stroke-linecap="round"><path d="M198 80 L214 120"/><path d="M206 110 L228 150"/><path d="M196 150 L222 200"/><path d="M230 170 L256 214"/><path d="M188 200 L206 240"/><path d="M150 120 L142 150"/><path d="M118 170 L108 196"/></g>
-            <path d="M180 20 L172 45 L162 72 L170 68 L175 80 L180 66 L184 76 L186 58 Z" fill="#eef2f8"/>
-            <path d="M180 20 L186 58 L184 76 L192 70 L198 80 L205 60 L192 42 Z" fill="#b9c6dc"/>
+            <g stroke="#15160f" stroke-width="0.8" opacity="0.35" fill="none" stroke-linecap="round"><path d="M198 80 L214 120"/><path d="M206 110 L228 150"/><path d="M196 150 L222 200"/><path d="M230 170 L256 214"/><path d="M188 200 L206 240"/><path d="M150 120 L142 150"/><path d="M118 170 L108 196"/></g>
+            <path d="M180 20 L172 45 L162 72 L170 68 L175 80 L180 66 L184 76 L186 58 Z" fill="#f6f1e6"/>
+            <path d="M180 20 L186 58 L184 76 L192 70 L198 80 L205 60 L192 42 Z" fill="#cfc7b2"/>
             <rect x="-200" y="120" width="760" height="142" fill="url(#mtn-haze)"/>
-            <path d="M139 262 L144.9 243 L151 262Z M144 262 L150.3 249 L156 262Z M152 262 L157.9 247 L164 262Z M159 262 L163.7 242 L168 262Z M164 262 L168.0 247 L172 262Z M168 262 L173.0 240 L178 262Z M173 262 L176.9 251 L181 262Z M178 262 L182.8 248 L187 262Z M183 262 L187.4 240 L192 262Z M187 262 L191.5 251 L196 262Z M191 262 L195.7 244 L200 262Z M195 262 L199.9 246 L204 262Z M202 262 L206.7 251 L212 262Z M208 262 L214.2 247 L220 262Z M215 262 L219.8 249 L225 262Z M219 262 L223.9 247 L228 262Z M225 262 L230.5 242 L235 262Z M230 262 L234.5 249 L239 262Z M235 262 L240.3 249 L246 262Z M240 262 L246.0 251 L252 262Z M247 262 L251.9 240 L257 262Z M254 262 L259.1 244 L265 262Z M261 262 L264.8 246 L269 262Z M265 262 L270.7 242 L276 262Z M273 262 L278.1 248 L283 262Z M280 262 L285.3 244 L291 262Z M286 262 L291.6 244 L297 262Z M292 262 L297.7 241 L304 262Z M297 262 L303.2 240 L309 262Z M305 262 L310.4 251 L316 262Z M310 262 L315.5 240 L321 262Z M315 262 L320.4 250 L326 262Z M321 262 L327.3 243 L333 262Z M327 262 L333.2 252 L339 262Z M333 262 L336.9 241 L341 262Z M338 262 L343.9 243 L350 262Z M345 262 L349.3 241 L354 262Z M350 262 L356.1 248 L362 262Z M358 262 L362.9 246 L368 262Z M362 262 L367.6 252 L373 262Z M368 262 L373.6 242 L379 262Z" fill="#16203a" opacity="0.9"/>
-            <path d="M255 264 L262.8 238 L271 264Z M264 264 L271.2 239 L278 264Z M272 264 L278.0 235 L284 264Z M280 264 L287.7 245 L295 264Z M290 264 L296.3 240 L303 264Z M296 264 L302.2 238 L308 264Z M304 264 L309.1 248 L314 264Z M309 264 L314.6 237 L320 264Z M317 264 L323.3 244 L330 264Z M324 264 L329.2 240 L335 264Z M330 264 L335.4 235 L341 264Z M337 264 L342.7 245 L349 264Z M342 264 L349.8 250 L358 264Z M352 264 L359.5 237 L367 264Z M362 264 L369.0 247 L376 264Z" fill="#0c1326"/>
-            <path d="M-205 262 L-199.6 250 L-194 262Z M-198 262 L-194.0 246 L-190 262Z M-193 262 L-187.7 242 L-183 262Z M-187 262 L-182.9 249 L-179 262Z M-183 262 L-178.4 245 L-174 262Z M-177 262 L-172.7 249 L-168 262Z M-173 262 L-167.6 240 L-162 262Z M-166 262 L-161.7 245 L-158 262Z M-161 262 L-157.2 246 L-153 262Z M-156 262 L-151.3 248 L-147 262Z M-150 262 L-144.1 251 L-138 262Z M-143 262 L-138.7 245 L-134 262Z M-138 262 L-133.9 250 L-130 262Z M-133 262 L-127.0 249 L-121 262Z M-127 262 L-121.2 240 L-115 262Z M-120 262 L-114.4 243 L-109 262Z M-113 262 L-108.1 251 L-103 262Z M-107 262 L-100.7 250 L-95 262Z M-99 262 L-94.0 247 L-89 262Z M-93 262 L-87.4 247 L-81 262Z M-87 262 L-82.7 252 L-78 262Z M-82 262 L-76.6 240 L-72 262Z M-76 262 L-70.4 245 L-65 262Z M-70 262 L-65.2 245 L-60 262Z M-64 262 L-59.8 250 L-55 262Z M-59 262 L-54.7 241 L-50 262Z M-54 262 L-49.6 248 L-45 262Z M-50 262 L-44.3 242 L-39 262Z M-44 262 L-38.5 244 L-33 262Z M-37 262 L-31.8 241 L-27 262Z M-30 262 L-24.7 240 L-20 262Z M-23 262 L-18.2 246 L-13 262Z M-18 262 L-13.8 241 L-9 262Z M-14 262 L-8.5 242 L-3 262Z M-8 262 L-3.6 242 L0 262Z M-4 262 L1.3 249 L6 262Z M370 262 L374.7 251 L379 262Z M376 262 L381.8 240 L387 262Z M383 262 L388.5 249 L394 262Z M389 262 L393.5 243 L398 262Z M394 262 L399.1 242 L405 262Z M401 262 L405.9 245 L411 262Z M407 262 L411.4 242 L416 262Z M412 262 L417.7 249 L423 262Z M417 262 L423.1 244 L429 262Z M423 262 L427.9 245 L433 262Z M430 262 L434.1 245 L439 262Z M435 262 L440.4 240 L446 262Z M440 262 L444.4 251 L449 262Z M444 262 L448.3 247 L453 262Z M450 262 L454.0 244 L458 262Z M455 262 L459.7 248 L465 262Z M460 262 L464.1 250 L468 262Z M464 262 L469.6 243 L475 262Z M469 262 L474.9 243 L481 262Z M477 262 L480.6 243 L485 262Z M481 262 L486.7 251 L492 262Z M487 262 L491.1 243 L496 262Z M492 262 L496.3 248 L500 262Z M497 262 L502.5 248 L508 262Z M503 262 L507.9 246 L513 262Z M510 262 L515.0 251 L520 262Z M516 262 L521.7 243 L528 262Z M522 262 L527.1 244 L532 262Z M528 262 L533.6 251 L539 262Z M536 262 L540.5 248 L545 262Z M542 262 L546.5 251 L551 262Z M546 262 L551.7 242 L557 262Z M552 262 L556.4 245 L560 262Z M557 262 L562.4 247 L567 262Z M563 262 L567.3 247 L572 262Z" fill="#16203a" opacity="0.9"/>
-            <path d="M-205 264 L-199.2 243 L-193 264Z M-198 264 L-190.6 237 L-184 264Z M-190 264 L-183.5 246 L-177 264Z M-183 264 L-174.9 240 L-167 264Z M-175 264 L-168.9 242 L-162 264Z M-167 264 L-160.0 236 L-153 264Z M-158 264 L-151.5 238 L-145 264Z M-149 264 L-142.2 239 L-135 264Z M-142 264 L-135.9 235 L-130 264Z M-135 264 L-126.9 237 L-119 264Z M-124 264 L-117.8 250 L-112 264Z M-117 264 L-111.9 244 L-106 264Z M-111 264 L-104.9 249 L-99 264Z M-103 264 L-96.3 238 L-90 264Z M-97 264 L-89.6 235 L-83 264Z M-90 264 L-82.7 245 L-76 264Z M-81 264 L-73.3 246 L-66 264Z M-73 264 L-65.5 246 L-58 264Z M-66 264 L-59.9 239 L-54 264Z M-59 264 L-52.6 246 L-46 264Z M-50 264 L-44.0 243 L-38 264Z M-43 264 L-37.0 246 L-31 264Z M-36 264 L-30.8 246 L-25 264Z M-29 264 L-21.3 249 L-14 264Z M-19 264 L-13.4 239 L-8 264Z M-13 264 L-5.8 249 L1 264Z M370 264 L375.2 246 L380 264Z M376 264 L382.1 248 L388 264Z M383 264 L389.0 236 L395 264Z M389 264 L396.2 237 L404 264Z M397 264 L403.1 249 L409 264Z M404 264 L409.4 241 L415 264Z M411 264 L418.8 237 L426 264Z M421 264 L428.1 250 L435 264Z M428 264 L434.8 236 L442 264Z M437 264 L442.2 247 L448 264Z M444 264 L450.7 240 L457 264Z M452 264 L457.7 237 L464 264Z M458 264 L463.8 244 L470 264Z M465 264 L470.5 236 L476 264Z M470 264 L477.1 242 L484 264Z M477 264 L482.4 246 L488 264Z M482 264 L489.0 242 L496 264Z M491 264 L496.0 247 L501 264Z M498 264 L504.3 241 L511 264Z M506 264 L512.4 238 L519 264Z M512 264 L517.7 237 L523 264Z M517 264 L523.9 244 L530 264Z M525 264 L532.3 247 L539 264Z M533 264 L540.8 247 L548 264Z M543 264 L550.0 235 L557 264Z M550 264 L557.6 238 L565 264Z M559 264 L566.6 235 L574 264Z" fill="#0c1326"/>
-            <rect x="-200" y="262" width="760" height="16" fill="#0c1326"/>
+            <path d="M139 262 L144.9 243 L151 262Z M144 262 L150.3 249 L156 262Z M152 262 L157.9 247 L164 262Z M159 262 L163.7 242 L168 262Z M164 262 L168.0 247 L172 262Z M168 262 L173.0 240 L178 262Z M173 262 L176.9 251 L181 262Z M178 262 L182.8 248 L187 262Z M183 262 L187.4 240 L192 262Z M187 262 L191.5 251 L196 262Z M191 262 L195.7 244 L200 262Z M195 262 L199.9 246 L204 262Z M202 262 L206.7 251 L212 262Z M208 262 L214.2 247 L220 262Z M215 262 L219.8 249 L225 262Z M219 262 L223.9 247 L228 262Z M225 262 L230.5 242 L235 262Z M230 262 L234.5 249 L239 262Z M235 262 L240.3 249 L246 262Z M240 262 L246.0 251 L252 262Z M247 262 L251.9 240 L257 262Z M254 262 L259.1 244 L265 262Z M261 262 L264.8 246 L269 262Z M265 262 L270.7 242 L276 262Z M273 262 L278.1 248 L283 262Z M280 262 L285.3 244 L291 262Z M286 262 L291.6 244 L297 262Z M292 262 L297.7 241 L304 262Z M297 262 L303.2 240 L309 262Z M305 262 L310.4 251 L316 262Z M310 262 L315.5 240 L321 262Z M315 262 L320.4 250 L326 262Z M321 262 L327.3 243 L333 262Z M327 262 L333.2 252 L339 262Z M333 262 L336.9 241 L341 262Z M338 262 L343.9 243 L350 262Z M345 262 L349.3 241 L354 262Z M350 262 L356.1 248 L362 262Z M358 262 L362.9 246 L368 262Z M362 262 L367.6 252 L373 262Z M368 262 L373.6 242 L379 262Z" fill="#1b1f15" opacity="0.9"/>
+            <path d="M255 264 L262.8 238 L271 264Z M264 264 L271.2 239 L278 264Z M272 264 L278.0 235 L284 264Z M280 264 L287.7 245 L295 264Z M290 264 L296.3 240 L303 264Z M296 264 L302.2 238 L308 264Z M304 264 L309.1 248 L314 264Z M309 264 L314.6 237 L320 264Z M317 264 L323.3 244 L330 264Z M324 264 L329.2 240 L335 264Z M330 264 L335.4 235 L341 264Z M337 264 L342.7 245 L349 264Z M342 264 L349.8 250 L358 264Z M352 264 L359.5 237 L367 264Z M362 264 L369.0 247 L376 264Z" fill="#14170f"/>
+            <path d="M-205 262 L-199.6 250 L-194 262Z M-198 262 L-194.0 246 L-190 262Z M-193 262 L-187.7 242 L-183 262Z M-187 262 L-182.9 249 L-179 262Z M-183 262 L-178.4 245 L-174 262Z M-177 262 L-172.7 249 L-168 262Z M-173 262 L-167.6 240 L-162 262Z M-166 262 L-161.7 245 L-158 262Z M-161 262 L-157.2 246 L-153 262Z M-156 262 L-151.3 248 L-147 262Z M-150 262 L-144.1 251 L-138 262Z M-143 262 L-138.7 245 L-134 262Z M-138 262 L-133.9 250 L-130 262Z M-133 262 L-127.0 249 L-121 262Z M-127 262 L-121.2 240 L-115 262Z M-120 262 L-114.4 243 L-109 262Z M-113 262 L-108.1 251 L-103 262Z M-107 262 L-100.7 250 L-95 262Z M-99 262 L-94.0 247 L-89 262Z M-93 262 L-87.4 247 L-81 262Z M-87 262 L-82.7 252 L-78 262Z M-82 262 L-76.6 240 L-72 262Z M-76 262 L-70.4 245 L-65 262Z M-70 262 L-65.2 245 L-60 262Z M-64 262 L-59.8 250 L-55 262Z M-59 262 L-54.7 241 L-50 262Z M-54 262 L-49.6 248 L-45 262Z M-50 262 L-44.3 242 L-39 262Z M-44 262 L-38.5 244 L-33 262Z M-37 262 L-31.8 241 L-27 262Z M-30 262 L-24.7 240 L-20 262Z M-23 262 L-18.2 246 L-13 262Z M-18 262 L-13.8 241 L-9 262Z M-14 262 L-8.5 242 L-3 262Z M-8 262 L-3.6 242 L0 262Z M-4 262 L1.3 249 L6 262Z M370 262 L374.7 251 L379 262Z M376 262 L381.8 240 L387 262Z M383 262 L388.5 249 L394 262Z M389 262 L393.5 243 L398 262Z M394 262 L399.1 242 L405 262Z M401 262 L405.9 245 L411 262Z M407 262 L411.4 242 L416 262Z M412 262 L417.7 249 L423 262Z M417 262 L423.1 244 L429 262Z M423 262 L427.9 245 L433 262Z M430 262 L434.1 245 L439 262Z M435 262 L440.4 240 L446 262Z M440 262 L444.4 251 L449 262Z M444 262 L448.3 247 L453 262Z M450 262 L454.0 244 L458 262Z M455 262 L459.7 248 L465 262Z M460 262 L464.1 250 L468 262Z M464 262 L469.6 243 L475 262Z M469 262 L474.9 243 L481 262Z M477 262 L480.6 243 L485 262Z M481 262 L486.7 251 L492 262Z M487 262 L491.1 243 L496 262Z M492 262 L496.3 248 L500 262Z M497 262 L502.5 248 L508 262Z M503 262 L507.9 246 L513 262Z M510 262 L515.0 251 L520 262Z M516 262 L521.7 243 L528 262Z M522 262 L527.1 244 L532 262Z M528 262 L533.6 251 L539 262Z M536 262 L540.5 248 L545 262Z M542 262 L546.5 251 L551 262Z M546 262 L551.7 242 L557 262Z M552 262 L556.4 245 L560 262Z M557 262 L562.4 247 L567 262Z M563 262 L567.3 247 L572 262Z" fill="#1b1f15" opacity="0.9"/>
+            <path d="M-205 264 L-199.2 243 L-193 264Z M-198 264 L-190.6 237 L-184 264Z M-190 264 L-183.5 246 L-177 264Z M-183 264 L-174.9 240 L-167 264Z M-175 264 L-168.9 242 L-162 264Z M-167 264 L-160.0 236 L-153 264Z M-158 264 L-151.5 238 L-145 264Z M-149 264 L-142.2 239 L-135 264Z M-142 264 L-135.9 235 L-130 264Z M-135 264 L-126.9 237 L-119 264Z M-124 264 L-117.8 250 L-112 264Z M-117 264 L-111.9 244 L-106 264Z M-111 264 L-104.9 249 L-99 264Z M-103 264 L-96.3 238 L-90 264Z M-97 264 L-89.6 235 L-83 264Z M-90 264 L-82.7 245 L-76 264Z M-81 264 L-73.3 246 L-66 264Z M-73 264 L-65.5 246 L-58 264Z M-66 264 L-59.9 239 L-54 264Z M-59 264 L-52.6 246 L-46 264Z M-50 264 L-44.0 243 L-38 264Z M-43 264 L-37.0 246 L-31 264Z M-36 264 L-30.8 246 L-25 264Z M-29 264 L-21.3 249 L-14 264Z M-19 264 L-13.4 239 L-8 264Z M-13 264 L-5.8 249 L1 264Z M370 264 L375.2 246 L380 264Z M376 264 L382.1 248 L388 264Z M383 264 L389.0 236 L395 264Z M389 264 L396.2 237 L404 264Z M397 264 L403.1 249 L409 264Z M404 264 L409.4 241 L415 264Z M411 264 L418.8 237 L426 264Z M421 264 L428.1 250 L435 264Z M428 264 L434.8 236 L442 264Z M437 264 L442.2 247 L448 264Z M444 264 L450.7 240 L457 264Z M452 264 L457.7 237 L464 264Z M458 264 L463.8 244 L470 264Z M465 264 L470.5 236 L476 264Z M470 264 L477.1 242 L484 264Z M477 264 L482.4 246 L488 264Z M482 264 L489.0 242 L496 264Z M491 264 L496.0 247 L501 264Z M498 264 L504.3 241 L511 264Z M506 264 L512.4 238 L519 264Z M512 264 L517.7 237 L523 264Z M517 264 L523.9 244 L530 264Z M525 264 L532.3 247 L539 264Z M533 264 L540.8 247 L548 264Z M543 264 L550.0 235 L557 264Z M550 264 L557.6 238 L565 264Z M559 264 L566.6 235 L574 264Z" fill="#14170f"/>
+            <rect x="-200" y="262" width="760" height="16" fill="#14170f"/>
             <defs>
-              <linearGradient id="mtn-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b78f8e"/><stop offset="0.35" stop-color="#5d5f84"/><stop offset="1" stop-color="#1b2747"/></linearGradient>
+              <linearGradient id="mtn-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59468"/><stop offset="0.35" stop-color="#66695a"/><stop offset="1" stop-color="#262b22"/></linearGradient>
               <clipPath id="mtn-lake-clip"><ellipse cx="58" cy="256" rx="52" ry="7.5"/></clipPath>
               <radialGradient id="mtn-glow"><stop offset="0" stop-color="#ffc56b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
             </defs>
             <g class="shore">
-              <path d="M-210 278 L-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256 L164 262 L560 262 L560 278 Z" fill="#1a2539"/>
-              <path d="M-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256" fill="none" stroke="#2c3a52" stroke-width="0.8"/>
-              <path d="M-4 247 L0.5 232 L5 247Z M2 247 L6.5 236 L11 247Z M-9 247 L-4.5 229 L0 247Z" fill="#101a30"/>
-              <path d="M140 250 L144 236 L148 250Z M146 252 L150.5 240 L155 252Z" fill="#101a30"/>
+              <path d="M-210 278 L-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256 L164 262 L560 262 L560 278 Z" fill="#23261c"/>
+              <path d="M-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256" fill="none" stroke="#3a3d2e" stroke-width="0.8"/>
+              <path d="M-4 247 L0.5 232 L5 247Z M2 247 L6.5 236 L11 247Z M-9 247 L-4.5 229 L0 247Z" fill="#171a12"/>
+              <path d="M140 250 L144 236 L148 250Z M146 252 L150.5 240 L155 252Z" fill="#171a12"/>
             </g>
             <g class="lake">
               <ellipse cx="58" cy="256" rx="52" ry="7.5" fill="url(#mtn-lake)"/>
               <g clip-path="url(#mtn-lake-clip)">
-                <g opacity="0.4" transform="translate(79 249) scale(1.3 -1.3) translate(-79 -247.5)"><rect x="64" y="236.5" width="30" height="11" fill="#3a2a1c"/><path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#1a1f2e"/><rect x="66.6" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="85.4" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="77.2" y="240.8" width="3.6" height="2.2" fill="#ffc56b"/></g>
+                <g opacity="0.4" transform="translate(79 249) scale(1.3 -1.3) translate(-79 -247.5)"><rect x="64" y="236.5" width="30" height="11" fill="#3a2a1c"/><path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#201d17"/><rect x="66.6" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="85.4" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="77.2" y="240.8" width="3.6" height="2.2" fill="#ffc56b"/></g>
                 <g stroke="#ffffff" stroke-linecap="round" opacity="0.35" stroke-width="0.6"><path d="M20 252 H34"/><path d="M40 258 H60"/><path d="M14 260 H24"/><path d="M90 259 H102"/><path d="M50 253 H58"/></g>
                 <g stroke="#ffd59a" stroke-linecap="round" opacity="0.55" stroke-width="0.7"><path d="M61 253 H69"/><path d="M86 253 H94"/><path d="M62.5 256 H68"/><path d="M87.5 256 H93"/><path d="M64 259 H67"/><path d="M89 259 H92"/></g>
                 <g fill="#ffffff" opacity="0.5"><circle cx="30" cy="255" r="0.4"/><circle cx="46" cy="261" r="0.35"/><circle cx="100" cy="254" r="0.4"/></g>
@@ -402,22 +383,22 @@
               <radialGradient id="mtn-fire"><stop offset="0" stop-color="#ffb347" stop-opacity="0.85"/><stop offset="0.5" stop-color="#ff7a1a" stop-opacity="0.3"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
             </defs>
             <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <use href="#mtn-trail" stroke="#2a2a33" stroke-width="4" opacity="0.45"/>
+              <use href="#mtn-trail" stroke="#2a2720" stroke-width="4" opacity="0.45"/>
               <use href="#mtn-trail" stroke="#9c8a70" stroke-width="2.6" opacity="0.8"/>
               <use href="#mtn-trail" stroke="#e6d8bd" stroke-width="1.1" opacity="0.75"/>
               <use href="#mtn-trail" stroke="#5c4d3c" stroke-width="0.7" stroke-dasharray="0.6 3.2" opacity="0.9"/>
             </g>
-            <g fill="#8d93a6" opacity="0.8"><ellipse cx="145.6" cy="214.7" rx="1.4" ry="1.0"/><ellipse cx="165.6" cy="205.2" rx="1.3" ry="0.8"/><ellipse cx="146.6" cy="198.4" rx="1.7" ry="0.9"/><ellipse cx="181.6" cy="192.7" rx="1.4" ry="0.6"/><ellipse cx="204.5" cy="189.0" rx="1.0" ry="1.0"/><ellipse cx="219.5" cy="176.7" rx="1.5" ry="0.6"/><ellipse cx="218.3" cy="138.8" rx="0.9" ry="0.5"/><ellipse cx="197.2" cy="130.0" rx="1.5" ry="0.7"/><ellipse cx="189.8" cy="125.4" rx="1.1" ry="0.7"/><ellipse cx="181.7" cy="108.1" rx="1.5" ry="0.9"/><ellipse cx="163.5" cy="99.8" rx="1.4" ry="0.5"/><ellipse cx="166.2" cy="95.8" rx="1.0" ry="0.9"/><ellipse cx="174.3" cy="71.6" rx="1.6" ry="0.6"/></g>
+            <g fill="#99927f" opacity="0.8"><ellipse cx="145.6" cy="214.7" rx="1.4" ry="1.0"/><ellipse cx="165.6" cy="205.2" rx="1.3" ry="0.8"/><ellipse cx="146.6" cy="198.4" rx="1.7" ry="0.9"/><ellipse cx="181.6" cy="192.7" rx="1.4" ry="0.6"/><ellipse cx="204.5" cy="189.0" rx="1.0" ry="1.0"/><ellipse cx="219.5" cy="176.7" rx="1.5" ry="0.6"/><ellipse cx="218.3" cy="138.8" rx="0.9" ry="0.5"/><ellipse cx="197.2" cy="130.0" rx="1.5" ry="0.7"/><ellipse cx="189.8" cy="125.4" rx="1.1" ry="0.7"/><ellipse cx="181.7" cy="108.1" rx="1.5" ry="0.9"/><ellipse cx="163.5" cy="99.8" rx="1.4" ry="0.5"/><ellipse cx="166.2" cy="95.8" rx="1.0" ry="0.9"/><ellipse cx="174.3" cy="71.6" rx="1.6" ry="0.6"/></g>
             <g class="cabin" transform="translate(79 247.5) scale(1.3) translate(-79 -247.5)">
               <circle cx="79" cy="242" r="22" fill="url(#mtn-glow)"/>
-              <path d="M86.5 228 C85 222 89 219 87 213 C85 207 90 203 88 196 C86.5 190 91 186 89 180" fill="none" stroke="#d5dbe6" stroke-width="2.2" stroke-linecap="round" opacity="0.22"/>
-              <path d="M86.5 228 C85.5 224 88.5 221 87.5 216" fill="none" stroke="#e8ecf2" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>
-              <rect x="84.8" y="225" width="3.6" height="9" fill="#5b6070"/><rect x="84.3" y="224.2" width="4.6" height="1.4" fill="#6e7486"/>
+              <path d="M86.5 228 C85 222 89 219 87 213 C85 207 90 203 88 196 C86.5 190 91 186 89 180" fill="none" stroke="#e2dbca" stroke-width="2.2" stroke-linecap="round" opacity="0.22"/>
+              <path d="M86.5 228 C85.5 224 88.5 221 87.5 216" fill="none" stroke="#efe9db" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>
+              <rect x="84.8" y="225" width="3.6" height="9" fill="#66604f"/><rect x="84.3" y="224.2" width="4.6" height="1.4" fill="#7a7360"/>
               <rect x="64" y="236.5" width="30" height="11" fill="#6b4626"/>
               <g stroke="#3f2713" stroke-width="0.55"><path d="M64 239.2 H94"/><path d="M64 241.9 H94"/><path d="M64 244.6 H94"/></g>
               <g fill="#4e3119"><circle cx="64" cy="237.8" r="0.9"/><circle cx="64" cy="240.5" r="0.9"/><circle cx="64" cy="243.2" r="0.9"/><circle cx="64" cy="245.9" r="0.9"/><circle cx="94" cy="237.8" r="0.9"/><circle cx="94" cy="240.5" r="0.9"/><circle cx="94" cy="243.2" r="0.9"/><circle cx="94" cy="245.9" r="0.9"/></g>
-              <path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#2b2f3d"/>
-              <path d="M60.5 237.5 L79 226 L97.5 237.5 L95.5 237.5 L79 228 L62.5 237.5 Z" fill="#dfe6f0" opacity="0.85"/>
+              <path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#2f2b24"/>
+              <path d="M60.5 237.5 L79 226 L97.5 237.5 L95.5 237.5 L79 228 L62.5 237.5 Z" fill="#efe8d8" opacity="0.85"/>
               <path d="M70 237.5 L79 232 L88 237.5 Z" fill="#5a3b20"/>
               <rect x="66.6" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="85.4" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/>
               <g stroke="#6b3d12" stroke-width="0.4"><path d="M68.3 239.6 V243.2 M66.6 241.4 H70"/><path d="M87.1 239.6 V243.2 M85.4 241.4 H88.8"/></g>
@@ -428,7 +409,7 @@
             </g>
             <path id="bc-trail-lit" class="bc-lit" d="M79 248.3 C86 249.5 100 249 110 247.5 C120 246 128 244 128 240 C128 236 116 236 116 232 C116 228 124 228.5 122 226 C120 224 115.5 225 114 224 C117.7 221.3 114.7 216.0 120 214 C125.3 212.0 138.3 213.3 146 212 C153.7 210.7 165.3 208.2 166 206 C166.7 203.8 148.0 201.0 150 199 C152.0 197.0 169.7 195.5 178 194 C186.3 192.5 198.7 192.0 200 190 C201.3 188.0 183.7 184.3 186 182 C188.3 179.7 206.7 178.0 214 176 C221.3 174.0 226.0 172.7 230 170 C234.0 167.3 239.3 162.8 238 160 C236.7 157.2 227.3 155.0 222 153 C216.7 151.0 206.3 150.2 206 148 C205.7 145.8 221.7 142.7 220 140 C218.3 137.3 201.7 134.5 196 132 C190.3 129.5 185.3 127.5 186 125 C186.7 122.5 201.7 119.5 200 117 C198.3 114.5 182.7 112.8 176 110 C169.3 107.2 161.0 102.8 160 100 C159.0 97.2 167.0 95.3 170 93 C173.0 90.7 178.7 88.3 178 86 C177.3 83.7 166.3 81.5 166 79 C165.7 76.5 173.0 73.5 176 71 C179.0 68.5 184.7 66.5 184 64 C183.3 61.5 173.0 58.8 172 56 C171.0 53.2 175.7 49.7 178 47 C180.3 44.3 186.0 42.5 186 40 C186.0 37.5 179.0 35.0 178 32 C177.0 29.0 179.7 23.7 180 22" fill="none"/>
             <g class="bc-flag"><path d="M180 21 V-8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M181 -8 L202 -2 L181 4 Z" fill="#D6336C"/></g>
+            <path d="M181 -8 L202 -2 L181 4 Z" fill="#a94f5b"/></g>
             <g class="cp"><circle cx="120" cy="214" r="5.5" fill="#E8590C"/><text class="cp-label" x="129" y="218">Visible abs</text></g>
             <g class="cp"><circle cx="238" cy="160" r="5.5" fill="#D6336C"/><text class="cp-label" x="247" y="164">140 kg bench</text></g>
             <g class="cp"><circle cx="160" cy="100" r="5.5" fill="#1C7ED6"/><text class="cp-label" x="151" y="104" text-anchor="end">Sub-4 marathon</text></g>
@@ -521,7 +502,7 @@
     <div class="bc-pane" id="pane-goals" role="tabpanel" aria-label="Goals">
     <section class="ft-section" id="goals">
       <h2>Goal progress</h2>
-      <p class="gp-why" id="gp-why">Abs, a sub-4 marathon and a 140 kg bench again.</p>
+      <p class="gp-why" id="gp-why">&nbsp;</p>
       <div class="gp" data-draw="goals" data-source="bench_summary bw_now all_runs"></div>
     </section>
     </div>
@@ -534,48 +515,39 @@
     <nav class="ft-nav" id="sections" aria-label="Sections">
       <button type="button" class="ft-tile ft-tile-main t-workout" data-go="log-workout">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Log workout</span><span class="ft-tile-s">Sets, reps and notes</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Log workout</span><span class="ft-tile-s">Sets, reps, notes</span></span>
       </button>
       <button type="button" class="ft-tile ft-tile-main t-run" data-go="log-run">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Distance and time from Strava</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Distance and time</span></span>
       </button>
       <button type="button" class="ft-tile t-food" data-go="food">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Food</span><span class="ft-tile-s" id="food-tile-sub">Calories and macros, scan barcodes</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Food</span><span class="ft-tile-s" id="food-tile-sub">Calories and macros</span></span>
       </button>
       <button type="button" class="ft-tile t-cal" data-go="calendar">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Calendar</span><span class="ft-tile-s">What you did each day</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/></svg>
       </button>
       <button type="button" class="ft-tile t-bw" data-go="bodyweight">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.6-2.2"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Bodyweight</span><span class="ft-tile-s">Weigh in, see your trend</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.6-2.2"/></svg>
       </button>
       <button type="button" class="ft-tile t-runs" data-go="runs">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M7 15l4-4 3 3 5.5-6.5"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Runs</span><span class="ft-tile-s">Charts and every run</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M7 15l4-4 3 3 5.5-6.5"/></svg>
       </button>
       <button type="button" class="ft-tile t-lifts" data-go="lifts">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M8 17v-4M12.5 17V9.5M17 17V6"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Lifts</span><span class="ft-tile-s">Bench, any lift, notes</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M8 17v-4M12.5 17V9.5M17 17V6"/></svg>
       </button>
       <button type="button" class="ft-tile t-plan" data-go="plan">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Plan</span><span class="ft-tile-s">Your 12 weeks: sessions, bench, runs</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Plan</span><span class="ft-tile-s">Sessions, bench, runs</span></span>
       </button>
       <button type="button" class="ft-tile ft-tile-wide t-check" data-go="checkin">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Weekly check-in</span><span class="ft-tile-s" id="checkin-tile-sub">Your week: weight, food, lifts, runs</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Weekly check-in</span><span class="ft-tile-s" id="checkin-tile-sub">Your week, read back</span></span>
       </button>
     </nav>
     </div>
@@ -601,7 +573,7 @@
       <div class="bc-sheet-body" id="bc-menu-body">
       <footer class="ft-foot" id="export">
         <h2 class="ft-foot-h">Export</h2>
-        <p class="ft-note">Download a copy of everything you've logged, to keep or open in a spreadsheet.</p>
+        <p class="ft-note">A copy of everything you've logged.</p>
         <div class="ft-foot-btns">
           <button type="button" class="ft-pill" data-export="json">Export my data</button>
           <button type="button" class="ft-pill" data-export="csv">Every set as a spreadsheet (CSV)</button>
@@ -617,7 +589,6 @@
   <section class="ft-section ft-page" id="log-workout" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a workout</h2>
-    <p class="ft-note">Pick the session, type reps and kg for each set, then save. Your lift charts update as soon as it's saved. Only you can see your logged workouts.</p>
     <div class="wl" id="workout-logger" data-draw="wl" data-source="workouts lifts logged_sets swaps lift_best"></div>
     <h3 class="ft-sub" id="wl-recent-title">Recently logged here</h3>
     <div id="workout-history" data-draw="wl-hist" data-source="workouts"></div>
@@ -626,7 +597,7 @@
   <section class="ft-section ft-page" id="log-run" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a run</h2>
-    <p class="ft-note">Type the distance and time from Strava. Time can be 27:51 or 1:32:10. Your run charts update as soon as it's saved.</p>
+    <p class="ft-note">Time as 27:51 or 1:32:10.</p>
     <form class="ft-form" id="run-form">
       <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2024-01-01" required></label>
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
@@ -635,7 +606,7 @@
       <label class="ft-field ft-grow">Notes<input class="ft-input" type="text" name="notes" placeholder="How it felt"></label>
       <button class="ft-btn" type="submit">Save run</button>
     </form>
-    <p class="ft-msg ft-good" id="run-saved" hidden>Saved. Your run charts now include it.</p>
+    <p class="ft-msg ft-good" id="run-saved" hidden>Saved.</p>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
   </section>
@@ -655,7 +626,6 @@
   <section class="ft-section ft-page" id="calendar" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Calendar</h2>
-    <p class="ft-note">Tap a day to see everything you logged on it: every set, your notes and your runs.</p>
     <ul class="cal-key">
       <li><span class="cal-dot" data-sw="cal-lift"></span>Workout</li>
       <li><span class="cal-ring" data-sw="cal-run"></span>Run</li>
@@ -674,11 +644,11 @@
     <div class="ag" data-draw="plan-next"></div>
 
     <h3 class="ft-sub" id="plan-split-title">Your week, day by day</h3>
-    <p class="ft-note">Tap a day to see its exercises and targets. Bench targets are for the current week.</p>
+    <p class="ft-note">Bench targets are for this week.</p>
     <div class="plan-days" data-draw="plan-split" data-source="swaps"></div>
 
     <h3 class="ft-sub" id="plan-bench-title">Bench progression</h3>
-    <p class="ft-note">Monday is heavy bench: a top set, then back-off sets. Friday is paused bench. Weeks 4 and 8 are lighter, and week 12 is the test.</p>
+    <p class="ft-note">Weeks 4 and 8 are lighter. Week 12 is the test.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="plan-bench">
         <thead><tr><th>Week</th><th>Mon top set</th><th>Mon back-off</th><th>Fri paused</th></tr></thead>
@@ -687,7 +657,7 @@
     </div>
 
     <h3 class="ft-sub" id="plan-run-title">Running</h3>
-    <p class="ft-note">Easy 6:15–6:45 /km. Tempo 5:10–5:20 /km. Fast reps 4:40–4:50 /km. Marathon pace 5:35 /km.</p>
+    <p class="ft-note">Easy 6:15–6:45 /km. Tempo 5:10–5:20 /km. Fast reps 4:40–4:50 /km. Marathon pace 5:35 /km: sub-4 needs 5:41, so that leaves about 4 minutes spare.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="plan-run">
         <thead><tr><th>Week</th><th>Wed quality</th><th>Sun long</th><th class="ft-num">km</th></tr></thead>
@@ -696,7 +666,7 @@
     </div>
 
     <h3 class="ft-sub" id="plan-xmas-title">Christmas and New Year</h3>
-    <p class="ft-note">Sessions stay on their usual days, nights out included. Only Christmas Day and New Year's Day move things.</p>
+    <p class="ft-note">Anything not listed stays on its usual day.</p>
     <ul class="plan-list" data-draw="plan-xmas"></ul>
 
     <h3 class="ft-sub" id="plan-food-title">Cut and food</h3>
@@ -724,7 +694,7 @@
       <div class="ft-card" id="card-target">
         <span class="ft-label">Vs target pace</span>
         <span class="ft-big"><span data-draw="vs" data-source="bw_now" data-field="vs_target_kg" data-row="0" class="dash-skeleton">—</span> <span class="ft-unit">kg</span></span>
-        <span class="ft-label">Target pace now: lose <span data-draw="rate" data-source="bw_now" data-field="target_loss_pct_per_week" data-row="0">—</span>% a week from <span data-draw="target-kg" data-source="bw_now" data-field="target_start_kg" data-row="0">—</span> kg on <span data-draw="target-date" data-source="bw_now" data-field="target_start_date" data-row="0">—</span>. Minus means ahead.</span>
+        <span class="ft-label">Target: lose <span data-draw="rate" data-source="bw_now" data-field="target_loss_pct_per_week" data-row="0">—</span>% a week from <span data-draw="target-kg" data-source="bw_now" data-field="target_start_kg" data-row="0">—</span> kg on <span data-draw="target-date" data-source="bw_now" data-field="target_start_date" data-row="0">—</span>. Minus means ahead.</span>
       </div>
     </div>
 
@@ -753,7 +723,7 @@
     </form>
     <p class="ft-msg ft-good" id="bw-saved" hidden>Saved.</p>
     <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the weight, then try again.</p>
-    <p class="ft-note">Weigh yourself first thing in the morning for the most consistent numbers. Saving again on the same date replaces that day's entry. Only you can see your weigh-ins.</p>
+    <p class="ft-note">First thing in the morning is best. Saving the same date again replaces it.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="weighin-table" data-source="weighins" data-row-key="id">
         <thead><tr><th data-field="date">Recent weigh-ins</th><th data-field="kg" class="ft-num">kg</th><th class="ft-num"><span class="ft-vh">Remove</span></th></tr></thead>
@@ -765,7 +735,6 @@
   <section class="ft-section ft-page" id="runs" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Runs</h2>
-    <p class="ft-lead">Your longest run so far is <b data-draw="run-longest-lead" data-source="runs_summary" data-field="longest_km" data-row="0" class="dash-skeleton">—</b> km. A marathon is 42.2 km.</p>
     <div class="ft-cards" id="run-cards">
       <div class="ft-card" id="card-longest">
         <span class="ft-label">Longest run</span>
@@ -809,7 +778,7 @@
   <section class="ft-section ft-page" id="lifts" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Lifts</h2>
-    <p class="ft-lead">Your best bench in the last 4 weeks works out to about <b data-draw="lb-recent-lead" data-source="bench_summary" data-field="recent_e1rm_kg" data-row="0" class="dash-skeleton">—</b> kg for one rep, <b data-draw="lb-gap-lead" data-source="bench_summary" data-field="to_goal_abs_kg" data-row="0" class="dash-skeleton">—</b> kg <span data-draw="lb-side"></span><span class="ft-gside" data-gside="short" hidden>short of</span><span class="ft-gside" data-gside="over" hidden>past</span> your <span data-draw="lb-goal-lead" data-source="bench_summary" data-field="goal_kg" data-row="0">—</span> kg goal.</p>
+    <p class="ft-lead"><b data-draw="lb-gap-lead" data-source="bench_summary" data-field="to_goal_abs_kg" data-row="0" class="dash-skeleton">—</b> kg <span data-draw="lb-side"></span><span class="ft-gside" data-gside="short" hidden>short of</span><span class="ft-gside" data-gside="over" hidden>past</span> your <span data-draw="lb-goal-lead" data-source="bench_summary" data-field="goal_kg" data-row="0">—</span> kg bench.</p>
     <div class="ft-cards" id="lift-cards">
       <div class="ft-card" id="card-bench-now">
         <span class="ft-label">Bench now (estimated 1-rep max)</span>
@@ -834,7 +803,6 @@
     </div>
 
     <h3 class="ft-sub" id="lift-chart-title">Lifts over time</h3>
-    <p class="ft-note">Pick a lift and a measure on each chart. Point at a dot to see that session's sets and your notes. Estimated 1-rep max uses the Epley formula (weight × (1 + reps ÷ 30)) on sets of 10 reps or fewer.</p>
     <div class="ft-ctrls">
       <select class="dash-select" id="lift-ex" data-draw="lb-ex" data-source="lift_best" aria-label="Lift for the first chart"></select>
       <select class="dash-select" id="lift-metric" data-metric="0" aria-label="Measure for the first chart">
@@ -882,7 +850,11 @@
       </select>
     </div>
     <div class="ft-chart ft-chart-sm dash-skeleton" id="volume-chart" data-draw="lb-vol" data-source="weekly_volume"></div>
-    <p class="ft-note">Volume is reps × weight added up for the week. Dumbbell lifts count one dumbbell, and bodyweight moves like pull ups aren't counted.</p>
+    <details class="ft-details ft-how">
+      <summary>How this works</summary>
+      <p>Estimated 1-rep max is weight × (1 + reps ÷ 30), the Epley formula, on sets of 10 reps or fewer.</p>
+      <p>Volume is reps × weight, added up for the week. Dumbbell lifts count one dumbbell. Bodyweight moves aren't counted.</p>
+    </details>
 
     <h3 class="ft-sub" id="lift-notes-title">Session notes</h3>
     <div class="ft-table-wrap ft-scroll">
@@ -934,9 +906,9 @@
   const fmtDay = d3.utcFormat('%-d %b %Y');
   const fmtShort = d3.utcFormat('%-d %b');
   const fmtMonth = d3.utcFormat('%b %Y');
-  const COLORS = dash.colors || [];
-  const C0 = COLORS[0] || 'var(--color-fg)';
-  const C1 = COLORS[1] || 'var(--color-fg-muted)';
+  // Chart colours come from the page they sit on (app/earth.css).
+  const C0 = 'var(--accent)';
+  const C1 = 'var(--accent-2)';
   let range = 'all';
 
   // ---------- Calculations ----------
@@ -1533,8 +1505,8 @@
 
   // ---------- Lifts ----------
   const CATS = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs'];
-  const catColor = (c) => { const i = CATS.indexOf(c); return i >= 0 && COLORS[i] ? COLORS[i] : 'var(--cds-chart-muted)'; };
-  const C2 = COLORS[2] || C1;
+  const catColor = (c) => { const i = CATS.indexOf(c); return i >= 0 ? 'var(--cat-' + (i + 1) + ')' : 'var(--cds-chart-muted)'; };
+  const C2 = 'var(--cat-3)';
   const BENCH_VARIANTS = ['Paused bench press', 'Tempo bench press', 'Paused close-grip bench press', 'Pin press', 'Larsen press'];
   let benchRange = 'all';
   let volRange = '365';
@@ -3256,7 +3228,19 @@
     if (el.textContent !== t) el.textContent = t;
     el.classList.toggle('ft-live', !!txt);
   };
+  // Days with a lift or a run in the last 16 weeks (the Calendar button and the Consistency figures).
+  const HM_WEEKS = 16;
+  const hmStart = () => { const t = tParse(todayStr()); return t - ((new Date(t).getUTCDay() + 6) % 7) * DAY - (HM_WEEKS - 1) * 7 * DAY; };
+  const daysTrained = ({ liftNames, runs }) => { const a = new Date(hmStart()).toISOString().slice(0, 10); const z = todayStr(); return new Set([...liftNames.keys(), ...runs.keys()].filter((d) => d >= a && d <= z)).size; };
+  const liveLines = () => {
+    const dd = daysDone();
+    const n = dd.loading ? 0 : daysTrained(dd);
+    setLive('calendar', n ? n + (n === 1 ? ' day' : ' days') + ' in ' + HM_WEEKS + ' weeks' : '');
+    const { row } = firstRow('runs_summary');
+    setLive('runs', !row ? '' : Number(row.last28_km) > 0 ? fmtKg(row.last28_km) + ' km in 4 weeks' : 'No runs in 4 weeks');
+  };
   dash.draw('week-plan', (box) => {
+    liveLines();
     box.replaceChildren();
     const ds = todayStr();
     const t = tParse(ds);
@@ -3333,10 +3317,10 @@
     const why = document.getElementById('gp-why');
     if (why) {
       const left = Math.round((tParse('2027-02-28') - tParse(todayStr())) / DAY);
-      const t = 'Abs, a sub-4 marathon and a 140 kg bench again. ' + (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left in this block.' : left === 0 ? 'Last day of the block: test day.' : 'This block is done.');
+      const t = (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left in this block.' : left === 0 ? 'Last day of the block: test day.' : 'This block is done.');
       if (why.textContent !== t) why.textContent = t;
       const bw = wlWeek(todayStr());
-      setLive('plan', bw >= 1 && bw <= 12 ? 'Week ' + bw + ' of 12' + ([4, 8].includes(bw) ? ', lighter week' : bw === 12 ? ', test week' : '') : '');
+      setLive('plan', bw >= 1 && bw <= 12 ? 'Week ' + bw + ' of 12' + ([4, 8].includes(bw) ? ', lighter' : bw === 12 ? ', test' : '') : '');
     }
     // The first time real numbers arrive, let the bars fill up once.
     if (!goalsGrown && firstRow('bench_summary').row) { goalsGrown = true; requestAnimationFrame(() => { if (!reduceMotion()) box.querySelectorAll('.gp-fill').forEach((f) => f.classList.add('gp-anim')); }); }
@@ -3370,11 +3354,11 @@
     if (B.row && isFinite(Number(B.row.recent_e1rm_kg))) {
       const e = Number(B.row.recent_e1rm_kg);
       const g = Number(B.row.goal_kg);
-      bar('Bench 1-rep max', '#D6336C', (e / g) * 100, [fmtKg(e), ' / ' + fmtKg(g) + ' kg'],
+      bar('Bench 1-rep max', 'var(--c-bench)', (e / g) * 100, [fmtKg(e), ' / ' + fmtKg(g) + ' kg'],
         'Estimated from ' + String(B.row.recent_set || '').replace(/^(\d+)x([\d.]+)kg$/, '$1 × $2 kg') + ' on ' + asDay(B.row.recent_date) + '.',
         g - e > 0 ? { text: fmtKg(g - e) + ' kg to go' } : { text: 'Goal reached', st: 'ok' });
       setLive('lifts', 'Bench ' + fmtKg(e) + ' of ' + fmtKg(g) + ' kg');
-    } else bar('Bench 1-rep max', '#D6336C', 0, '—', B.st === 'loading' ? 'Loading…' : '');
+    } else bar('Bench 1-rep max', 'var(--c-bench)', 0, '—', B.st === 'loading' ? 'Loading…' : '');
     // Running this week
     const ds = todayStr();
     const t = tParse(ds);
@@ -3395,14 +3379,14 @@
     const extraKm = weekRuns.filter(isOpt).reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
     const extra = extraKm > 0 ? ' Plus ' + fmtKg(extraKm) + ' km optional.' : '';
     const done = runs.reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
-    if (R.status === 'loading') bar('Running this week', '#1C7ED6', 0, '—', 'Loading…');
+    if (R.status === 'loading') bar('Running this week', 'var(--c-run)', 0, '—', 'Loading…');
     else if (target > 0) {
-      bar('Running this week', '#1C7ED6', (done / target) * 100, [fmtKg(done), ' / ' + fmtKg(target) + ' km'],
+      bar('Running this week', 'var(--c-run)', (done / target) * 100, [fmtKg(done), ' / ' + fmtKg(target) + ' km'],
         runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far.' + (done >= target ? '' : ' ' + fmtKg(target - done) + ' km left in the plan.') + extra,
         done >= target ? { text: 'Week done', st: 'ok' } : byNow - done > 0.5 ? { text: fmtKg(byNow - done) + ' km behind', st: 'warn' } : { text: 'On track', st: 'ok' },
         (byNow / target) * 100);
       setLive('log-run', done >= target ? 'Week done: ' + fmtKg(done) + ' km ✓' : fmtKg(target - done) + ' km left this week');
-    } else { bar('Running this week', '#1C7ED6', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); }
+    } else { bar('Running this week', 'var(--c-run)', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); }
     // Cut
     const N = firstRow('bw_now');
     if (N.row && isFinite(Number(N.row.current_kg)) && isFinite(Number(N.row.target_start_kg))) {
@@ -3416,11 +3400,11 @@
       const stale = N.row.basis === 'avg7' && ageD > 7;
       const chip = stale ? { text: 'No weigh-in for ' + ageD + ' days', st: 'warn' } : todayStr() > String(N.row.target_end_date || '9999') ? (cur <= end + 0.5 ? { text: 'Goal reached', st: 'ok' } : { text: 'Block finished', st: '' })
         : gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
-      bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
-        (tNow == null || todayStr() > String(N.row.target_end_date || '9999') ? (todayStr() > String(N.row.target_end_date || '9999') ? 'The block ended on 28 Feb.' : '') : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg.'),
+      bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', 'var(--c-bw)', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
+        (tNow == null || todayStr() > String(N.row.target_end_date || '9999') ? (todayStr() > String(N.row.target_end_date || '9999') ? 'The block ended on 28 Feb.' : '') : 'On pace ' + (String(N.row.current_date) === todayStr() ? 'today' : 'on ' + asDay(N.row.current_date)) + ' would be ' + fmtKg(tNow) + ' kg.'),
         chip, tNow == null ? null : ((start - tNow) / (start - end)) * 100);
-      setLive('bodyweight', fmtKg(cur) + ' kg' + (chip ? ' · ' + chip.text.toLowerCase() : ''));
-    } else bar('Cut', '#0B9A6E', 0, '—', N.st === 'loading' ? 'Loading…' : '');
+      setLive('bodyweight', fmtKg(cur) + ' kg' + (stale ? ' · ' + ageD + ' days old' : chip ? ' · ' + chip.text.toLowerCase() : ''));
+    } else bar('Cut', 'var(--c-bw)', 0, '—', N.st === 'loading' ? 'Loading…' : '');
   });
 
   // ---------- Export ----------
@@ -3473,7 +3457,7 @@
 
   dash.draw('plan-week', (el) => {
     const w = curBlockWeek();
-    el.textContent = 'Cut, run, bench: Monday 7 Dec 2026 to Sunday 28 Feb 2027. ' + (w >= 1 && w <= 12 ? 'You are in ' + weekLabel(w).toLowerCase() + ' of 12.' : w < 1 ? 'Starts Monday 7 December.' : 'This block has finished.');
+    el.textContent = '7 Dec 2026 to 28 Feb 2027. ' + (w >= 1 && w <= 12 ? weekLabel(w) + ' of 12.' : w < 1 ? 'Not started yet.' : 'Finished.');
   });
 
   dash.draw('plan-next', (box) => {
@@ -3588,16 +3572,16 @@
   });
 
   // ---------- Consistency heatmap (Calendar page) ----------
-  // The last 16 weeks, a square per day: orange lifted, blue ran, both split, a red edge when a planned session was missed.
+  // The last 16 weeks, a square per day: clay lifted, slate ran, both split, a red edge when a planned session was missed.
   // The streak counts days in a row with nothing missed (rest days count), back from yesterday, plus today once it's done.
-  const HM_WEEKS = 16;
   dash.draw('cal-heat', (el) => {
-    const { runs, loading, liftDone, liftNames } = daysDone();
+    const dd = daysDone();
+    const { runs, loading, liftDone, liftNames } = dd;
     el.replaceChildren();
     if (loading) { el.append(mk('p', 'ft-note', 'Loading…')); return; }
     const ds = todayStr();
     const t0 = tParse(ds);
-    const mon0 = t0 - ((new Date(t0).getUTCDay() + 6) % 7) * DAY - (HM_WEEKS - 1) * 7 * DAY;
+    const mon0 = hmStart();
     const dayInfo = (d) => {
       const lift = liftNames.has(d);
       const run = runs.has(d);
@@ -3618,7 +3602,7 @@
       if (x.missed) break;
       streak += 1;
     }
-    let trained = 0; let missedN = 0; let fullWeeks = 0; let weeksIn = 0;
+    const trained = daysTrained(dd); let missedN = 0; let fullWeeks = 0; let weeksIn = 0;
     const grid = mk('div', 'hm-grid');
     grid.style.gridTemplateColumns = '14px repeat(' + HM_WEEKS + ', minmax(0, 1fr))';
     let lastLab = -9;
@@ -3637,7 +3621,6 @@
         if (d > ds) { c.classList.add('hm-future'); grid.append(c); continue; }
         const x = dayInfo(d);
         if (x.lift && x.run) c.classList.add('hm-both'); else if (x.lift) c.classList.add('hm-lift'); else if (x.run) c.classList.add('hm-run');
-        if (x.lift || x.run) trained += 1;
         if (x.missed && d < ds) { c.classList.add('hm-miss'); missedN += 1; weekMiss = true; }
         if (x.plan && (x.plan.lift || x.plan.run)) weekPlanned = true;
         if (d === ds) c.classList.add('hm-today');
@@ -3683,13 +3666,15 @@
       } else if (recent.includes(best)) card.append(mk('span', 'be-sub be-new', 'Set in the last 4 weeks'));
       grid.append(card);
     });
-    el.append(grid, mk('p', 'ft-note', 'Worked out from each run\'s average pace, using runs at least that long. A faster stretch inside a longer run won\'t show, as Strava splits aren\'t logged here.'));
+    const how = mk('details', 'ft-details ft-how');
+    how.append(mk('summary', '', 'How this works'), mk('p', '', 'Your average pace on any run at least that long. A faster stretch inside a longer run won\'t show.'));
+    el.append(grid, how);
   });
 
   // ---------- Calendar ----------
-  // Same colours as the rest of the app: lifts orange, runs blue.
-  const CAL_LIFT = '#E8590C';
-  const CAL_RUN = '#1C7ED6';
+  // Same colours as the rest of the app: lifts clay, runs slate.
+  const CAL_LIFT = 'var(--c-lift)';
+  const CAL_RUN = 'var(--c-run)';
   document.querySelectorAll('[data-sw="cal-lift"]').forEach((s) => { s.style.background = CAL_LIFT; });
   document.querySelectorAll('[data-sw="cal-run"]').forEach((s) => { s.style.borderColor = CAL_RUN; });
   const calFmtSet = (r) => {

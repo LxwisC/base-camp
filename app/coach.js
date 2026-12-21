@@ -540,19 +540,27 @@
       ch.append(tb);
       box.append(ch);
     }
-    box.append(mk('p', 'ft-note', 'Weeks run Monday to Sunday. The check-in for a week opens on Sunday evening. Suggestions come from fixed rules on your own logs: loss over 1% a week, strength drops, run jumps, protein and logging.'));
+    const how = mk('details', 'ft-details ft-how');
+    how.append(mk('summary', '', 'How this works'), mk('p', '', 'Weeks run Monday to Sunday, and each one opens on Sunday at 6 pm. The suggestions are fixed rules run over your own logs: losing over 1% a week, strength drops, run jumps, protein and gaps in logging.'));
+    box.append(how);
     return box;
   };
 
+  // Which week's check-in was last opened, on this phone.
+  const READ_KEY = 'bc.checkin-read';
+  const readWeek = () => { try { return localStorage.getItem(READ_KEY) || ''; } catch (e) { return ''; } };
+  const markRead = () => { if (st.week !== defaultWeek() || readWeek() === st.week) return; try { localStorage.setItem(READ_KEY, st.week); } catch (e) { /* the button just stays on "ready" */ } tileSub(); };
   // Home tile: what's waiting.
   const tileSub = () => {
     const el = document.getElementById('checkin-tile-sub');
     if (!el) return;
-    const now = new Date();
     const m = defaultWeek();
-    const txt = now.getDay() === 0 && now.getHours() >= 18 ? 'This week\'s check-in is ready' : 'Last week: ' + weekLabel(m);
+    // Nothing logged on this phone yet: nothing to read either.
+    if (!['weighins', 'food_log', 'all_runs', 'session_log'].some((id) => rows(id).length)) { el.textContent = 'Your week, read back'; el.classList.remove('ft-live'); return; }
+    const read = readWeek() === m;
+    const txt = m < FIRST_WEEK ? 'First one opens Sun 13 Dec' : read ? 'Read ' + weekLabel(m) : weekLabel(m) + ' ready to read';
     if (el.textContent !== txt) el.textContent = txt;
-    el.classList.toggle('ft-live', now.getDay() === 0 && now.getHours() >= 18);
+    el.classList.add('ft-live');
   };
 
   window.dash.onData(() => { tileSub(); if (visible()) render(); });
@@ -560,11 +568,11 @@
   if (page && typeof MutationObserver === 'function') {
     let wasHidden = page.hidden;
     new MutationObserver(() => {
-      if (wasHidden && !page.hidden) { st.week = defaultWeek(); render(); }
+      if (wasHidden && !page.hidden) { st.week = defaultWeek(); render(); markRead(); }
       wasHidden = page.hidden;
     }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
   }
-  if (visible()) render();
+  if (visible()) { render(); markRead(); }
   tileSub();
   setInterval(tileSub, 60000);
 

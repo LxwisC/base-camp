@@ -2,11 +2,11 @@
    Loaded after polish.css, so these rules win. */
 
 /* ---------- Opening screen ---------- */
-.bc-splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: #0f1a33; -webkit-user-select: none; user-select: none; }
+.bc-splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: #1d221b; -webkit-user-select: none; user-select: none; }
 .bc-splash::before { content: ''; position: absolute; inset: 0 0 40% 0; pointer-events: none; opacity: 0.7;
   background-image: radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent), radial-gradient(1.2px 1.2px at 32% 30%, #fff, transparent), radial-gradient(1px 1px at 88% 34%, #fff, transparent), radial-gradient(1px 1px at 54% 8%, #fff, transparent), radial-gradient(1px 1px at 22% 46%, #fff, transparent), radial-gradient(1.2px 1.2px at 66% 40%, #fff, transparent), radial-gradient(1px 1px at 6% 36%, #fff, transparent); }
 .bc-splash-t { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 16vh); z-index: 1; margin: 0; text-align: center; color: #fff; font: 400 46px/1 var(--font-anthropic-serif); letter-spacing: -0.015em; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.45); }
-.bc-splash-scene { position: relative; background: #0c1326; padding-bottom: calc(env(safe-area-inset-bottom) + 12vh); }
+.bc-splash-scene { position: relative; background: #14170f; padding-bottom: calc(env(safe-area-inset-bottom) + 12vh); }
 .bc-splash .ft-mtn { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; overflow: visible; }
 .bc-splash .bc-lit { stroke: #ffd27a; stroke-width: 2.2; stroke-linecap: round; opacity: 0; filter: drop-shadow(0 0 2.5px rgba(255, 179, 71, 0.9)); }
 .bc-splash .cp { opacity: 0.45; transform-box: fill-box; transform-origin: 6px 50%; }
@@ -27,11 +27,11 @@
 .ft-wipe { position: fixed; }
 
 /* Faint mountain ranges behind the top of Home. */
-.bc-wall { position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 200px); z-index: 0; pointer-events: none; opacity: 0.42;
+.bc-wall { position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 200px); z-index: 0; pointer-events: none; opacity: 0.36;
   -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 98%); mask-image: linear-gradient(to bottom, #000 45%, transparent 98%);
-  --rs: #ffffff; --r1: #a9b6cc; --r2: #8d9bb4; --r3: #71809c; --r4: #5a6782; --sh: rgba(20, 30, 55, 0.22); --rim: rgba(255, 255, 255, 0.5); --mist: var(--color-bg); }
+  --rs: #fffaf0; --r1: #b8ae97; --r2: #9c9a7e; --r3: #7d8263; --r4: #63694c; --sh: rgba(52, 44, 26, 0.2); --rim: rgba(255, 250, 238, 0.5); --mist: var(--color-bg); }
 @media (prefers-color-scheme: dark) {
-  .bc-wall { opacity: 0.42; --rs: #e8edf5; --r1: #5d6c8c; --r2: #43506c; --r3: #2f3950; --r4: #232a3a; --sh: rgba(8, 12, 24, 0.35); --rim: rgba(255, 255, 255, 0.18); }
+  .bc-wall { opacity: 0.42; --rs: #e6dcc6; --r1: #70664f; --r2: #575540; --r3: #414632; --r4: #2f3425; --sh: rgba(14, 11, 6, 0.35); --rim: rgba(255, 244, 220, 0.16); }
 }
 .bc-ridges { display: block; width: 100%; height: 100%; }
 .bc-ridges .r1 { fill: var(--r1); } .bc-ridges .r2 { fill: var(--r2); } .bc-ridges .r3 { fill: var(--r3); } .bc-ridges .r4 { fill: var(--r4); }
@@ -76,8 +76,7 @@
 @media (max-height: 720px) {
   .bc-pane-home .ft-nav .ft-tile-s:not(.ft-live) { display: none; }
   .bc-pane-home .ft-nav .ft-tile { padding: 10px 12px; justify-content: flex-end; }
-  .bc-pane-home .ft-nav .ft-tile:not(.ft-tile-wide) .ft-tile-i { display: none; }
-  .bc-pane-home .ft-nav .ft-tile-bg, .bc-pane-home .ft-nav .ft-tile-main .ft-tile-bg { width: 50px; height: 50px; top: 10px; right: 10px; }
+  .bc-pane-home .ft-nav .ft-tile:not(.ft-tile-wide) .ft-tile-i { position: absolute; top: 9px; right: 11px; }
   .bc-pane-home .ft-nav .ft-tile-t, .bc-pane-home .ft-nav .ft-tile-main .ft-tile-t { font-size: 17px; }
   .bc-pane-home .ft-nav .ft-tile-s.ft-live { font-size: 12.5px; }
   .bc-pane-home .ft-nav { grid-template-rows: minmax(76px, 1.2fr) repeat(3, minmax(64px, 1fr)) minmax(56px, 0.78fr); }

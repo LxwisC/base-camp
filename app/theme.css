@@ -3,14 +3,13 @@
   --font-anthropic-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-anthropic-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
 
-  --color-bg: #faf9f5;
-  --color-fg: #1f1e1d;
-  --color-fg-muted: #6b6a66;
-  --color-panel: #ffffff;
-  --color-border-line: #e3e1da;
-  --color-ok: #2e7d4f;
-  --color-warn: #b45309;
-  --accent: #3b6ea8;
+  --color-bg: #f1ebdd;
+  --color-fg: #2a251e;
+  --color-fg-muted: #594f41;
+  --color-panel: #fbf8f0;
+  --color-border-line: #d9cfba;
+  --color-ok: #2c6b3c;
+  --color-warn: #874704;
 
   --cds-gap-xs: 4px;
   --cds-gap-sm: 8px;
@@ -29,32 +28,31 @@
   --cds-font-weight-medium: 600;
   --cds-text-secondary: var(--color-fg-muted);
   --cds-border: var(--color-border-line);
-  --cds-surface-popover: #ffffff;
+  --cds-surface-popover: #fbf8f0;
   --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, 0.14);
-  --cds-chart-reference: #8f8d87;
-  --cds-chart-status-critical: #c0392b;
-  --cds-chart-muted: #b8b6af;
-  --cds-chart-grid: #ebe9e3;
-  --cds-chart-axis: #8a8883;
+  --cds-chart-reference: #85796a;
+  --cds-chart-status-critical: #a5271c;
+  --cds-chart-muted: #b3a88f;
+  --cds-chart-grid: #e0d7c3;
+  --cds-chart-axis: #857b6b;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #1c1b19;
-    --color-fg: #f0eee8;
-    --color-fg-muted: #a5a39c;
-    --color-panel: #262522;
-    --color-border-line: #3a3935;
-    --color-ok: #5cbf86;
-    --color-warn: #e9a03b;
-    --accent: #7aa7da;
-    --cds-surface-popover: #2e2d2a;
+    --color-bg: #1b1814;
+    --color-fg: #efe8da;
+    --color-fg-muted: #b0a592;
+    --color-panel: #26221c;
+    --color-border-line: #40392e;
+    --color-ok: #7fc08a;
+    --color-warn: #e8a548;
+    --cds-surface-popover: #2f2a23;
     --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, 0.5);
     --cds-chart-reference: #8f8d87;
-    --cds-chart-status-critical: #e5675a;
-    --cds-chart-muted: #5f5d58;
-    --cds-chart-grid: #34332f;
-    --cds-chart-axis: #8f8d87;
+    --cds-chart-status-critical: #f0796a;
+    --cds-chart-muted: #6a604f;
+    --cds-chart-grid: #373128;
+    --cds-chart-axis: #93897a;
     color-scheme: dark;
   }
 }
