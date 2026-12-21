@@ -1,6 +1,6 @@
 // Keeps Base Camp working offline. Bump VERSION whenever a file below changes,
 // so phones pick up the new copy the next time they open the app online.
-const VERSION = 'bc-v15';
+const VERSION = 'bc-v16';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,8 @@ const FILES = [
   'app/data-panel.js',
   'app/config.js',
   'app/sync.js',
+  'app/runfiles.js',
+  'app/runimport.js',
   'app/food.js',
   'app/food.css',
   'app/coach.js',

@@ -536,7 +536,7 @@
       </button>
       <button type="button" class="ft-tile ft-tile-main t-run" data-go="log-run">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Distance and time from Strava</span></span>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Type one in, or import from Strava</span></span>
         <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
       </button>
       <button type="button" class="ft-tile t-food" data-go="food">
@@ -611,6 +611,14 @@
     </div>
   </div>
 
+  <div class="bc-menu" id="run-sheet" hidden>
+    <div class="bc-scrim" data-close></div>
+    <div class="bc-sheet" role="dialog" aria-modal="true" aria-labelledby="run-sheet-h">
+      <div class="bc-sheet-head"><h2 id="run-sheet-h">Run</h2><button type="button" class="bc-done" data-close>Done</button></div>
+      <div class="bc-sheet-body" id="run-sheet-body"></div>
+    </div>
+  </div>
+
   <section class="ft-section ft-page" id="log-workout" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a workout</h2>
@@ -623,7 +631,9 @@
   <section class="ft-section ft-page" id="log-run" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a run</h2>
-    <p class="ft-note">Type the distance and time from Strava. Time can be 27:51 or 1:32:10. Your run charts update as soon as it's saved.</p>
+    <p class="ft-note">Type the distance and time. Time can be 27:51 or 1:32:10. Your run charts update as soon as it's saved.</p>
+    <p class="ft-note">Runs on Strava come in with an import instead, with splits and best efforts. If you log a run here that's also in an import (same day, about the same distance), it's added to that run, keeping your type and notes.</p>
+    <button type="button" class="ft-pill ri-go" data-go="run-import">Import runs from Strava or a watch</button>
     <form class="ft-form" id="run-form">
       <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2024-01-01" required></label>
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
@@ -635,6 +645,13 @@
     <p class="ft-msg ft-good" id="run-saved" hidden>Saved. Your run charts now include it.</p>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
+  </section>
+
+  <section class="ft-section ft-page" id="run-import" hidden>
+    <button type="button" class="ft-back" data-go="home">← Home</button>
+    <h2>Import runs</h2>
+    <p class="ft-note">Bring in your runs from Strava with their splits, heart rate and best efforts (fastest km, mile, 5 km and more). Importing again later only adds what's new.</p>
+    <div id="run-import-app"></div>
   </section>
 
   <section class="ft-section ft-page" id="food" hidden>
@@ -782,8 +799,19 @@
       </div>
     </div>
 
+    <button type="button" class="ft-pill ri-go" data-go="run-import">Import runs from Strava or a watch</button>
+
+    <h3 class="ft-sub" id="run-totals-title">Totals</h3>
+    <div class="rs-box" id="run-totals" data-draw="run-totals" data-source="all_runs"></div>
+
     <h3 class="ft-sub" id="run-efforts-title">Best efforts</h3>
-    <div class="be" id="run-efforts" data-draw="run-efforts" data-source="all_runs"></div>
+    <div class="rs-box" id="run-efforts" data-draw="run-efforts" data-source="all_runs"></div>
+
+    <h3 class="ft-sub" id="run-trend-title">Best effort over time</h3>
+    <div class="rs-box" id="run-trend" data-draw="run-trend" data-source="all_runs"></div>
+
+    <h3 class="ft-sub" id="run-records-title">Records</h3>
+    <div class="rs-box" id="run-records" data-draw="run-records" data-source="all_runs"></div>
 
     <h3 class="ft-sub" id="run-distance-title">Distance per run (km)</h3>
     <div class="ft-chart ft-chart-sm dash-skeleton" id="run-distance-chart" data-draw="rundist" data-source="all_runs"></div>
@@ -1513,17 +1541,26 @@
     if (st === 'loading') return;
     if (st === 'error') { emptyRow(tb, "Your runs didn't load.", 5); return; }
     if (!rows.length) { emptyRow(tb, 'No runs yet.', 5); return; }
+    const { ranks } = runStats();
     rows.slice().reverse().forEach((r) => {
       const tr = document.createElement('tr');
       tr.setAttribute('data-key', encodeURIComponent(r.key || r.date));
+      // His fastest ever (at the time) over a distance: a gold medal and the longest such distance in Notes.
+      const rk = ranks.get(r.key);
+      const pr = rk ? BE_STD.filter(([m]) => rk.get(m) === 1).pop() : null;
       const cells = [
-        [(r.date.slice(0, 4) === todayStr().slice(0, 4) ? fmtShort : fmtDay)(new Date(r.t)), 'ft-nowrap'],
+        [(r.date.slice(0, 4) === londonToday().slice(0, 4) ? fmtShort : fmtDay)(new Date(r.t)), 'ft-nowrap'],
         [fmtKm(r.km), 'ft-num'],
         [r.time, 'ft-num ft-nowrap'],
         [r.paceTxt, 'ft-num'],
-        [runLabel(r), 'ft-muted'],
+        [[pr ? '🥇 ' + pr[1] : '', runLabel(r)].filter(Boolean).join(' · '), 'ft-muted'],
       ];
       cells.forEach(([text, cls]) => { const td = document.createElement('td'); td.className = cls; td.textContent = text; tr.append(td); });
+      tr.classList.add('rs-tap');
+      tr.tabIndex = 0;
+      tr.setAttribute('aria-label', fmtDay(new Date(r.t)) + ', ' + fmtKm(r.km) + ' km. Open the run');
+      tr.addEventListener('click', () => openRun(r.key));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRun(r.key); } });
       tb.append(tr);
     });
   });
@@ -2755,26 +2792,117 @@
   });
 
   // ---------- Runs logged here ----------
+  // Two records of the same run (logged by hand, imported from a Strava export or a watch file, or typed in from a
+  // Strava screenshot) are on the same day, within max(0.3 km, 5%) on distance and, when both have a time, within 20%
+  // on time. When each side has exactly one run that day, a looser max(1 km, 20%) and 30% is enough: one run a day is
+  // the norm, and a hand-typed "5" for a 5.4 km run is the same run.
+  // a, b: [{date, km, s}]. Returns [[i, j]]: index into a, index into b. Each run is used at most once, closest pairs first.
+  // Shared with app/runimport.js as window.bcRunMatch.
+  const matchRuns = (a, b) => {
+    const days = new Map();
+    const add = (list, side) => (Array.isArray(list) ? list : []).forEach((r, i) => {
+      const d = String((r && r.date) || '').slice(0, 10);
+      const km = Number(r && r.km);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(km > 0)) return;
+      if (!days.has(d)) days.set(d, [[], []]);
+      days.get(d)[side].push({ i, km, s: Number(r.s) > 0 ? Number(r.s) : 0 });
+    });
+    add(a, 0);
+    add(b, 1);
+    const rel = (x, y) => Math.abs(x - y) / Math.max(x, y);
+    const out = [];
+    days.forEach(([A, B]) => {
+      if (!A.length || !B.length) return;
+      const loose = A.length === 1 && B.length === 1;
+      const fits = (x, y) => {
+        const big = Math.max(x.km, y.km);
+        if (Math.abs(x.km - y.km) > (loose ? Math.max(1, 0.2 * big) : Math.max(0.3, 0.05 * big))) return false;
+        return !(x.s > 0 && y.s > 0) || rel(x.s, y.s) <= (loose ? 0.3 : 0.2);
+      };
+      const cand = [];
+      A.forEach((x) => B.forEach((y) => { if (fits(x, y)) cand.push({ x, y, score: rel(x.km, y.km) + (x.s > 0 && y.s > 0 ? rel(x.s, y.s) / 2 : 0) }); }));
+      cand.sort((p, q) => p.score - q.score || p.x.i - q.x.i || p.y.i - q.y.i);
+      const usedA = new Set();
+      const usedB = new Set();
+      cand.forEach((c) => {
+        if (usedA.has(c.x.i) || usedB.has(c.y.i)) return;
+        usedA.add(c.x.i); usedB.add(c.y.i);
+        out.push([c.x.i, c.y.i]);
+      });
+    });
+    return out;
+  };
+  window.bcRunMatch = matchRuns;
+
   dash.calc('all_runs', {
     title: 'All runs',
-    description: 'Runs typed in from Strava screenshots plus runs logged on this page. Pace is time divided by distance.',
+    description: 'Every run once: runs imported from a Strava export or watch file, runs logged on this page, and older runs typed in from Strava screenshots. A run logged by hand that matches an imported run on the same day shows as the imported run, with your type and notes. A screenshot row that matches either is hidden. Pace is moving time divided by distance.',
     inputs: ['runs', 'run_log'],
     fn: (runs, logged) => {
       const mmss = (x) => { const v = Math.round(x); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
-      const rows = [];
-      (Array.isArray(runs) ? runs : []).forEach((r) => {
-        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava_' + rows.length, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), note: String(r.note || ''), source: 'Strava screenshot' });
-      });
+      const hms = (s) => { const sr = Math.round(s); return sr >= 3600 ? Math.floor(sr / 3600) + ':' + String(Math.floor((sr % 3600) / 60)).padStart(2, '0') + ':' + String(sr % 60).padStart(2, '0') : mmss(sr); };
+      const secsOf = (t) => { const p = String(t || '').trim().split(':').map(Number); if (p.some((x) => !isFinite(x))) return 0; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : 0; };
+      const toM = (x) => ({ date: x.date, km: x.distance_km, s: x.seconds });
+
+      // Runs saved in the app: logged by hand, or imported (id strava_<activity id> or gps_<start>, with a `strava` part).
+      const app = [];
       (Array.isArray(logged) ? logged : []).forEach((r) => {
         const km = Number(r && r.distance_km);
         const s = Number(r && r.seconds);
-        if (!r || !r.date || !(km > 0) || !(s > 0)) return;
+        if (!r || !/^\d{4}-\d{2}-\d{2}/.test(String(r.date || '')) || !(km > 0) || !(s > 0)) return;
+        const st = r.strava && typeof r.strava === 'object' ? r.strava : null;
         const p = s / km;
-        const sr = Math.round(s);
-        const time = sr >= 3600 ? Math.floor(sr / 3600) + ':' + String(Math.floor((sr % 3600) / 60)).padStart(2, '0') + ':' + String(sr % 60).padStart(2, '0') : mmss(sr);
-        rows.push({ key: String(r.id || r.date), date: String(r.date).slice(0, 10), title: String(r.type || 'Other') + ' run', type: String(r.type || ''), distance_km: km, time, pace: mmss(p), pace_s_per_km: Math.round(p), note: String(r.notes || ''), source: 'Logged here' });
+        app.push({
+          key: String(r.id || r.date), date: String(r.date).slice(0, 10),
+          title: st && st.name ? String(st.name) : String(r.type || 'Other') + ' run',
+          type: String(r.type || ''), type_source: String(r.typeSource || (st ? '' : 'user')),
+          distance_km: km, seconds: Math.round(s), time: hms(s), pace: mmss(p), pace_s_per_km: Math.round(p),
+          note: String(r.notes || ''),
+          source: st ? (st.id ? 'Strava' : 'Watch file') : 'Logged here',
+          strava_id: st && st.id ? String(st.id) : '',
+          start: st && st.start ? String(st.start) : '',
+          // The compact detail (best efforts be, km splits sp, laps, heart rate…), as stored. See app/runimport.js.
+          strava: st,
+          merged_keys: [],
+        });
       });
-      return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+      // A hand-logged run that matches an imported run is shown once, as the imported run with his type and notes.
+      // app/runimport.js folds the hand-logged doc into the imported doc and deletes it; this covers the moments
+      // before that has happened (or on a device that hasn't synced the merge yet).
+      const man = app.filter((x) => !x.strava);
+      const str = app.filter((x) => x.strava);
+      const gone = new Set();
+      matchRuns(man.map(toM), str.map(toM)).forEach(([i, j]) => {
+        const m = man[i];
+        const s = str[j];
+        gone.add(m);
+        s.merged_keys.push(m.key);
+        if (m.type && s.type_source !== 'user') { s.type = m.type; s.type_source = 'user'; }
+        if (m.note && !s.note.includes(m.note)) s.note = s.note ? m.note + ' · ' + s.note : m.note;
+      });
+      const kept = app.filter((x) => !gone.has(x));
+
+      // Older runs typed in from Strava screenshots, hidden when the same run is in the app.
+      const csv = [];
+      (Array.isArray(runs) ? runs : []).forEach((r, i) => {
+        if (!r || !r.date) return;
+        const km = Number(r.distance_km);
+        const pace = Number(r.pace_s_per_km);
+        csv.push({
+          key: String(r.date).slice(0, 10) + '_strava_' + i, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', type_source: '',
+          distance_km: km, seconds: secsOf(r.time) || (km > 0 && pace > 0 ? Math.round(km * pace) : 0), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: pace,
+          note: String(r.note || ''), source: 'Strava screenshot', strava_id: '', start: '', strava: null, merged_keys: [],
+        });
+      });
+      const csvMatch = matchRuns(csv.map(toM), kept.map(toM));
+      csvMatch.forEach(([i, j]) => kept[j].merged_keys.push(csv[i].key));
+      const dupCsv = new Set(csvMatch.map(([i]) => i));
+
+      const rows = csv.filter((x, i) => !dupCsv.has(i)).concat(kept);
+      // Same day: earliest first by start time where there is one, so "the last run of the day" is stable.
+      const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+      return rows.sort((a, b) => cmp(a.date, b.date) || cmp(a.start, b.start) || cmp(a.key, b.key));
     },
   });
 
@@ -2853,19 +2981,29 @@
       const p = km > 0 && s > 0 ? fmtPace(s / km) + ' /km' : '';
       const top = mk('div', 'wl-h-top');
       const hms = s > 0 ? (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : String(Math.floor(s / 60))) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
-      top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '')));
+      const imported = !!(r.strava && typeof r.strava === 'object');
+      const from = imported ? (r.strava.id ? ' · Strava' : ' · watch file') : '';
+      top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '') + from));
       if (r.notes) top.append(mk('span', 'wl-h-note', String(r.notes)));
       item.append(top);
       const acts = mk('div', 'wl-h-acts');
+      const see = mk('button', 'wl-ghost', 'See');
+      see.type = 'button';
+      see.setAttribute('aria-label', 'See this run');
+      see.addEventListener('click', () => openRun(String(r.id)));
       const del = mk('button', 'wl-ghost', 'Delete');
       del.type = 'button';
       let armed = false;
       del.addEventListener('click', async () => {
-        if (!armed) { armed = true; del.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000); return; }
+        // An imported run is remembered as deleted first, so importing the same export again doesn't bring it back.
+        if (!armed) { armed = true; del.textContent = imported ? "Tap again: imports won't bring it back" : 'Tap again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000); return; }
         del.disabled = true;
-        try { const { db, uid } = await getDb(); await db.doc('data/users/' + uid + '/fitness/runs/' + String(r.id)).delete(); } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
+        try {
+          if (imported && window.bcRunImport) await window.bcRunImport.deleteRun(String(r.id));
+          else { const { db, uid } = await getDb(); await db.doc('data/users/' + uid + '/fitness/runs/' + String(r.id)).delete(); }
+        } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
       });
-      acts.append(del);
+      acts.append(see, del);
       item.append(acts);
       box.append(item);
     });
@@ -2962,7 +3100,7 @@
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
-  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'checkin', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
+  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'checkin', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan', 'run-import'];
   let curPage = 'home';
   // The button that was tapped, so going back Home can glow it.
   let lastTile = null;
@@ -3049,6 +3187,7 @@
     const from = curPage;
     if (from === 'home' && id !== 'home' && panes[paneIdx]) paneY[paneIdx] = panes[paneIdx].scrollTop;
     if (id !== 'home') openMenu(false);
+    if (id !== from && window.bcCloseRun) window.bcCloseRun();
     curPage = id;
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
     if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
@@ -3653,35 +3792,421 @@
     el.append(stats, grid, key);
   });
 
-  // ---------- Best efforts (Runs page) ----------
-  // Fastest time for each distance from any run at least that long, at that run's average pace.
-  // A faster stretch inside a longer run doesn't show here: there are no splits in the data.
-  const BEST_DIST = [[5, '5k'], [10, '10k'], [21.0975, 'Half marathon']];
+  // ---------- Run stats (Runs page + run sheet) ----------
+  // One normalised run list from all_runs (imported runs carry their `strava` detail: be best efforts, sp km splits,
+  // laps…; typed-in and screenshot runs have none). Dates are local 'YYYY-MM-DD'; date maths is on UTC midnights.
   const fmtHms = (s) => { const v = Math.round(s); const h = Math.floor(v / 3600); const m = Math.floor(v % 3600 / 60); const x = v % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); };
-  dash.draw('run-efforts', (el) => {
-    const { st, rows } = runRows();
-    el.replaceChildren();
-    if (st === 'loading') { el.append(mk('p', 'ft-note', 'Loading…')); return; }
-    if (st === 'error') { el.append(mk('p', 'ft-note', "Your runs didn't load.")); return; }
-    const grid = mk('div', 'be-grid');
-    BEST_DIST.forEach(([km, name]) => {
-      const ok = rows.filter((r) => r.km >= km - 0.05 && r.pace > 0);
-      const card = mk('div', 'ft-card be-card');
-      card.append(mk('span', 'ft-label', name));
-      if (!ok.length) { card.append(mk('span', 'be-big be-none', '—'), mk('span', 'ft-label', 'No run this long yet')); grid.append(card); return; }
-      const best = ok.reduce((a, b) => (b.pace < a.pace ? b : a));
-      const yr = new Date(best.t).getUTCFullYear() !== new Date(tParse(todayStr())).getUTCFullYear();
-      card.append(mk('span', 'be-big', fmtHms(best.pace * km)));
-      card.append(mk('span', 'ft-label', fmtPace(best.pace) + ' /km · ' + (yr ? fmtDay : fmtShort)(new Date(best.t)) + (best.km > km + 0.3 ? ', in a ' + fmtKg(best.km) + ' km run' : '')));
-      const recent = ok.filter((r) => r.t >= tParse(todayStr()) - 28 * DAY);
-      if (recent.length && !recent.includes(best)) {
-        const rb = recent.reduce((a, b) => (b.pace < a.pace ? b : a));
-        card.append(mk('span', 'be-sub', 'Last 4 weeks: ' + fmtHms(rb.pace * km)));
-      } else if (recent.includes(best)) card.append(mk('span', 'be-sub be-new', 'Set in the last 4 weeks'));
-      grid.append(card);
+  const MAX_MPS = 7.5; // faster than 2:13 /km is a GPS glitch
+  const rsIso = (t) => new Date(t).toISOString().slice(0, 10);
+  // Today in Europe/London, whatever zone the laptop or phone is set to.
+  const londonToday = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return todayStr(); } };
+  const weekStart = (ds) => { const t = tParse(ds); return rsIso(t - ((new Date(t).getUTCDay() + 6) % 7) * DAY); }; // Monday
+  const addDays = (ds, n) => rsIso(tParse(ds) + n * DAY);
+  const BE_STD = [[400, '400 m'], [805, '½ mile'], [1000, '1 km'], [1609, '1 mile'], [3219, '2 miles'], [5000, '5 km'], [10000, '10 km'], [15000, '15 km'], [16093, '10 miles'], [20000, '20 km'], [21097, 'Half marathon'], [30000, '30 km'], [42195, 'Marathon']];
+  const BE_LABEL = new Map(BE_STD);
+  const EST_MIN_M = 5000; // estimates from average pace only for 5 km and up
+  const RUN_TYPES = { Easy: 'Easy run', Quality: 'Quality run', Long: 'Long run', Other: 'Run' };
+
+  const normRun = (r) => {
+    const date = String(r.date || '').slice(0, 10);
+    const km = Number(r.distance_km);
+    const sec = Number(r.seconds) > 0 ? Number(r.seconds) : km * Number(r.pace_s_per_km);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(km > 0) || !(sec > 0)) return null;
+    const st = r.strava && typeof r.strava === 'object' ? r.strava : null;
+    const n = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+    const be = new Map();
+    if (st && !st.nb && Array.isArray(st.be)) st.be.forEach((e) => { const m = Number(e && e[0]); const s = Number(e && e[1]); if (BE_LABEL.has(m) && s > 0 && m <= km * 1000 * 1.02 && m / s <= MAX_MPS && !be.has(m)) be.set(m, s); });
+    const start = st && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(st.start || '')) ? String(st.start).slice(0, 16) : '';
+    return {
+      id: String(r.key || date), date, t: tParse(date), start: start || date + 'T12:00', hasStart: !!start,
+      src: st ? (st.id ? 'strava' : 'file') : 'manual', sid: st && st.id ? String(st.id) : '', nb: !!(st && st.nb),
+      km, sec, ela: st ? n(st.ela) : null, elev: st && !st.nb ? n(st.elev) : null,
+      name: st && st.name ? String(st.name) : '', type: String(r.type || ''), title: String(r.title || ''), note: String(r.note || ''),
+      hr: st ? n(st.hr) : null, hrMax: st ? n(st.hrMax) : null, spm: st ? n(st.spm) : null, cal: st ? n(st.cal) : null,
+      dev: st && st.dev ? String(st.dev) : '', sport: st && st.sport ? String(st.sport) : '',
+      be, sp: st && Array.isArray(st.sp) ? st.sp.filter((x) => Array.isArray(x) && x[0] > 0 && x[1] > 0) : null,
+      laps: st && Array.isArray(st.laps) ? st.laps.filter((x) => Array.isArray(x) && x[0] > 0 && x[1] > 0) : null,
+      source: String(r.source || ''), merged: Array.isArray(r.merged_keys) ? r.merged_keys : [],
+    };
+  };
+  // Real efforts come from the run's GPS (be). A run with none (typed in, screenshot, treadmill) gets estimates for
+  // 5 km and up from its average pace: an upper bound on his real time, so it may be the shown best, but it's always
+  // marked and never gets a medal.
+  const effortsOf = (run) => {
+    if (run.be && run.be.size) return [...run.be].map(([m, s]) => ({ m, s, est: false }));
+    const pace = run.sec / run.km;
+    return BE_STD.filter(([m]) => m >= EST_MIN_M && run.km * 1000 >= m * 0.99).map(([m]) => ({ m, s: Math.round(pace * m / 1000), est: true }));
+  };
+  // Own PR ranks at the time of each run: Map runId -> Map(metres -> 1|2|3). A tie doesn't beat an earlier time.
+  // Estimates count as earlier times to beat but never get a rank themselves.
+  const ownPrRanks = (runs) => {
+    const pool = new Map();
+    const out = new Map();
+    runs.forEach((run) => {
+      const effs = effortsOf(run);
+      const ranks = new Map();
+      effs.forEach(({ m, s, est }) => { const p = pool.get(m) || []; if (!est) { const rank = 1 + p.filter((x) => x <= s).length; if (rank <= 3) ranks.set(m, rank); } });
+      effs.forEach(({ m, s }) => { const p = pool.get(m) || []; p.push(s); p.sort((a, b) => a - b); pool.set(m, p.slice(0, 3)); });
+      if (ranks.size) out.set(run.id, ranks);
     });
-    el.append(grid, mk('p', 'ft-note', 'Worked out from each run\'s average pace, using runs at least that long. A faster stretch inside a longer run won\'t show, as Strava splits aren\'t logged here.'));
+    return out;
+  };
+  // Best efforts table: one row per standard distance done (real, or an estimate for 5 km+), plus the next one up.
+  const bestEffortsTable = (runs, today) => {
+    const yr = today.slice(0, 4);
+    const from28 = addDays(today, -27);
+    const better = (a, b) => (!a ? b : b.s < a.s || (b.s === a.s && a.est && !b.est) ? b : a);
+    const rows = new Map();
+    runs.forEach((run) => {
+      if (run.date > today) return;
+      effortsOf(run).forEach(({ m, s, est }) => {
+        const r = rows.get(m) || { m, label: BE_LABEL.get(m), n: 0, all: null, year: null, last28: null };
+        const e = { s, est, pace: s / (m / 1000), runId: run.id, date: run.date };
+        r.n += 1;
+        r.all = better(r.all, e);
+        if (run.date.slice(0, 4) === yr) r.year = better(r.year, e);
+        if (run.date >= from28) r.last28 = better(r.last28, e);
+        rows.set(m, r);
+      });
+    });
+    const list = BE_STD.filter(([m]) => rows.has(m)).map(([m]) => { const r = rows.get(m); r.newRecent = r.all.date >= from28; return r; });
+    const longestKm = runs.reduce((a, r) => (r.date <= today ? Math.max(a, r.km) : a), 0);
+    const next = BE_STD.find(([m]) => !rows.has(m) && m > longestKm * 1000);
+    return { rows: list, next: next ? { m: next[0], label: next[1], toGoKm: next[0] / 1000 - longestKm } : null };
+  };
+  const records = (runs, today) => {
+    const done = runs.filter((r) => r.date <= today);
+    if (!done.length) return [];
+    const maxBy = (arr, f) => arr.reduce((a, b) => (f(b) > f(a) ? b : a));
+    const out = [];
+    const lr = maxBy(done, (r) => r.km);
+    out.push({ key: 'longest', label: 'Longest run', km: lr.km, runId: lr.id, date: lr.date });
+    const lt = maxBy(done, (r) => r.sec);
+    out.push({ key: 'time', label: 'Longest time running', sec: lt.sec, runId: lt.id, date: lt.date });
+    const withElev = done.filter((r) => r.elev != null);
+    if (withElev.length) { const c = maxBy(withElev, (r) => r.elev); if (c.elev > 0) out.push({ key: 'climb', label: 'Biggest climb', m: c.elev, runId: c.id, date: c.date }); }
+    let fk = null;
+    done.forEach((r) => (r.sp || []).forEach(([d, s], i) => { if (d >= 990 && d <= 1010) { const p = s * 1000 / d; if (p >= 1000 / MAX_MPS && (!fk || p < fk.s)) fk = { s: p, runId: r.id, date: r.date, km: i + 1 }; } }));
+    if (fk) out.push({ key: 'kmsplit', label: 'Fastest km split', sec: Math.round(fk.s), splitNo: fk.km, runId: fk.runId, date: fk.date });
+    const group = (keyOf) => { const g = new Map(); done.forEach((r) => { const k = keyOf(r.date); const x = g.get(k) || { k, km: 0, n: 0 }; x.km += r.km; x.n += 1; g.set(k, x); }); return [...g.values()]; };
+    const weeks = group(weekStart);
+    const wk = maxBy(weeks, (w) => w.km);
+    out.push({ key: 'week', label: 'Most km in a week', km: wk.km, week: wk.k, n: wk.n });
+    const mo = maxBy(group((d) => d.slice(0, 7)), (w) => w.km);
+    out.push({ key: 'month', label: 'Most km in a month', km: mo.km, month: mo.k, n: mo.n });
+    const wn = maxBy(weeks, (w) => w.n);
+    if (wn.n > 1) out.push({ key: 'runsweek', label: 'Most runs in a week', n: wn.n, week: wn.k });
+    const ran = new Set(weeks.map((w) => w.k));
+    const thisWk = weekStart(today);
+    let cur = 0;
+    for (let w = ran.has(thisWk) ? thisWk : addDays(thisWk, -7); ran.has(w); w = addDays(w, -7)) cur += 1;
+    let best = 0; let run = 0; let prev = null;
+    [...ran].sort().forEach((w) => { run = prev && addDays(prev, 7) === w ? run + 1 : 1; best = Math.max(best, run); prev = w; });
+    out.push({ key: 'streak', label: 'Weeks in a row with a run', n: best, current: cur });
+    return out;
+  };
+  const periodRange = (period, today) => {
+    if (period === 'week') { const s = weekStart(today); const n = (tParse(today) - tParse(s)) / DAY; return { from: s, to: today, prevFrom: addDays(s, -7), prevTo: addDays(s, n - 7) }; }
+    if (period === 'month') {
+      const s = today.slice(0, 8) + '01';
+      const ps = rsIso(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 2, 1));
+      const lastPrev = addDays(s, -1);
+      const pt = ps.slice(0, 8) + today.slice(8, 10);
+      return { from: s, to: today, prevFrom: ps, prevTo: pt > lastPrev || isNaN(tParse(pt)) ? lastPrev : pt };
+    }
+    if (period === 'year') {
+      const y = +today.slice(0, 4);
+      let pt = (y - 1) + today.slice(4);
+      if (isNaN(tParse(pt)) || rsIso(tParse(pt)) !== pt) pt = (y - 1) + '-02-28';
+      return { from: y + '-01-01', to: today, prevFrom: (y - 1) + '-01-01', prevTo: pt };
+    }
+    return { from: '0000-01-01', to: today, prevFrom: null, prevTo: null };
+  };
+  const sumRuns = (runs, from, to) => {
+    const t = { runs: 0, km: 0, sec: 0, elev: 0, elevRuns: 0 };
+    runs.forEach((r) => { if (r.date < from || r.date > to) return; t.runs += 1; t.km += r.km; t.sec += r.sec; if (r.elev != null) { t.elev += r.elev; t.elevRuns += 1; } });
+    return t;
+  };
+  const totals = (runs, today, period) => {
+    const g = periodRange(period, today);
+    const cur = sumRuns(runs, g.from, g.to);
+    const prev = g.prevFrom ? sumRuns(runs, g.prevFrom, g.prevTo) : null;
+    let perWeek = null;
+    if (period === 'year' || period === 'all') {
+      const first = runs.find((r) => r.date >= g.from && r.date <= today);
+      if (first) { const wks = Math.max(1, Math.ceil((tParse(today) - tParse(weekStart(first.date)) + DAY) / (7 * DAY))); perWeek = { km: cur.km / wks }; }
+    }
+    return Object.assign({ period, from: g.from, to: g.to, prev, perWeek }, cur);
+  };
+  const effortTrend = (runs, m, today) => {
+    const out = [];
+    let best = Infinity;
+    runs.forEach((r) => {
+      if (r.date > today) return;
+      const e = effortsOf(r).find((x) => x.m === m);
+      if (!e) return;
+      const pb = e.s < best;
+      if (pb) best = e.s;
+      out.push({ t: r.t, date: r.date, s: e.s, est: e.est, runId: r.id, pb, best });
+    });
+    return out;
+  };
+
+  // One list + ranks, worked out once per data change and shared by every draw and the sheet.
+  let rsMemo = { src: null, out: null };
+  const runStats = () => {
+    const A = dash.data('all_runs');
+    const data = A.status === 'ok' && Array.isArray(A.data) ? A.data : [];
+    if (rsMemo.src !== data || !rsMemo.out) {
+      const runs = data.map(normRun).filter(Boolean).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      const byId = new Map(runs.map((r) => [r.id, r]));
+      runs.forEach((r) => r.merged.forEach((k) => { if (!byId.has(k)) byId.set(k, r); }));
+      rsMemo = { src: data, out: { runs, byId, ranks: ownPrRanks(runs) } };
+    }
+    return Object.assign({ st: A.status, today: londonToday() }, rsMemo.out);
+  };
+  const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  const MEDAL_SR = { 1: 'fastest ever at the time', 2: 'second fastest at the time', 3: 'third fastest at the time' };
+  const fmtDur = (s) => { const v = Math.round(s); const h = Math.floor(v / 3600); const m = Math.floor(v % 3600 / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; };
+  const fmtWhen = (ds, today) => (ds.slice(0, 4) === today.slice(0, 4) ? fmtShort : fmtDay)(new Date(tParse(ds)));
+  const rsChips = (opts, cur, onPick, label) => {
+    const g = mk('div', 'rs-chips'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', label);
+    opts.forEach(([v, text]) => {
+      const b = mk('button', 'rs-chip', text); b.type = 'button';
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v === cur));
+      b.addEventListener('click', () => onPick(v));
+      g.append(b);
+    });
+    return g;
+  };
+  const rsState = (el, st, runs) => {
+    el.replaceChildren();
+    if (st === 'loading') { el.append(mk('p', 'ft-note', 'Loading…')); return false; }
+    if (st === 'error') { el.append(mk('p', 'ft-note', "Your runs didn't load.")); return false; }
+    if (!runs.length) { el.append(mk('p', 'ft-note', 'No runs yet.')); return false; }
+    return true;
+  };
+  const rsUi = { period: 'week', scope: 'all', trendM: null };
+
+  // ---------- Totals ----------
+  dash.draw('run-totals', (el) => {
+    const { st, runs, today } = runStats();
+    if (!rsState(el, st, runs)) return;
+    const T = totals(runs, today, rsUi.period);
+    el.append(rsChips([['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All time']], rsUi.period, (v) => { rsUi.period = v; dash.draw('run-totals'); }, 'Totals for'));
+    const head = { week: 'This week, from ' + fmtShort(new Date(tParse(T.from))), month: d3.utcFormat('%B')(new Date(tParse(T.from))) + ' so far', year: T.from.slice(0, 4) + ' so far', all: 'Since your first run' }[rsUi.period];
+    el.append(mk('p', 'rs-cap', head));
+    const g = mk('div', 'rs-tiles');
+    const tile = (big, unit, small) => { const b = mk('div', 'rs-tile'); const v = mk('b', '', big); if (unit) v.append(mk('span', 'ft-unit', ' ' + unit)); b.append(v, mk('span', '', small)); g.append(b); };
+    tile(String(T.runs), '', T.runs === 1 ? 'run' : 'runs');
+    tile(fmtKm(T.km), 'km', 'distance');
+    tile(T.sec ? fmtDur(T.sec) : '0m', '', 'time running');
+    tile(T.elevRuns ? String(Math.round(T.elev)) : '—', T.elevRuns ? 'm' : '', T.elevRuns && T.elevRuns < T.runs ? 'climbed (' + T.elevRuns + ' of ' + T.runs + ' runs)' : 'climbed');
+    el.append(g);
+    if (T.prev) {
+      const d = T.km - T.prev.km;
+      const word = { week: 'last week', month: 'last month', year: 'last year' }[rsUi.period];
+      el.append(mk('p', 'rs-cmp' + (d > 0.05 ? ' rs-up' : ''), Math.abs(d) < 0.05 ? 'Same distance as this point ' + word + '.' : fmtKm(Math.abs(d)) + ' km ' + (d > 0 ? 'more than' : 'less than') + ' this point ' + word + '.'));
+    }
+    if (T.perWeek) el.append(mk('p', 'rs-cmp', 'About ' + fmtKm(T.perWeek.km) + ' km a week.'));
   });
+
+  // ---------- Best efforts ----------
+  dash.draw('run-efforts', (el) => {
+    const { st, runs, today, ranks } = runStats();
+    if (!rsState(el, st, runs)) return;
+    const tb = bestEffortsTable(runs, today);
+    const scopeName = [['all', 'All time'], ['year', today.slice(0, 4)], ['last28', 'Last 4 weeks']];
+    el.append(rsChips(scopeName, rsUi.scope, (v) => { rsUi.scope = v; dash.draw('run-efforts'); }, 'Best efforts from'));
+    const list = mk('ul', 'rs-be');
+    tb.rows.forEach((r) => {
+      const e = r[rsUi.scope];
+      const li = mk('li');
+      const b = mk(e ? 'button' : 'div', 'rs-be-row');
+      if (e) { b.type = 'button'; b.addEventListener('click', () => openRun(e.runId)); }
+      b.append(mk('span', 'rs-medal'), mk('span', 'rs-be-d', r.label));
+      if (!e) { b.append(mk('span', 'rs-be-t be-none', '—'), mk('span', 'rs-be-m', 'None ' + (rsUi.scope === 'year' ? 'this year' : 'in the last 4 weeks'))); li.append(b); list.append(li); return; }
+      const t = mk('span', 'rs-be-t', (e.est ? '≈ ' : '') + fmtHms(e.s));
+      if (e.est) t.append(mk('span', 'rs-est', 'est.'));
+      b.append(t, mk('span', 'rs-be-m', fmtPace(e.pace) + ' /km · ' + fmtWhen(e.date, today)));
+      if (rsUi.scope !== 'all' && r.all && r.all.s < e.s) b.append(mk('span', 'rs-be-x', 'Best ever ' + (r.all.est ? '≈ ' : '') + fmtHms(r.all.s)));
+      else if (rsUi.scope === 'all' && r.newRecent) b.append(mk('span', 'rs-be-x be-new', 'New in the last 4 weeks'));
+      const rk = !e.est && ranks.get(e.runId) && ranks.get(e.runId).get(r.m);
+      if (rk === 1 && rsUi.scope === 'all') { const md = b.querySelector('.rs-medal'); md.textContent = MEDAL[1]; md.setAttribute('aria-label', MEDAL_SR[1]); }
+      li.append(b); list.append(li);
+    });
+    if (tb.next) {
+      const li = mk('li'); const b = mk('div', 'rs-be-row rs-be-next');
+      b.append(mk('span', 'rs-medal'), mk('span', 'rs-be-d', tb.next.label), mk('span', 'rs-be-t be-none', '—'), mk('span', 'rs-be-m', fmtKm(tb.next.toGoKm) + ' km past your longest run'));
+      li.append(b); list.append(li);
+    }
+    el.append(list);
+    const hasEst = tb.rows.some((r) => r[rsUi.scope] && r[rsUi.scope].est);
+    const hasReal = runs.some((r) => r.be.size);
+    el.append(mk('p', 'ft-note', (hasReal ? 'The fastest stretch of each distance inside any run, from its GPS.' : 'Import your Strava runs to see your fastest stretch of each distance inside every run.') + (hasEst ? " ≈ est. is from a typed-in run's average pace: you ran at least that fast." : '') + ' Tap one to see the run.'));
+  });
+
+  // ---------- Best effort over time ----------
+  dash.draw('run-trend', (el) => {
+    const { st, runs, today } = runStats();
+    if (!rsState(el, st, runs)) return;
+    const tb = bestEffortsTable(runs, today);
+    const opts = tb.rows.filter((r) => r.n >= 2 && [1000, 1609, 5000, 10000, 21097].includes(r.m));
+    if (!opts.length) { el.append(mk('p', 'ft-note', 'Shows up once you have two runs of the same distance.')); return; }
+    if (!opts.some((r) => r.m === rsUi.trendM)) rsUi.trendM = (opts.find((r) => r.m === 5000) || opts[0]).m;
+    el.append(rsChips(opts.map((r) => [r.m, r.label]), rsUi.trendM, (v) => { rsUi.trendM = v; dash.draw('run-trend'); }, 'Distance'));
+    const pts = effortTrend(runs, rsUi.trendM, today);
+    const lab = opts.find((r) => r.m === rsUi.trendM).label;
+    el.append(mk('p', 'rs-cap', lab + ' times, run by run (faster is higher)'));
+    const box = mk('div', 'rs-trend-c'); el.append(box);
+    const W = Math.max(260, el.clientWidth || 340); const H = 190; const m = { t: 12, r: 12, b: 24, l: 50 };
+    const x = d3.scaleUtc().domain(d3.extent(pts, (p) => p.t)).range([m.l, W - m.r]);
+    if (pts[0].t === pts[pts.length - 1].t) x.domain([pts[0].t - 7 * DAY, pts[0].t + 7 * DAY]);
+    const [lo, hi] = d3.extent(pts, (p) => p.s); const pad = Math.max(10, (hi - lo) * 0.12);
+    const y = d3.scaleLinear().domain([hi + pad, lo - pad]).range([H - m.b, m.t]);
+    const svg = d3.select(box).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', '100%').attr('role', 'img')
+      .attr('aria-label', lab + ' best so far ' + fmtHms(pts[pts.length - 1].best) + ', from ' + pts.length + ' runs');
+    const span = x.domain()[1] - x.domain()[0];
+    svg.append('g').attr('class', 'ft-axis').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(4).tickFormat(d3.utcFormat(span > 300 * DAY ? '%b %Y' : '%-d %b')).tickSizeOuter(0));
+    svg.append('g').attr('class', 'ft-axis').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(4).tickFormat(fmtHms).tickSizeOuter(0));
+    const steps = pts.concat([{ t: Math.min(x.domain()[1], tParse(today)), best: pts[pts.length - 1].best }]);
+    svg.append('path').datum(steps).attr('class', 'rs-best-line').attr('d', d3.line().curve(d3.curveStepAfter).x((p) => x(p.t)).y((p) => y(p.best)));
+    svg.append('g').selectAll('circle').data(pts).join('circle')
+      .attr('class', (p) => 'rs-dot' + (p.est ? ' rs-dot-est' : '') + (p.pb ? ' rs-dot-pb' : ''))
+      .attr('cx', (p) => x(p.t)).attr('cy', (p) => y(p.s)).attr('r', (p) => (p.pb ? 5 : 3.5))
+      .on('click', (ev, p) => openRun(p.runId))
+      .append('title').text((p) => fmtWhen(p.date, today) + ': ' + (p.est ? '≈ ' : '') + fmtHms(p.s));
+    const key = mk('ul', 'ft-legend');
+    [['rs-k-dot', 'One run'], ['rs-k-pb', 'New best'], ['rs-k-line', 'Best so far']].concat(pts.some((p) => p.est) ? [['rs-k-est', 'Estimated from average pace']] : [])
+      .forEach(([c, t]) => { const li = mk('li'); li.append(mk('span', 'rs-k ' + c), document.createTextNode(t)); key.append(li); });
+    el.append(key);
+  });
+
+  // ---------- Records ----------
+  dash.draw('run-records', (el) => {
+    const { st, runs, today } = runStats();
+    if (!rsState(el, st, runs)) return;
+    const g = mk('div', 'rs-tiles rs-rec');
+    records(runs, today).forEach((r) => {
+      const big = r.key === 'longest' || r.key === 'week' || r.key === 'month' ? fmtKm(r.km) + ' km'
+        : r.key === 'time' ? fmtHms(r.sec) : r.key === 'climb' ? Math.round(r.m) + ' m'
+          : r.key === 'kmsplit' ? fmtPace(r.sec) + ' /km' : String(r.n);
+      const sub = r.key === 'week' || r.key === 'runsweek' ? 'Week of ' + fmtWhen(r.week, today) + (r.key === 'week' ? ' · ' + r.n + (r.n === 1 ? ' run' : ' runs') : '')
+        : r.key === 'month' ? d3.utcFormat('%B %Y')(new Date(tParse(r.month + '-01'))) + ' · ' + r.n + (r.n === 1 ? ' run' : ' runs')
+          : r.key === 'streak' ? (r.current ? 'Now on ' + r.current : 'No run yet this week or last')
+            : r.key === 'kmsplit' ? 'Km ' + r.splitNo + ', ' + fmtWhen(r.date, today) : fmtWhen(r.date, today);
+      const t = mk(r.runId ? 'button' : 'div', 'rs-tile');
+      if (r.runId) { t.type = 'button'; t.addEventListener('click', () => openRun(r.runId)); }
+      t.append(mk('span', 'rs-tl', r.label), mk('b', '', big), mk('span', '', sub));
+      g.append(t);
+    });
+    el.append(g);
+  });
+
+  // ---------- Run detail sheet ----------
+  // Same bottom sheet as "Your data" (bc-menu classes), its own element #run-sheet.
+  const runSheet = document.getElementById('run-sheet');
+  let runSheetFrom = null;
+  const runSheetOpen = (on) => {
+    if (!runSheet) return;
+    if (on) {
+      if (runSheet.hidden) runSheetFrom = document.activeElement;
+      setHid(runSheet, false); void runSheet.offsetWidth; runSheet.classList.add('bc-open');
+      const sh = runSheet.querySelector('.bc-sheet'); if (sh) sh.scrollTop = 0;
+      const d = runSheet.querySelector('.bc-done'); if (d) try { d.focus({ preventScroll: true }); } catch (e) { /* focus only */ }
+      return;
+    }
+    if (runSheet.hidden) return;
+    runSheet.classList.remove('bc-open');
+    if (runSheetFrom && runSheetFrom.isConnected) try { runSheetFrom.focus({ preventScroll: true }); } catch (e) { /* focus only */ }
+    setTimeout(() => { if (!runSheet.classList.contains('bc-open')) setHid(runSheet, true); }, reduceMotion() ? 0 : 260);
+  };
+  if (runSheet) {
+    runSheet.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => runSheetOpen(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !runSheet.hidden) runSheetOpen(false); });
+  }
+  // Opens a run by its all_runs key (or a hand-logged / screenshot key that was merged into an imported run).
+  // Returns false when the run isn't there.
+  function openRun(id) {
+    const { byId, ranks, today } = runStats();
+    const r = byId.get(String(id));
+    const body = document.getElementById('run-sheet-body');
+    if (!r || !body) return false;
+    body.replaceChildren();
+    document.getElementById('run-sheet-h').textContent = r.name || (r.type ? (RUN_TYPES[r.type] || r.type + ' run') : r.title || 'Run');
+    const hd = mk('p', 'rs-when', d3.utcFormat('%A %-d %B %Y')(new Date(r.t)) + (r.hasStart ? ', ' + r.start.slice(11, 16) : ''));
+    if (r.type) hd.append(mk('span', 'rs-tag', RUN_TYPES[r.type] || r.type));
+    body.append(hd);
+    const g = mk('div', 'rs-tiles rs-stats');
+    const tile = (big, small) => { const b = mk('div', 'rs-tile'); b.append(mk('b', '', big), mk('span', '', small)); g.append(b); };
+    tile(fmtKm(r.km) + ' km', 'distance');
+    tile(fmtHms(r.sec), r.src === 'manual' ? 'time' : 'moving time');
+    tile(fmtPace(r.sec / r.km) + ' /km', 'average pace');
+    if (r.elev != null) tile(Math.round(r.elev) + ' m', 'climbed');
+    if (r.hr) tile(Math.round(r.hr) + ' bpm', 'average heart rate' + (r.hrMax ? ' (max ' + Math.round(r.hrMax) + ')' : ''));
+    if (r.spm) tile(Math.round(r.spm) + ' spm', 'cadence');
+    if (r.ela && r.ela - r.sec >= 60) tile(fmtHms(r.ela), 'elapsed time');
+    if (r.cal) tile(String(Math.round(r.cal)), 'calories');
+    body.append(g);
+    if (r.sp && r.sp.length > 1) {
+      body.append(mk('h3', 'ft-sub', 'Splits'));
+      const avg = r.sec / r.km;
+      const pace = r.sp.map(([d, s]) => s / (d / 1000));
+      const speeds = pace.map((p) => 1 / p); const mx = Math.max(...speeds); const mn = Math.min(...speeds);
+      const tbl = mk('div', 'rs-splits'); tbl.setAttribute('role', 'table'); tbl.setAttribute('aria-label', 'Pace each km');
+      const hr = mk('div', 'rs-sp rs-sp-h'); hr.setAttribute('role', 'row');
+      ['Km', 'Pace', '', 'Elev', 'HR'].forEach((t) => { const c = mk('span', '', t); c.setAttribute('role', 'columnheader'); hr.append(c); });
+      tbl.append(hr);
+      const fastestFull = Math.min(...r.sp.map(([d], i) => (d >= 990 ? pace[i] : Infinity)));
+      r.sp.forEach(([d, s, ev, h], i) => {
+        const row = mk('div', 'rs-sp' + (pace[i] < avg ? ' rs-fast' : '') + (pace[i] === fastestFull ? ' rs-best' : '')); row.setAttribute('role', 'row');
+        const bar = mk('span', 'rs-bar'); const fill = mk('i');
+        fill.style.width = (mx === mn ? 100 : 30 + 70 * (speeds[i] - mn) / (mx - mn)).toFixed(1) + '%';
+        bar.append(fill);
+        [d >= 990 ? String(i + 1) : (d / 1000).toFixed(2), fmtPace(pace[i]), bar, ev == null ? '' : (ev > 0 ? '+' : '') + Math.round(ev), h ? String(Math.round(h)) : '']
+          .forEach((v) => { const c = typeof v === 'string' ? mk('span', '', v) : v; c.setAttribute('role', 'cell'); row.append(c); });
+        tbl.append(row);
+      });
+      body.append(tbl);
+    }
+    if (r.laps && r.laps.length > 1) {
+      body.append(mk('h3', 'ft-sub', 'Laps'));
+      const ul = mk('ul', 'rs-laps');
+      r.laps.forEach(([d, s, h], i) => ul.append(mk('li', '', (i + 1) + '. ' + (d >= 1000 ? fmtKm(d / 1000) + ' km' : Math.round(d) + ' m') + ' in ' + fmtHms(s) + ' · ' + fmtPace(s / (d / 1000)) + ' /km' + (h ? ' · ' + Math.round(h) + ' bpm' : ''))));
+      body.append(ul);
+    }
+    const effs = effortsOf(r);
+    if (effs.length) {
+      body.append(mk('h3', 'ft-sub', 'Best efforts'));
+      const rk = ranks.get(r.id) || new Map();
+      const ul = mk('ul', 'rs-be rs-be-run');
+      effs.forEach(({ m, s, est }) => {
+        const li = mk('li', 'rs-be-row');
+        const n = rk.get(m);
+        const md = mk('span', 'rs-medal', n ? MEDAL[n] : '');
+        if (n) md.setAttribute('aria-label', MEDAL_SR[n]);
+        li.append(md, mk('span', 'rs-be-d', BE_LABEL.get(m)), mk('span', 'rs-be-t', (est ? '≈ ' : '') + fmtHms(s)), mk('span', 'rs-be-m', fmtPace(s / (m / 1000)) + ' /km'));
+        ul.append(li);
+      });
+      body.append(ul);
+      if (effs[0].est) body.append(mk('p', 'ft-note', r.src === 'manual' ? 'Typed in, so there are no splits. These are from the average pace.' : 'No GPS for this run, so these are from the average pace.'));
+    }
+    const noteTxt = r.note || (r.src === 'manual' && !GENERIC_TITLE.test(r.title) && !/ run$/.test(r.title) ? r.title : '');
+    if (noteTxt) body.append(mk('p', 'rs-note', noteTxt));
+    const f = mk('div', 'rs-foot');
+    if (r.sid) {
+      const a = mk('a', 'rs-strava-link', 'View on Strava');
+      a.href = 'https://www.strava.com/activities/' + encodeURIComponent(r.sid); a.target = '_blank'; a.rel = 'noopener';
+      f.append(a);
+    }
+    const from = r.src === 'strava' ? 'Imported from your Strava export' : r.src === 'file' ? 'Imported from a watch file' : r.source === 'Strava screenshot' ? 'Typed in from a Strava screenshot' : 'Logged in Base Camp';
+    f.append(mk('span', 'rs-dev', from + (r.dev ? ' · recorded on ' + r.dev : '') + '.'));
+    body.append(f);
+    runSheetOpen(true);
+    return true;
+  }
+  window.bcOpenRun = openRun;
+  window.bcCloseRun = () => runSheetOpen(false);
 
   // ---------- Calendar ----------
   // Same colours as the rest of the app: lifts orange, runs blue.
@@ -3815,11 +4340,19 @@
           const card = mk('div', 'cal-card');
           const h = mk('div', 'cal-card-h');
           const title = r.type ? String(r.type) + ' run' : (String(r.title || '') || 'Run');
-          h.append(mk('b', '', title), mk('span', 'ft-label', r.source === 'Logged here' ? 'Logged in the tracker' : 'From Strava'));
+          h.append(mk('b', '', title), mk('span', 'ft-label', r.source === 'Logged here' ? 'Logged in the tracker' : r.source === 'Watch file' ? 'From a watch file' : 'From Strava'));
           card.append(h);
           const km = Number(r.distance_km);
           card.append(mk('div', 'cal-ex-s', (isFinite(km) ? fmtKm(km) + ' km' : '') + (r.time ? ' in ' + String(r.time) : '') + (r.pace ? ', ' + String(r.pace) + ' /km' : '')));
           if (r.note) card.append(mk('p', 'cal-note', String(r.note)));
+          // Tap the run for its splits and best efforts.
+          card.classList.add('cal-run', 'rs-tap');
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-label', title + ', ' + (isFinite(km) ? fmtKm(km) + ' km' : '') + '. Open the run');
+          card.append(mk('span', 'cal-run-go', 'See the run ›'));
+          card.addEventListener('click', () => openRun(r.key));
+          card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRun(r.key); } });
           det.append(card);
         });
       };
@@ -3841,6 +4374,8 @@
 <script src="vendor/supabase.js"></script>
 <script src="app/config.js"></script>
 <script src="app/sync.js"></script>
+<script src="app/runfiles.js"></script>
+<script src="app/runimport.js"></script>
 <script>
   window.baseCamp.start();
   if ('serviceWorker' in navigator) {

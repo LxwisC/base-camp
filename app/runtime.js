@@ -20,10 +20,12 @@
     foods: 'foods',
     nutrition: 'nutrition',
     meals: 'meals',
+    strava_meta: 'strava',
   };
   // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
-  // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods).
-  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals'];
+  // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods);
+  // strava: imported runs deleted here (ignore_<id>), so a later import of the same Strava export skips them.
+  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals', 'strava'];
 
   // ---------- Storage ----------
   const lsGet = (k, fallback) => {
@@ -264,6 +266,20 @@
   const listeners = [];
   const notify = (coll, id) => { const d = store[coll][id]; listeners.forEach((fn) => { try { fn(coll, id, d === undefined ? null : clone(d)); } catch (e) { console.error(e); } }); };
   const db = {
+    // Many writes at once (a run import): each collection is saved once and the page redraws once,
+    // instead of once per doc. ops: [{ path, data }], data null = delete. All or nothing on this phone.
+    async writeMany(ops) {
+      const list = (Array.isArray(ops) ? ops : []).map((o) => Object.assign(parsePath(o.path), { data: o.data == null ? null : clone(o.data) }));
+      if (!list.length) return 0;
+      const before = {};
+      list.forEach(({ coll }) => { if (!before[coll]) before[coll] = Object.assign({}, store[coll]); });
+      list.forEach(({ coll, id, data }) => { if (data == null) delete store[coll][id]; else store[coll][id] = data; });
+      try { Object.keys(before).forEach(saveColl); }
+      catch (e) { Object.keys(before).forEach((c) => { store[c] = before[c]; try { saveColl(c); } catch (x) { /* as it was */ } }); throw e; }
+      changed();
+      list.forEach(({ coll, id }) => notify(coll, id));
+      return list.length;
+    },
     doc(path) {
       const { coll, id } = parsePath(path);
       return {
