@@ -26,7 +26,7 @@
     --heather: #594661; --heather-ink: #c0a3c7;
     --pine: #2a5041; --pine-ink: #86ba9f;
     --loch: #2c5559; --loch-ink: #86b9bb;
-    --madder: #70343f; --madder-ink: #c9848d;
+    --madder: #70343f; --madder-ink: #c4807c;
     --ochre: #6b4c18; --ochre-ink: #d6aa5c;
     --bark: #4a3a2e; --bark-ink: #c8ab91;
     --cat-1: #cf7550; --cat-2: #6f9dbd; --cat-3: #dcb765; --cat-4: #6f9f78; --cat-5: #b795bf; --cat-6: #96775f;
@@ -108,6 +108,19 @@
 .ft-how summary::after { content: '+'; margin-left: 6px; font-size: 1.2em; line-height: 1; }
 .ft-how[open] summary::after { content: '−'; }
 .ft-how p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; }
+
+/* ---------- Boxes you type in: readable hint text and a ring in the page's colour ---------- */
+:is(.ft-input, .bc-field)::placeholder { color: var(--color-fg-muted); opacity: 1; }
+:is(.ft-input, .bc-field, .dash-select):focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.wl-set .wl-kgbox .wl-kg:focus { outline: none; }
+.wl-kgbox:focus-within { box-shadow: 0 0 0 1px var(--accent); }
+
+/* A workout you've started, on Today. */
+.ft-prog { align-self: flex-start; padding: 4px 10px; border-radius: var(--r-pill); background: var(--clay); color: #fff; font-weight: 600; }
+
+/* Weigh-in rows are tall enough for a full-size Remove. */
+#bodyweight .ft-table td { height: 44px; }
+#plan-split-title + .ft-note { margin-bottom: 10px; }
 
 /* Checkpoints on the opening screen, in the same pigments. */
 .bc-splash .cp circle[cx="120"] { fill: #b4532f; } .bc-splash .cp circle[cx="238"] { fill: #a94f5b; } .bc-splash .cp circle[cx="160"] { fill: #4c7390; }

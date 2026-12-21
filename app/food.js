@@ -541,6 +541,7 @@
         await put('food_log', id, doc);
         ids.push(id);
       }
+      st.flash = '';
       st.undo = { ids, day: ds, text: 'Added ' + t.name + ' to ' + MEAL_NAME[meal].toLowerCase() + ' (' + fmtInt(tplTotal(t).kcal || 0) + ' kcal).', until: Date.now() + 8000 };
     } catch (x) {
       st.undo = null;
@@ -1249,7 +1250,7 @@
       mk('p', '', 'The smart target starts at the number below. Each Monday it moves by up to 150 kcal, based on your weigh-ins and food log, to hold the pace you pick.'),
       mk('p', '', 'A run adds the calories per km below, using the logged run, or the planned one until you log it. Protein and fat stay put; carbs take the rest.'));
     box.append(how);
-    const form = mk('form', 'ft-form');
+    const form = mk('form', 'ft-form fd-tform');
     const f = (label, name, val) => { const l = mk('label', 'ft-field', label); const i = mk('input', 'ft-input ft-input-kg'); i.name = name; i.inputMode = 'decimal'; i.value = String(val); l.append(i); return l; };
     const smartOn = s.smart !== false;
     const sl = mk('label', 'ft-field fd-check');
