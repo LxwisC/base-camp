@@ -4108,6 +4108,7 @@
         workouts_logged_in_tracker: w.map((x) => Object.assign({}, x, { exercises: asList(x.exercises) })).sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)),
         runs_logged_in_tracker: rl.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), runs_all_including_strava: r, weighins: b.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), exercise_swaps: s,
         body_measurements: ((dash.data('body') || {}).data || []),
+        app_settings: ((dash.data('settings') || {}).data || []),
         food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []), meal_templates: ((dash.data('meals') || {}).data || []),
       }, null, 2);
       return { filename: 'fitness-tracker-' + stamp + '.json', data };
@@ -4201,10 +4202,11 @@
       det.append(sum);
       if (p.lift && WL_PLAN[p.lift]) {
         const ul = mk('ul', 'plan-ex');
+        const day = new Date(WL_START + ((w - 1) * 7 + ((dow + 6) % 7)) * DAY).toISOString().slice(0, 10);
         wlFresh(p.lift).forEach((ex) => {
           const li = mk('li');
           li.append(mk('b', '', ex.name));
-          const tg = wlTarget(ex.code, new Date(WL_START + (w - 1) * 7 * DAY).toISOString().slice(0, 10));
+          const tg = wlShow(ex, day, '', window.bcGym.gymOf(day));
           if (tg) li.append(document.createTextNode(': ' + tg));
           if (ex.orig) li.append(mk('div', 'ft-label', 'Swapped in for ' + ex.orig));
           ul.append(li);

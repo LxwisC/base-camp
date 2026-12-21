@@ -344,7 +344,8 @@
     const drops = []; const ups = [];
     L.exercises.filter((ex) => MAIN_LIFTS.includes(ex)).forEach((ex) => {
       const g = L.lastGym(ex, e); const a = L.bestIn(ex, addDays(m, -7), e, true, g); const b = L.bestIn(ex, addDays(m, -21), addDays(m, -8), true, g);
-      if (a && b) { const c = (a - b) / b * 100; if (c <= -3) drops.push({ ex, c }); else if (c >= 3) ups.push({ ex, c }); }
+      // A bench done as planned isn't a drop: after a lighter week it's a lighter-looking set than the one before.
+      if (a && b) { const c = (a - b) / b * 100; if (c <= -3 && bench.some((x) => x.ex === ex && x.asPlanned)) return; if (c <= -3) drops.push({ ex, c }); else if (c >= 3) ups.push({ ex, c }); }
     });
 
     // Running.
