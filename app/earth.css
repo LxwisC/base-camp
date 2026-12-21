@@ -1,1 +1,113 @@
-/* Earthy look: palette, contour lines and page headers. Loaded last. */
+/* Earthy look: palette, contour lines and page headers. Loaded last.
+   Every colour in the app comes from the pigments below. Each has two forms:
+   --clay is the solid colour (white text sits on it), --clay-ink is for lines, dots and text on the page background. */
+:root {
+  --clay: #a2482b; --clay-ink: var(--clay);
+  --slate: #45637a; --slate-ink: var(--slate);
+  --moss: #5f6b32; --moss-ink: var(--moss);
+  --heather: #6f5773; --heather-ink: var(--heather);
+  --pine: #33614e; --pine-ink: var(--pine);
+  --loch: #35686c; --loch-ink: var(--loch);
+  --madder: #8b4150; --madder-ink: var(--madder);
+  --ochre: #86601c; --ochre-ink: var(--ochre);
+  --bark: #4b392d; --bark-ink: var(--bark);
+  /* What means what. */
+  --c-lift: var(--clay-ink); --c-run: var(--slate-ink); --c-bench: var(--madder-ink); --c-bw: var(--pine-ink);
+  /* Muscle groups in the volume chart: chest, back, shoulders, biceps, triceps, legs. */
+  --cat-1: #a2482b; --cat-2: #45708f; --cat-3: #c79a3a; --cat-4: #4d7a55; --cat-5: #a07aa8; --cat-6: #5d4636;
+  /* The page's own colour: --accent for lines and text, --accent-fill under white text, --accent-2 for a second series. */
+  --accent: var(--pine-ink); --accent-fill: var(--pine); --accent-2: var(--ochre-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --clay: #853b23; --clay-ink: #d0865f;
+    --slate: #385265; --slate-ink: #93b3c9;
+    --moss: #4b5629; --moss-ink: #b0ba74;
+    --heather: #594661; --heather-ink: #c0a3c7;
+    --pine: #2a5041; --pine-ink: #86ba9f;
+    --loch: #2c5559; --loch-ink: #86b9bb;
+    --madder: #70343f; --madder-ink: #c9848d;
+    --ochre: #6b4c18; --ochre-ink: #d6aa5c;
+    --bark: #4a3a2e; --bark-ink: #c8ab91;
+    --cat-1: #cf7550; --cat-2: #6f9dbd; --cat-3: #dcb765; --cat-4: #6f9f78; --cat-5: #b795bf; --cat-6: #96775f;
+  }
+}
+.t-workout { --t1: var(--clay); } #log-workout { --accent: var(--clay-ink); --accent-fill: var(--clay); --accent-2: var(--slate-ink); }
+.t-run { --t1: var(--slate); } #log-run { --accent: var(--slate-ink); --accent-fill: var(--slate); --accent-2: var(--ochre-ink); }
+.t-food { --t1: var(--moss); } #food { --accent: var(--moss-ink); --accent-fill: var(--moss); --accent-2: var(--clay-ink); }
+.t-cal { --t1: var(--heather); } #calendar { --accent: var(--heather-ink); --accent-fill: var(--heather); --accent-2: var(--ochre-ink); }
+.t-bw { --t1: var(--pine); } #bodyweight { --accent: var(--pine-ink); --accent-fill: var(--pine); --accent-2: var(--ochre-ink); }
+.t-runs { --t1: var(--loch); } #runs { --accent: var(--loch-ink); --accent-fill: var(--loch); --accent-2: var(--ochre-ink); }
+.t-lifts { --t1: var(--madder); } #lifts { --accent: var(--madder-ink); --accent-fill: var(--madder); --accent-2: var(--slate-ink); }
+.t-plan { --t1: var(--ochre); } #plan { --accent: var(--ochre-ink); --accent-fill: var(--ochre); --accent-2: var(--slate-ink); }
+.t-check { --t1: var(--bark); } #checkin { --accent: var(--bark-ink); --accent-fill: var(--bark); --accent-2: var(--moss-ink); }
+
+/* ---------- Home buttons ---------- */
+/* One map (contours.svg), and each button is a window on a different hill. The flat colour covers the corner the text sits in. */
+.ft-nav .ft-tile { background: linear-gradient(20deg, var(--t1) var(--clear, 32%), color-mix(in srgb, var(--t1) 45%, transparent) 60%, transparent 82%), url("contours.svg") var(--map, 0 0), var(--t1); }
+.t-workout { --map: right -52px top -28px; }
+.t-run { --map: right -59px top -248px; }
+.t-food { --map: right -584px top -178px; }
+.t-cal { --map: right -362px top -183px; }
+.t-bw { --map: right -456px top -84px; }
+.t-runs { --map: right -82px top -471px; }
+.t-lifts { --map: right -202px top -504px; }
+.t-plan { --map: right -672px top -6px; }
+.t-check { --map: right 50px top -396px; }
+.ft-tile-i { width: 28px; height: 28px; padding: 0; background: none; border-radius: 0; stroke-width: 1.7; }
+.ft-tile-main .ft-tile-i { width: 34px; height: 34px; }
+.ft-nav .ft-tile-s, .ft-nav .ft-tile-s.ft-live { font-size: 13px; opacity: 1; }
+
+@media (max-height: 720px) { .ft-nav .ft-tile:not(.ft-tile-wide) { --clear: 44%; } }
+
+/* ---------- Page titles: a ridge line in the page's colour ---------- */
+.ft-page:not(.ft-home) > h2, .bc-pane .ft-section > h2 { display: block; font: 400 var(--cds-font-size-title)/1.1 var(--font-anthropic-serif); letter-spacing: -0.01em; }
+.ft-page:not(.ft-home) > h2 { margin-bottom: 14px; }
+.ft-page > h2::after, .bc-pane .ft-section > h2::after { content: ''; display: block; height: 14px; margin-top: 5px; background: var(--accent);
+  --ridge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='14' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 10.5l14-2.7l8-1.4l14 1.5l12 2.1l6-2.8l7-4.4l4 4.0l4 3.6l8-1.9l5-3.2l4 1.3l4 2.2l10-1.6l12-2.0l11 2.6l8 2.3q20-1.4 40 0l4-1.9l5-2.4l10 1.0l9 1.5q14-1.4 28 0l9-3.4l13-2.1l9 3.3l5 2.9l12-2.0l10-2.6l9 1.8l10 3.2l5-2.3l4-4.1l12 4.7l14 3.5l8-2.2l5-2.0l13 0.7l13 0.9q20-1.4 40 0l7-0.6l10-0.8l3 0.6l5 0.6q20-1.4 40 0l8-0.7l9-1.2l6 2.4l8 1.7l12-5.0l10-2.3l6 3.5l8 5.0l6-3.4l7-2.3l7 2.7l7 2.3q8-1.4 16 0l5-3.6l4-4.3l16 3.6l10 2.5q8-1.4 16 0l5-3.7l4-2.4l5 2.7l3 3.5q14-1.4 28 0l9-2.0l13-2.7l12 2.2l7 3.5q14-1.4 28 0l10-2.7l7-1.9l9 2.7l5 2.3l7-2.1l10-1.4l12 0.6l14 0.9q14-1.4 28 0l11-1.6l6-0.9l9 2.6l5 2.7l5-3.1l4-1.6l14 1.9l12 1.9l5-5.6l4-1.9l13 5.3l13 2.9l12-3.5l10-2.8l3 1.7l5 3.0l5-3.3l4-1.3l9 2.8l10 4.1l6-4.1l7-1.6l13 3.5l13 2.2q14-1.4 28 0l6-2.9l7-2.1l8 1.2l11 1.2l6-1.5l3-1.7l7 2.0l7 0.8l12-1.5l10-1.7l18 1.6l19 4.2'/%3E%3C/svg%3E");
+  -webkit-mask: var(--ridge) var(--ridge-x, 0) 0 repeat-x; mask: var(--ridge) var(--ridge-x, 0) 0 repeat-x; }
+.bc-pane .ft-section > h2::after { background: color-mix(in srgb, var(--color-fg) 45%, transparent); }
+#log-run { --ridge-x: -130px; } #food { --ridge-x: -260px; } #calendar { --ridge-x: -390px; } #bodyweight { --ridge-x: -520px; } #runs { --ridge-x: -610px; }
+#lifts { --ridge-x: -700px; } #plan { --ridge-x: -790px; } #checkin { --ridge-x: -880px; } #this-week { --ridge-x: -200px; } #today { --ridge-x: -460px; }
+
+/* ---------- Fewer boxes: plain figures sit on the page, boxes are for things you tap ---------- */
+#bodyweight-cards, #run-cards, #lift-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+:is(#bodyweight-cards, #run-cards, #lift-cards, .be-grid) > .ft-card, #checkin .ck-card, #food .fd-sum { padding: 12px 0; border: 0; border-top: 1px solid var(--color-border-line); border-radius: 0; background: none; }
+/* No rule above the first row: the title or heading already marks it. */
+:is(#bodyweight-cards, #run-cards, #lift-cards) > .ft-card:nth-child(-n+2), #run-efforts .be-card, .hm-stats > .hm-stat { border-top: 0; padding-top: 2px; }
+#food .fd-sum { border-top: 0; padding-top: 4px; }
+.be-grid, .hm-stats { gap: 14px; }
+.gp { gap: 24px; padding: 4px 0 0; border: 0; background: none; }
+.gp-track, .fd-track, .ck-track { background: color-mix(in srgb, var(--color-fg) 11%, transparent); }
+.ag { gap: 0; }
+.ag-day { padding: 11px 0; border: 0; border-bottom: 1px solid var(--color-border-line); border-radius: 0; background: none; }
+.ag-day:last-child { border-bottom: 0; }
+.ag-day.ag-today { margin: 6px -4px; padding: 11px 12px 11px 3px; border: 1.5px solid var(--c-lift); border-radius: var(--r-card); background: color-mix(in srgb, var(--c-lift) 7%, var(--color-panel)); }
+#calendar > .cal-key { margin-bottom: 10px; }
+.cal-det .cal-card { padding: 12px 0; border: 0; border-bottom: 1px solid var(--color-border-line); border-radius: 0; background: none; }
+
+/* ---------- Check-in suggestions: a mark for what kind it is, no coloured edge ---------- */
+.ck-sugs { gap: 0; }
+.ck-sug { position: relative; margin: 0; padding: 10px 0 10px 34px; line-height: 1.4; font-size: 15px; }
+.ck-sug::before { content: '→'; position: absolute; left: 0; top: 10px; width: 22px; height: 22px; border-radius: 50%; color: var(--color-bg); background: var(--accent); font: 700 13px/22px var(--font-anthropic-sans); text-align: center; }
+.ck-sug.ck-warn::before { content: '!'; background: var(--color-warn); }
+.ck-sug.ck-good::before { content: '✓'; background: var(--color-ok); }
+.ck-sug.ck-info::before { content: 'i'; background: var(--color-fg-muted); }
+.ck-stat.ck-warn .ck-big::after { content: ' !'; }
+.ck-stat.ck-ok .ck-big::after { content: ' ✓'; font-size: 0.8em; }
+
+/* ---------- Small-looking controls still get a 44px touch area ---------- */
+.bc-tab, .ft-del, .wl-ghost { position: relative; }
+.bc-tab::after, .ft-del::after, .wl-ghost::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.ft-details summary { min-height: 44px; align-content: center; }
+
+/* ---------- "How this works" ---------- */
+.ft-details.ft-how { margin-top: 10px; }
+.ft-how summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; list-style: none; }
+.ft-how summary::-webkit-details-marker { display: none; }
+.ft-how summary::after { content: '+'; margin-left: 6px; font-size: 1.2em; line-height: 1; }
+.ft-how[open] summary::after { content: '−'; }
+.ft-how p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; }
+
+/* Checkpoints on the opening screen, in the same pigments. */
+.bc-splash .cp circle[cx="120"] { fill: #b4532f; } .bc-splash .cp circle[cx="238"] { fill: #a94f5b; } .bc-splash .cp circle[cx="160"] { fill: #4c7390; }
