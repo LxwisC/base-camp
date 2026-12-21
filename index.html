@@ -1359,7 +1359,7 @@
   // lasts the day, or 4 hours past the last touch if that runs over midnight, so a new entry never lands on an old date.
   const dayBoxes = [];
   const dayBox = (el, onRoll) => {
-    const b = { picked: false, on: '', at: 0, lapsed: null };
+    const b = { picked: false, on: '', at: 0, lapsed: null, editing: () => false };
     b.pick = () => { b.picked = true; b.on = todayStr(); b.at = Date.now(); };
     b.roll = () => {
       const t = todayStr();
@@ -1369,7 +1369,8 @@
       if (onRoll) onRoll();
     };
     b.clear = () => { b.picked = false; b.roll(); };
-    const own = () => { if (el.value && el.value !== todayStr()) b.pick(); else b.picked = false; if (onRoll) onRoll(); };
+    // While an entry is being edited its date always counts as picked, or it would move on to the next day at midnight.
+    const own = () => { if (el.value && (el.value !== todayStr() || b.editing())) b.pick(); else b.picked = false; if (onRoll) onRoll(); };
     el.addEventListener('input', own);
     el.addEventListener('change', own);
     el.addEventListener('focus', () => { const t = todayStr(); if (el.max !== t) el.max = t; });
@@ -1499,6 +1500,7 @@
       dash.draw('waist');
     };
     freshWaist = () => { waist.edit = ''; waist.open = false; cmEl.value = ''; setMsg('#waist-unsaved', false); day.clear(); show(); };
+    day.editing = () => !!waist.edit;
     day.lapsed = () => { if (waist.edit) freshWaist(); };
     startWaistEdit = (r) => {
       waist.edit = r.date;
@@ -3394,6 +3396,7 @@
     };
     runEditing = () => (edit ? edit.id : '');
     freshRun = () => { if (edit) endEdit(); typePicked = false; day.clear(); };
+    day.editing = () => !!edit;
     day.lapsed = () => { if (edit) endEdit(); };
     startRunEdit = (r) => {
       const data = Object.assign({}, r);
@@ -3455,7 +3458,7 @@
     });
   });
 
-  let runGone = null;
+  let runGone = [];
   dash.draw('run-hist', (box) => {
     const R = dash.data('run_log');
     box.replaceChildren();
@@ -3466,8 +3469,8 @@
       .sort((a, b) => (String(a.date) !== String(b.date) ? (String(a.date) < String(b.date) ? 1 : -1) : (String(a.savedAt || '') < String(b.savedAt || '') ? 1 : -1)));
     box.append(mk('h3', 'ft-sub', 'Your runs'));
     // A run just deleted keeps its place in the list for a moment, with an Undo.
-    if (runGone && rows.some((r) => String(r.id) === runGone.id)) runGone = null;
-    if (runGone) { const k = rows.findIndex((r) => String(r.date) < runGone.date); rows.splice(k < 0 ? rows.length : k, 0, runGone); }
+    runGone = runGone.filter((g) => !rows.some((r) => String(r.id) === g.id));
+    runGone.forEach((g) => { const k = rows.findIndex((r) => String(r.date) < g.date); rows.splice(k < 0 ? rows.length : k, 0, g); });
     if (!rows.length) { box.append(mk('p', 'ft-note', 'Runs you log here show up on the Runs page.')); return; }
     const shownN = window.bcRunN || 6;
     const hiddenN = rows.length - shownN;
@@ -3503,15 +3506,15 @@
       del.setAttribute('aria-label', 'Delete run on ' + dowTxt(r.date));
       del.addEventListener('click', async () => {
         del.disabled = true;
-        const was = runGone;
+        let gone = null;
         try {
           const snap = await snapDocs('runs', [String(r.id)]);
-          const gone = { id: String(r.id), date: String(r.date), snap, text: 'Deleted ' + fmtKm(km) + ' km on ' + dowTxt(r.date) + '.' };
-          runGone = gone;
+          gone = { id: String(r.id), date: String(r.date), snap, text: 'Deleted ' + fmtKm(km) + ' km on ' + dowTxt(r.date) + '.' };
+          runGone.push(gone);
           await (await fitDoc('runs', String(r.id))).delete();
           if (runEditing() === String(r.id)) freshRun();
-          setTimeout(() => { if (runGone === gone) { runGone = null; dash.draw('run-hist'); } }, 15000);
-        } catch (e) { runGone = was; del.disabled = false; del.textContent = "Couldn't delete"; }
+          setTimeout(() => { if (runGone.includes(gone)) { runGone = runGone.filter((g) => g !== gone); dash.draw('run-hist'); } }, 15000);
+        } catch (e) { runGone = runGone.filter((g) => g !== gone); del.disabled = false; del.textContent = "Couldn't delete"; }
       });
       acts.append(ed, del);
       item.append(acts);
