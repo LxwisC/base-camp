@@ -2080,12 +2080,10 @@
   const wlDeload = (date) => [4, 8].includes(wlWeek(date));
   const wlKgTxt = (v) => String(Math.round(Number(v) * 100) / 100);
   const wlSkip = () => (wl.state && wl.state.editing ? String(wl.state.origId || '') : '');
-  const wlNudge = (ex, date, skipId) => {
-    if (!ex || !ex.name || wlDeload(date)) return null;
-    const rg = wlRange(ex.code);
-    if (!rg) return null;
+  // The last non-deload session of a lift in the past 8 weeks: its date, heaviest weight and working sets (within 90% of it).
+  const wlLastWork = (ex, date, skipId) => {
+    if (!ex || !ex.name) return null;
     const bw = WL_BW.includes(ex.name);
-    if (bw && !WL_NUDGE_BW.includes(ex.name)) return null;
     const L = dash.data('lifts');
     const G = dash.data('logged_sets');
     const rows = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
@@ -2098,9 +2096,38 @@
     if (!bw && !day.some((r) => Number(r.weight_kg) > 0)) return null;
     const top = Math.max(...day.map(kgOf).filter((k) => k >= 0));
     const work = day.filter((r) => kgOf(r) >= top * 0.9);
+    return { d, top, work, bw };
+  };
+  const wlNudge = (ex, date, skipId) => {
+    if (!ex || !ex.name || wlDeload(date)) return null;
+    const rg = wlRange(ex.code);
+    if (!rg) return null;
+    const bw = WL_BW.includes(ex.name);
+    if (bw && !WL_NUDGE_BW.includes(ex.name)) return null;
+    const lw = wlLastWork(ex, date, skipId);
+    if (!lw) return null;
+    const { top, work, d } = lw;
     if (!work.length || !work.every((r) => Number(r.reps) >= rg.hi)) return null;
     const kg = Math.round((top + wlStep(ex.name)) * 100) / 100;
     return { kg, from: top, hi: rg.hi, date: d, text: 'Add weight: you hit ' + rg.hi + ' reps on every set last time, so try ' + (bw ? 'bw + ' : '') + wlKgTxt(kg) + ' kg' };
+  };
+  // Target line in the logger and on Today. Only key lifts get a weight (Lewis, 21 Dec 2026: fixed start weights he's
+  // long past were off-putting). For those the plan's "start X kg" becomes "aim Y kg": the nudge weight once every working
+  // set hit the top of the range, else last session's working weight, else the plan's start. Other lifts show sets × reps
+  // only, and the "To beat, last time" line under it still says what he did.
+  const WL_KEY = ['Bench press', 'Paused bench press', 'Lat pulldown', 'Squat', 'Leg press', 'Incline dumbbell press', 'High T-bar row', 'Machine shoulder press'];
+  const wlShow = (ex, date, skipId) => {
+    const code = ex && ex.code;
+    if (code === 'bench' || code === 'paused') return wlTarget(code, date);
+    const base = String(code || '');
+    if (!/, start [\d.]+ kg$/.test(base)) return base;
+    const reps = base.replace(/, start [\d.]+ kg$/, '');
+    if (!WL_KEY.includes(ex.name)) return reps;
+    const n = wlNudge(ex, date, skipId);
+    if (n) return reps + ', aim ' + wlKgTxt(n.kg) + ' kg';
+    const lw = wlLastWork(ex, date, skipId);
+    if (lw && lw.top > 0) return reps + ', aim ' + wlKgTxt(lw.top) + ' kg';
+    return base;
   };
   // A workout edited from a session that's no longer in the plan (like Legs A) keeps its own session.
   const wlSess = (st) => (st.session === 'other' && st.keepSession ? String(st.keepSession) : st.session);
@@ -2349,7 +2376,7 @@
           const nm = mk('div', 'wl-name');
           nm.append(mk('span', 'wl-grip', '⠿'), document.createTextNode(ex.name));
           t.append(nm);
-          const tg = wlTarget(ex.code, st.date);
+          const tg = wlShow(ex, st.date, wlSkip());
           if (tg) t.append(mk('div', 'wl-tgt', tg));
           t.append(mk('div', 'wl-last', wlLast(ex.name, st.date)));
           const ndg = mk('button', 'wl-nudge');
@@ -3168,7 +3195,7 @@
       const ul = mk('ul', 'ft-today-list');
       let ups = 0;
       wlFresh(plan.lift).forEach((ex) => {
-        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlTarget(ex.code, ds); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
+        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlShow(ex, ds); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
         const n = lifts.has(ds) ? null : wlNudge(ex, ds);
         if (n) { ups += 1; li.append(document.createTextNode(' '), mk('span', 'ft-up', '↑ ' + (WL_BW.includes(ex.name) ? 'bw + ' : '') + wlKgTxt(n.kg) + ' kg')); }
         ul.append(li);
