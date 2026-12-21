@@ -2260,7 +2260,7 @@
         // A draft from before sets saved themselves. An old edit was only kept if he tapped Save, so it's let go.
         // One he'd set to an earlier day was kept for the rest of the day, so it still is.
         if (d.touched === todayStr() && d.date !== todayStr()) d.dated = true;
-        if (d.editing || !wlFresh4(d)) return null;
+        if (d.editing) return null;
         d.v = 2;
         d.exercises.forEach((e) => { if (e.saved) (e.sets || []).forEach((q) => { if (Number(q.reps) > 0) q.sv = wlSv(q); }); delete e.saved; });
       }
@@ -2626,7 +2626,9 @@
   const wlSave = (st, o) => {
     clearTimeout(wl.tSave);
     wl.q = (wl.q || Promise.resolve()).then(() => wlSaveNow(st, o || {})).catch(() => ({ ok: false })).then((r) => {
-      if (st === wl.state) { wl.failed = !r.ok && !r.clash; wlKeepDraft(); if (wl.mark) wl.mark(); if (wl.stale) wlLater(); }
+      const lost = !r.ok && !r.clash;
+      if (lost && st !== wl.state && wlTyped(st)) wlBringBack(st);
+      if (st === wl.state) { wl.failed = lost; wlKeepDraft(); if (wl.mark) wl.mark(); if (wl.stale) wlLater(); }
       return r;
     });
     return wl.q;
@@ -2646,12 +2648,20 @@
   const wlLater = () => { clearTimeout(wl.tLater); wl.tLater = setTimeout(() => { if (wlTyping()) return; wlPull(wl.state); if (wl.stale && wl.render) { wl.stale = false; wlKeepDraft(); wl.render(); } }, 400); };
   // Swap the form for another one.
   const wlUse = (st) => { clearTimeout(wl.tPause); clearTimeout(wl.tSave); wl.state = st; wl.undo = null; wl.stale = false; wl.failed = false; wl.clashSaid = ''; wlStore(); if (wl.render) wl.render(); };
+  // A form that has closed but couldn't be saved (storage full) comes back, so its sets aren't lost.
+  const wlBringBack = (st) => {
+    const cur = wl.state;
+    // An edit is already back: today's sets wait behind it.
+    if (cur && cur.editing && !st.editing) { cur.back = st; wlKeepDraft(); return; }
+    if (st.editing && cur && !cur.editing) st.back = cur;
+    wlUse(st);
+  };
   // An old draft: whatever was typed is saved to the workout and date it belongs to.
   const wlPutAway = (st) => {
     if (!st) return;
     if (st.back) { const b = st.back; delete st.back; wlPutAway(b); }
     wlSettle(st, true);
-    wlSave(st, { move: true });
+    wlSave(st, { move: true }).then((r) => { if (!r.ok && !r.clash && st === wl.state && wl.msg) wl.msg("That wasn't saved. Your sets are still here, and it will try again.", true); });
   };
   const wlFromPartial = (w) => {
     const known = !!WL_PLAN[w.session];
@@ -2691,7 +2701,7 @@
     delete st.back;
     wlSave(st, { move: true }).then((r) => {
       if (!wl.msg) return;
-      if (!r.ok) wl.msg("Your changes to that old workout weren't saved.", true);
+      if (!r.ok) wl.msg("Your changes to that old workout weren't saved. They're still here, so try again.", true);
       else if (r.clash) wl.msg('Changes saved, but the workout kept its old date: you already have that session on ' + day + '.', true);
       else if (r.empty) wl.msg('A workout needs at least one set, so ' + day + ' was left as it was. Use Delete under Recently logged to remove it.', true);
       else if (odd.length) wl.msg('Changes saved, but ' + odd[0] + ' looked wrong, so it was left out.', true);
@@ -3005,7 +3015,7 @@
             const setKg = (v) => { s.kg = v; s.sug = false; s.car = false; s.man = true; wlCarry(ex, s); wlStore(); mark(); wlPause(); };
             kg.addEventListener('input', () => { let v = kg.value.replace(/,/g, '.').replace(/[^0-9.]/g, ''); const dot = v.indexOf('.'); if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, ''); if (v !== kg.value) kg.value = v; setKg(v); });
             // Tapping the box picks the whole number, so typing replaces it.
-            kg.addEventListener('focus', () => setTimeout(() => { if (document.activeElement === kg) try { kg.setSelectionRange(0, kg.value.length); } catch (e) { /* selection only */ } }));
+            kg.addEventListener('focus', () => { const was = kg.value; setTimeout(() => { if (document.activeElement === kg && kg.value === was) try { kg.setSelectionRange(0, kg.value.length); } catch (e) { /* selection only */ } }); });
             [reps, kg].forEach((b) => b.addEventListener('blur', () => { if (st === wl.state && b.isConnected) { wlLeft(); mark(); } }));
             const step = (dir) => {
               const b = mk('button', 'wl-step', dir < 0 ? '−' : '+');
@@ -3216,6 +3226,8 @@
         if (wl.state.editing) wlEndEdit();
         const mine = wlLink(wl.state) === String(w.id);
         await wlFlush(mine);
+        // The last edit couldn't be saved, so it's back in the form.
+        if (wl.state.editing) return;
         const now = wlRow(String(w.id));
         if (!now) return;
         if (now.partial === true && String(now.date) === todayStr()) { if (!mine) wlUse(wlFromPartial(now)); }
@@ -3809,7 +3821,8 @@
   const dayCheck = () => {
     if (todayStr() === shownDay) return;
     shownDay = todayStr();
-    wlRollover();
+    // A session still going past midnight now shows which day it's for.
+    if (!wlRollover() && wl.render) { if (wlTyping()) wl.stale = true; else wl.render(); }
     try { headLine(); } catch (e) { /* redraw only */ }
     ['today', 'week-plan', 'wl-hist', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
     // Figures worked out from today (calories left, km in 4 weeks, streak) too.
