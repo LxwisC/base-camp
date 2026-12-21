@@ -1,0 +1,12 @@
+/* The Uni gym / Home gym switch in the logger and on the lift charts. */
+.gym { display: flex; flex-direction: column; gap: 6px; }
+.gym-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gym-only { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.gym-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+.gym-ask span { flex: 1 1 auto; }
+.gym-ask .wl-ghost { min-height: 44px; }
+.gym-only[hidden], .gym-ask[hidden] { display: none; }
+.gym-chart { position: relative; }
+.gym-pick { margin-bottom: 8px; }
+.gym-pick .gym-seg { max-width: 280px; }
+.gym-pick p { margin: 0 0 4px; }

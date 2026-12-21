@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="app/coach.css">
 <script src="vendor/d3.min.js"></script>
 <script src="app/runtime.js"></script>
+<script src="app/gym.js"></script>
 </head>
 <body>
 <div id="dash-root">
@@ -344,6 +345,7 @@
 <link rel="stylesheet" href="app/layout.css">
 <link rel="stylesheet" href="app/clean.css">
 <link rel="stylesheet" href="app/logger.css">
+<link rel="stylesheet" href="app/gym.css">
 <link rel="stylesheet" href="app/body-runs.css">
 <link rel="stylesheet" href="app/earth.css">
 <div class="bc-splash" id="bc-splash" aria-hidden="true">
@@ -1546,7 +1548,7 @@
 
   dash.calc('lift_best', {
     title: 'Best set per lift per session',
-    description: 'For each session and lift: the heaviest set, the estimated 1-rep max (Epley: weight × (1 + reps / 30), from sets of 1 to 10 reps) and volume (reps × kg). Missed attempts are left out.',
+    description: 'For each session and lift: the heaviest set, the estimated 1-rep max (Epley: weight × (1 + reps / 30), from sets of 1 to 10 reps) and volume (reps × kg). Missed attempts are left out. Machine and cable lifts carry the gym they were done at.',
     inputs: ['lifts', 'logged_sets'],
     fn: (lifts, logged) => {
       const groups = new Map();
@@ -1554,8 +1556,9 @@
         const date = String(r.date || '').slice(0, 10);
         const ex = String(r.exercise || '');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ex) return;
-        const key = date + '|' + ex;
-        if (!groups.has(key)) groups.set(key, { date, exercise: ex, category: String(r.category || 'Other'), top_kg: null, top_reps: null, e1rm_kg: null, best_set: '', volume_kg: 0, sets: 0, missed_kg: null, max_reps: null });
+        const gym = window.bcGym.isFree(ex) ? '' : window.bcGym.gymOf(r);
+        const key = date + '|' + ex + '|' + gym;
+        if (!groups.has(key)) groups.set(key, { date, exercise: ex, gym, category: String(r.category || 'Other'), top_kg: null, top_reps: null, e1rm_kg: null, best_set: '', volume_kg: 0, sets: 0, missed_kg: null, max_reps: null });
         const g = groups.get(key);
         const w = Number(r.weight_kg);
         const reps = Number(r.reps);
@@ -1805,7 +1808,7 @@
     sel.replaceChildren(...names.map((n) => new Option(n + ' (' + counts.get(n) + (counts.get(n) === 1 ? ' session)' : ' sessions)'), n)));
     if (!C.ex || !names.includes(C.ex)) C.ex = names.includes(C.def) ? C.def : (names[0] || null);
     sel.value = C.ex || '';
-    sel.onchange = () => { C.ex = sel.value; dash.draw(C.draw); };
+    sel.onchange = () => { C.ex = sel.value; C.gym = null; dash.draw(C.draw); };
   };
 
   // Any-lift chart
@@ -1818,8 +1821,28 @@
     const liftEx = C.ex;
     const liftMetric = C.metric;
     const { st, rows } = liftRows();
-    const mine = rows.filter((r) => r.exercise === liftEx);
-    if (!chartState(el, st, mine.length > 0, 'Pick a lift above.')) return;
+    const every = rows.filter((r) => r.exercise === liftEx);
+    if (!chartState(el, st, every.length > 0, 'Pick a lift above.')) return;
+    // Machine and cable lifts show one gym at a time: the current one, or the other if there's nothing here yet.
+    let mine = every;
+    if (!window.bcGym.isFree(liftEx)) {
+      const GYMS = window.bcGym.GYMS;
+      const now = window.bcGym.current();
+      const has = Object.keys(GYMS).filter((g) => every.some((r) => r.gym === g));
+      const g = has.includes(C.gym) ? C.gym : has.includes(now) ? now : has[0];
+      mine = every.filter((r) => r.gym === g);
+      const pick = mk('div', 'gym-pick');
+      if (has.length > 1) {
+        const seg = mk('div', 'gym-seg');
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-label', 'Gym for ' + liftEx);
+        has.forEach((k) => { const b = mk('button', 'wl-tab', GYMS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(k === g)); b.addEventListener('click', () => { C.gym = k; dash.draw(C.draw); }); seg.append(b); });
+        pick.append(seg);
+      } else pick.append(mk('p', 'ft-note', GYMS[g] + ' only.' + (g === now ? '' : ' Nothing logged at the ' + GYMS[now].toLowerCase() + ' yet.')));
+      const box = mk('div', 'gym-chart');
+      el.append(pick, box);
+      el = box;
+    }
     const M = METRICS[liftMetric] || METRICS.e1rm;
     const notes = sessionNotes();
     const pts = mine.map((r) => Object.assign({ t: tParse(r.date), v: r[M.key] == null ? null : Number(r[M.key]) }, r))
@@ -1956,6 +1979,7 @@
       (Array.isArray(workouts) ? workouts : []).forEach((w) => {
         const date = String((w && w.date) || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isFinite(Date.parse(date + 'T00:00:00Z'))) return;
+        const gym = window.bcGym.gymOf(w);
         listOf(w.exercises).forEach((e) => {
           const name = String((e && e.name) || '');
           (Array.isArray(e && e.sets) ? e.sets : []).forEach((s, i) => {
@@ -1964,7 +1988,7 @@
             const kg = s.kg == null || s.kg === '' ? null : Number(s.kg);
             const ok = kg != null && isFinite(kg) && kg > 0;
             const bw = BW_EX.includes(name);
-            out.push({ date, session: String(w.sessionName || w.session || ''), exercise: name, category: catOf(name), set: i + 1, reps, weight_kg: !bw && ok ? kg : null, added_kg: bw && ok ? kg : null, dropset: '0', failed: '0', note: '', wid: String((w && w.id) || '') });
+            out.push({ date, session: String(w.sessionName || w.session || ''), exercise: name, category: catOf(name), set: i + 1, reps, weight_kg: !bw && ok ? kg : null, added_kg: bw && ok ? kg : null, dropset: '0', failed: '0', note: '', gym, wid: String((w && w.id) || '') });
           });
         });
       });
@@ -2059,19 +2083,24 @@
   const WL_BW = ['Pull ups', 'Chin ups', 'Dips', 'Push ups', 'Hanging leg raises'];
   const wlFmtSet = (s) => s.reps + '×' + (s.kg == null || s.kg === '' || !(Number(s.kg) > 0) ? 'bw' : fmtKg(s.kg) + ' kg');
   const wlFmtBw = (s) => s.reps + '×bw' + (Number(s.added) > 0 ? ' + ' + fmtKg(s.added) + ' kg' : '');
-  const wlLast = (name, date) => {
+  // Machine and cable lifts only look at the same gym. Without a gym given, it's the open workout's (same date), else the date's.
+  const wlGymAt = (date, gym) => gym || (wl.state && wl.state.date === date ? window.bcGym.forForm(wl.state) : window.bcGym.gymOf(date));
+  const wlHere = (name, gym) => (r) => window.bcGym.comparable(name, window.bcGym.gymOf(r), gym);
+  const wlLast = (name, date, gym) => {
     const L = dash.data('lifts');
     const G = dash.data('logged_sets');
-    const rows = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
+    const at = wlGymAt(date, gym);
+    const all = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
       .filter((r) => r.exercise === name && String(r.date).slice(0, 10) < date && String(r.failed) !== '1' && Number(r.reps) > 0 && !(wl.state && wl.state.editing && r.wid && r.wid === String(wl.state.origId || '')));
-    if (!rows.length) return 'Nothing logged before this date';
+    const rows = all.filter(wlHere(name, at));
+    if (!rows.length) return all.length || (at === 'home' && !window.bcGym.isFree(name)) ? 'First time at this gym, set a baseline' : 'Nothing logged before this date';
     const d = rows.reduce((m, r) => (String(r.date).slice(0, 10) > m ? String(r.date).slice(0, 10) : m), '');
     if (WL_BW.includes(name)) {
       const most = rows.filter((r) => Number(r.added_kg) > 0).reduce((a, r) => (!a || Number(r.added_kg) > Number(a.added_kg) || (Number(r.added_kg) === Number(a.added_kg) && Number(r.reps) > Number(a.reps)) ? r : a), null);
       return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtBw({ reps: r.reps, added: r.added_kg })).join(', ') + (most ? '. Heaviest ever: ' + wlFmtBw({ reps: most.reps, added: most.added_kg }) : '');
     }
     const heavy = rows.filter((r) => Number(r.weight_kg) > 0).reduce((a, r) => (!a || Number(r.weight_kg) > Number(a.weight_kg) || (Number(r.weight_kg) === Number(a.weight_kg) && Number(r.reps) > Number(a.reps)) ? r : a), null);
-    return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtSet({ reps: r.reps, kg: r.weight_kg })).join(', ') + (heavy ? '. Heaviest ever: ' + wlFmtSet({ reps: heavy.reps, kg: heavy.weight_kg }) : '');
+    return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtSet({ reps: r.reps, kg: r.weight_kg })).join(', ') + (heavy ? (rows.length < all.length ? '. Heaviest at this gym: ' : '. Heaviest ever: ') + wlFmtSet({ reps: heavy.reps, kg: heavy.weight_kg }) : '');
   };
   // Progression nudge: when every working set of the last session hit the top of the plan's rep range, suggest the next weight.
   // Working sets = sets within 90% of that day's heaviest (warm-ups and back-off sets left out; in lifts.csv "dropset" marks the
@@ -2084,13 +2113,14 @@
   const wlKgTxt = (v) => String(Math.round(Number(v) * 100) / 100);
   const wlSkip = () => (wl.state && wl.state.editing ? String(wl.state.origId || '') : '');
   // The last non-deload session of a lift in the past 8 weeks: its date, heaviest weight and working sets (within 90% of it).
-  const wlLastWork = (ex, date, skipId) => {
+  const wlLastWork = (ex, date, skipId, gym) => {
     if (!ex || !ex.name) return null;
     const bw = WL_BW.includes(ex.name);
     const L = dash.data('lifts');
     const G = dash.data('logged_sets');
     const rows = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
-      .filter((r) => r.exercise === ex.name && String(r.date).slice(0, 10) < date && !wlDeload(String(r.date).slice(0, 10)) && String(r.failed) !== '1' && Number(r.reps) > 0 && !(skipId && r.wid === skipId));
+      .filter((r) => r.exercise === ex.name && String(r.date).slice(0, 10) < date && !wlDeload(String(r.date).slice(0, 10)) && String(r.failed) !== '1' && Number(r.reps) > 0 && !(skipId && r.wid === skipId))
+      .filter(wlHere(ex.name, wlGymAt(date, gym)));
     if (!rows.length) return null;
     const d = rows.reduce((m, r) => (String(r.date).slice(0, 10) > m ? String(r.date).slice(0, 10) : m), '');
     if (tParse(date) - tParse(d) > 56 * DAY) return null;
@@ -2101,13 +2131,13 @@
     const work = day.filter((r) => kgOf(r) >= top * 0.9);
     return { d, top, work, bw };
   };
-  const wlNudge = (ex, date, skipId) => {
+  const wlNudge = (ex, date, skipId, gym) => {
     if (!ex || !ex.name || wlDeload(date)) return null;
     const rg = wlRange(ex.code);
     if (!rg) return null;
     const bw = WL_BW.includes(ex.name);
     if (bw && !WL_NUDGE_BW.includes(ex.name)) return null;
-    const lw = wlLastWork(ex, date, skipId);
+    const lw = wlLastWork(ex, date, skipId, gym);
     if (!lw) return null;
     const { top, work, d } = lw;
     if (!work.length || !work.every((r) => Number(r.reps) >= rg.hi)) return null;
@@ -2117,19 +2147,22 @@
   // Target line in the logger and on Today. Only key lifts get a weight (Lewis, 21 Dec 2026: fixed start weights he's
   // long past were off-putting). For those the plan's "start X kg" becomes "aim Y kg": the nudge weight once every working
   // set hit the top of the range, else last session's working weight, else the plan's start. Other lifts show sets × reps
-  // only, and the "To beat, last time" line under it still says what he did.
+  // only, and the "To beat, last time" line under it still says what he did. The plan's start weights are for the uni gym,
+  // so a machine or cable lift gets none at home, and none at uni while its only sessions are from home.
   const WL_KEY = ['Bench press', 'Paused bench press', 'Lat pulldown', 'Squat', 'Leg press', 'Incline dumbbell press', 'High T-bar row', 'Machine shoulder press'];
-  const wlShow = (ex, date, skipId) => {
+  const wlShow = (ex, date, skipId, gym) => {
     const code = ex && ex.code;
     if (code === 'bench' || code === 'paused') return wlTarget(code, date);
     const base = String(code || '');
     if (!/, start [\d.]+ kg$/.test(base)) return base;
     const reps = base.replace(/, start [\d.]+ kg$/, '');
     if (!WL_KEY.includes(ex.name)) return reps;
-    const n = wlNudge(ex, date, skipId);
+    const n = wlNudge(ex, date, skipId, gym);
     if (n) return reps + ', aim ' + wlKgTxt(n.kg) + ' kg';
-    const lw = wlLastWork(ex, date, skipId);
+    const lw = wlLastWork(ex, date, skipId, gym);
     if (lw && lw.top > 0) return reps + ', aim ' + wlKgTxt(lw.top) + ' kg';
+    const at = wlGymAt(date, gym);
+    if (!window.bcGym.isFree(ex.name) && (at === 'home' || /^First time/.test(wlLast(ex.name, date, at)))) return reps;
     return base;
   };
   // A workout edited from a session that's no longer in the plan (like Legs A) keeps its own session.
@@ -2137,7 +2170,7 @@
   const wlId = (st) => st.date + '_' + wlSess(st);
   const wlClean = (w, partial) => ({
     partial: !!partial,
-    date: w.date, session: wlSess(w), sessionName: w.session === 'other' && w.keepSession ? String(w.keepName || w.keepSession) : WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
+    date: w.date, gym: window.bcGym.forForm(w), session: wlSess(w), sessionName: w.session === 'other' && w.keepSession ? String(w.keepName || w.keepSession) : WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
     exercises: w.exercises.map((e) => ({ name: e.name, ...(e.orig ? { orig: e.orig } : {}), sets: e.sets.filter((s) => Number(s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg === '' || s.kg == null || !isFinite(Number(s.kg)) ? null : Number(s.kg) })) })).filter((e) => e.sets.length),
     savedAt: new Date().toISOString(),
   });
@@ -2164,7 +2197,7 @@
     if (!uid) throw new Error('unavailable');
     return db.doc('data/users/' + uid + '/fitness/workouts/' + id);
   };
-  const wlPRs = (exList, date) => {
+  const wlPRs = (exList, date, gym) => {
     const B = dash.data('lift_best');
     const hist = B.status === 'ok' && Array.isArray(B.data) ? B.data : [];
     const out = [];
@@ -2178,7 +2211,9 @@
         if (best && prevAdd != null && Number(best.kg) > prevAdd) out.push(ex.name + ' heaviest ever, ' + best.reps + ' × bw + ' + fmtKg(best.kg) + ' kg (was + ' + fmtKg(prevAdd) + ' kg)');
         return;
       }
-      const prior = hist.filter((r) => r.exercise === ex.name && String(r.date) < date);
+      const all = hist.filter((r) => r.exercise === ex.name && String(r.date) < date);
+      const prior = all.filter(wlHere(ex.name, wlGymAt(date, gym)));
+      const here = prior.length < all.length ? ' at this gym' : '';
       if (!prior.length) return;
       const pTop = d3.max(prior, (r) => (r.top_kg == null ? undefined : Number(r.top_kg)));
       const pE = d3.max(prior, (r) => (r.e1rm_kg == null ? undefined : Number(r.e1rm_kg)));
@@ -2189,8 +2224,8 @@
         if (top == null || kg > top || (kg === top && reps > topReps)) { top = kg; topReps = reps; }
         if (reps <= 10) { const v = reps === 1 ? kg : kg * (1 + reps / 30); if (e == null || v > e) { e = v; eSet = reps + ' × ' + fmtKg(kg) + ' kg'; } }
       });
-      if (top != null && pTop != null && top > pTop) out.push(ex.name + ' heaviest ever, ' + topReps + ' × ' + fmtKg(top) + ' kg (was ' + fmtKg(pTop) + ' kg)');
-      else if (e != null && pE != null && e > pE + 0.05) out.push(ex.name + ' best estimated 1-rep max, ' + fmtKg(e) + ' kg from ' + eSet + ' (was ' + fmtKg(pE) + ' kg)');
+      if (top != null && pTop != null && top > pTop) out.push(ex.name + (here ? ' heaviest' + here : ' heaviest ever') + ', ' + topReps + ' × ' + fmtKg(top) + ' kg (was ' + fmtKg(pTop) + ' kg)');
+      else if (e != null && pE != null && e > pE + 0.05) out.push(ex.name + ' best estimated 1-rep max' + here + ', ' + fmtKg(e) + ' kg from ' + eSet + ' (was ' + fmtKg(pE) + ' kg)');
     });
     return out;
   };
@@ -2360,13 +2395,15 @@
       actions.append(save, copy, reset);
       const msg = mk('p', 'ft-msg');
       msg.setAttribute('role', 'status');
-      el.append(top, week, exs, addRow, nl, actions, msg);
+      const gymBar = window.bcGym.bar({ state: () => wl.state, changed: () => { wlStore(); render(); }, say: (t, bad) => say(t, bad) });
+      el.append(gymBar.el, top, week, exs, addRow, nl, actions, msg);
       const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); if (t) bcToast(msg, t, bad); };
       wl.msg = say;
 
       const render = () => {
         const st = wl.state;
         date.value = st.date;
+        gymBar.update();
         tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === st.session)));
         const w = wlWeek(st.date);
         week.textContent = w >= 1 && w <= 12 ? 'Week ' + w + ' of 12' + ([4, 8].includes(w) ? ': deload, go lighter' : w === 12 ? ': test week' : '') : '';
@@ -2642,6 +2679,8 @@
         const e = st.exercises[i];
         const l = card.querySelector('.wl-last');
         if (e && l) l.textContent = wlLast(e.name, st.date);
+        const tb = card.querySelector('.wl-tgt');
+        if (e && tb) tb.textContent = wlShow(e, st.date, wlSkip());
         const nb = card.querySelector('.wl-nudge');
         if (e && nb) { const n = wlNudge(e, st.date, wlSkip()); if (n && nb.textContent !== n.text) nb.textContent = n.text; setHid(nb, !n); }
       });
@@ -3198,8 +3237,8 @@
       const ul = mk('ul', 'ft-today-list');
       let ups = 0;
       wlFresh(plan.lift).forEach((ex) => {
-        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlShow(ex, ds); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
-        const n = lifts.has(ds) ? null : wlNudge(ex, ds);
+        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlShow(ex, ds, '', window.bcGym.current()); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
+        const n = lifts.has(ds) ? null : wlNudge(ex, ds, '', window.bcGym.current());
         if (n) { ups += 1; li.append(document.createTextNode(' '), mk('span', 'ft-up', '↑ ' + (WL_BW.includes(ex.name) ? 'bw + ' : '') + wlKgTxt(n.kg) + ' kg')); }
         ul.append(li);
       });

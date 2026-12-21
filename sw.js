@@ -10,6 +10,8 @@ const FILES = [
   'app/data-panel.js',
   'app/config.js',
   'app/sync.js',
+  'app/gym.js',
+  'app/gym.css',
   'app/food.js',
   'app/food.css',
   'app/coach.js',
