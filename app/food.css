@@ -30,6 +30,7 @@
 .fd-bar-n { font-size: 11.5px; color: var(--color-fg-muted); }
 .fd-bar:nth-child(2) .fd-fill { background: #1C7ED6; }
 .fd-bar:nth-child(3) .fd-fill { background: #C27C0E; }
+.fd-bar .fd-fill.fd-over { background: var(--color-warn); }
 .fd-extra { margin: 0; }
 .fd-meal { display: flex; flex-direction: column; border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-sm); }
 .fd-meal-h { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }

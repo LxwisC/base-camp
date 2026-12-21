@@ -325,17 +325,19 @@
   const guessMeal = () => { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 17 ? 'snacks' : h < 21 ? 'dinner' : 'snacks'; };
 
   // ---------- Diary ----------
-  // Without a goal (carbs, fat) the bar shows that macro's share of the day's calories instead of sitting empty.
+  // Without a goal (goal null) the bar shows that macro's share of the day's calories instead of sitting empty.
+  // A goal of 0 (protein and fat use up all the calories) still shows as "x / 0 g", full and over once you eat any.
   const bar = (label, val, goal, unit, note, share) => {
     const w = mk('div', 'fd-bar');
     const head = mk('div', 'fd-bar-h');
-    head.append(mk('span', 'fd-bar-l', label), mk('span', 'fd-bar-v', fmtInt(val) + (goal ? ' / ' + fmtInt(goal) : '') + ' ' + unit));
+    const has = goal != null;
+    head.append(mk('span', 'fd-bar-l', label), mk('span', 'fd-bar-v', fmtInt(val) + (has ? ' / ' + fmtInt(goal) : '') + ' ' + unit));
     const track = mk('div', 'fd-track');
     const fill = mk('div', 'fd-fill');
-    const pct = goal ? Math.max(0, Math.min(1, (val || 0) / goal)) : Math.max(0, Math.min(1, share || 0));
-    if (!goal) fill.classList.add('fd-share');
+    const pct = !has ? Math.max(0, Math.min(1, share || 0)) : goal > 0 ? Math.max(0, Math.min(1, (val || 0) / goal)) : (val > 0 ? 1 : 0);
+    if (!has) fill.classList.add('fd-share');
     fill.style.width = (pct * 100).toFixed(1) + '%';
-    if (goal && val > goal * 1.05) fill.classList.add('fd-over');
+    if (has && val > 0 && val > goal * 1.05) fill.classList.add('fd-over');
     track.append(fill);
     w.append(head, track);
     if (note) w.append(mk('div', 'fd-bar-n', note));
@@ -1273,7 +1275,9 @@
       if (!(k >= 1000 && k <= 6000)) { msg.hidden = false; msg.textContent = 'Calories should be between 1,000 and 6,000.'; return; }
       if (!(p != null && p >= 1 && p <= 400)) { msg.hidden = false; msg.textContent = 'Protein should be between 1 and 400 g.'; return; }
       if (!(ft != null && ft >= 1 && ft <= 300)) { msg.hidden = false; msg.textContent = 'Fat should be between 1 and 300 g.'; return; }
-      if (p * 4 + ft * 9 > k) { msg.hidden = false; msg.textContent = 'Protein and fat alone come to more than your calories, so there is no room for carbs.'; return; }
+      // With the smart target on, this week's calories can be below the starting number, so check against both.
+      const room = sb.checked && cs && cs.smart && cs.base ? Math.min(k, cs.base) : k;
+      if (p * 4 + ft * 9 > room) { msg.hidden = false; msg.textContent = 'Protein and fat come to ' + fmtInt(p * 4 + ft * 9) + ' kcal, more than your ' + fmtInt(room) + ' kcal' + (room < k ? ' smart target this week' : '') + ', so there is no room for carbs. Lower protein or fat.'; return; }
       if (!(pk != null && pk >= 0 && pk <= 200)) { msg.hidden = false; msg.textContent = 'Calories per km should be between 0 and 200.'; return; }
       save.disabled = true;
       // Keep a history of target changes, so a new pace or starting target only applies from today on.
@@ -1305,7 +1309,7 @@
     const list = entriesFor(ds);
     const k = totalOf(list).kcal || 0;
     const tg = targetFor(ds).kcal;
-    const txt = list.length ? (k > tg ? fmtInt(k - tg) + ' kcal over today' : fmtInt(tg - k) + ' kcal left today') : 'Calories and protein, scan barcodes';
+    const txt = list.length ? (k > tg ? fmtInt(k - tg) + ' kcal over today' : fmtInt(tg - k) + ' kcal left today') : 'Calories and macros, scan barcodes';
     if (el.textContent !== txt) el.textContent = txt;
     el.classList.toggle('ft-live', list.length > 0);
   };
