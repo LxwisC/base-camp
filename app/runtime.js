@@ -23,7 +23,7 @@
   };
   // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
   // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods).
-  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals'];
+  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals', 'settings', 'body'];
 
   // ---------- Storage ----------
   const lsGet = (k, fallback) => {
