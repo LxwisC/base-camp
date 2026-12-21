@@ -11,7 +11,7 @@
 .wl-set .wl-x { min-width: 44px; padding: 0; }
 
 /* A suggested weight, not counted until reps are typed. */
-.wl-kg.wl-sug { color: var(--color-fg-muted); opacity: 0.8; font-style: italic; }
+.wl-kg.wl-sug { color: var(--color-fg-muted); font-style: italic; }
 
 .wl-exfoot { flex-wrap: wrap; justify-content: flex-start; }
 .wl-exfoot .wl-ghost:not(.wl-x) { min-height: 44px; }
@@ -24,3 +24,9 @@
 /* Which workout this is, when it isn't today's. Stays in view while scrolling, under the floating Home button. */
 .wl-bar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 60px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 12px; border: 1.5px solid var(--accent, var(--color-fg)); background: var(--color-panel); }
 .wl-bar[hidden] { display: none; }
+
+/* Date and week on one line, and all six sessions on one row, so the first exercise is nearer the top. */
+.wl-top .ft-field { flex-direction: row; align-items: center; gap: 8px; }
+.wl-top .wl-week { flex: 1 1 0; min-width: 0; align-self: center; text-align: right; }
+.wl-top .wl-tabs { flex: 1 0 100%; gap: 5px; }
+@media (min-width: 361px) and (max-width: 420px) { .wl-top .wl-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } .wl-top .wl-tab { padding: 4px 0; font-size: 13px; letter-spacing: -0.01em; } }

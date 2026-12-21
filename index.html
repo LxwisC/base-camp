@@ -590,7 +590,7 @@
   <section class="ft-section ft-page" id="log-workout" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a workout</h2>
-    <p class="ft-note">Grey weights are suggestions until you type your reps.</p>
+    <p class="ft-note">Grey weights are suggestions until you type reps.</p>
     <div class="wl" id="workout-logger" data-draw="wl" data-source="workouts lifts logged_sets swaps lift_best"></div>
     <h3 class="ft-sub" id="wl-recent-title">Recently logged here</h3>
     <div id="workout-history" data-draw="wl-hist" data-source="workouts"></div>
@@ -2754,8 +2754,8 @@
       tabs.setAttribute('role', 'group');
       tabs.setAttribute('aria-label', 'Session');
       const tabBtns = Object.keys(WL_PLAN).map((k) => { const b = mk('button', 'wl-tab', WL_PLAN[k].name === 'Legs and core' ? 'Legs' : WL_PLAN[k].name); b.type = 'button'; b.dataset.s = k; tabs.append(b); return b; });
-      top.append(dl, tabs);
       const week = mk('p', 'wl-week');
+      top.append(dl, week, tabs);
       const exs = mk('div', 'wl-exs');
       const addRow = mk('div', 'wl-add');
       const addIn = mk('input', 'ft-input');
@@ -2791,7 +2791,7 @@
       const barB = mk('button', 'ft-btn', 'Done');
       barB.type = 'button';
       bar.append(barT, barB);
-      el.append(bar, gymBar.el, top, week, exs, addRow, nl, actions, msg);
+      el.append(bar, gymBar.el, top, exs, addRow, nl, actions, msg);
       const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); if (t) bcToast(msg, t, bad); };
       wl.msg = say;
 
@@ -3724,6 +3724,8 @@
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
     if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
     if (id === 'log-workout') { wlRollover(); if (from !== id && !fromHash) wlArrive(); } else if (from === 'log-workout') wlLeave();
+    // A pop-up about the last page would only cover buttons on this one.
+    if (id !== from) { const t = document.getElementById('bc-toast'); if (t) t.classList.remove('on'); }
     if (id !== from) { ['bw-say', 'waist-say', 'run-say'].forEach((x) => say(x, '')); if (runEditing()) freshRun(); if (waistEditing()) freshWaist(); }
     rollDays();
     const back = id === 'home' && from !== 'home';
@@ -3973,7 +3975,7 @@
       if (plan.run && runs.has(d)) done.push('run');
       const need = (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
       if (w >= 1 && w <= 12) { planned += need; doneN += Math.min(need, done.length); }
-      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? 'Today: ' + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : inProg.has(WL_PLAN[plan.lift].name) ? ', in progress' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
+      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? (!done.includes('lift') && inProg.has(WL_PLAN[plan.lift].name) ? 'In progress: ' : 'Today: ') + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
       const other = plan.lift && !done.includes('lift') && lifts.has(d) ? [...(liftNames.get(d) || [])].filter(Boolean).join(', ') : '';
       const st = mk('span', 'ag-st');
       const cr = creditWeek(d);

@@ -7,6 +7,8 @@
   background-image: radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 78% 12%, #fff, transparent), radial-gradient(1.2px 1.2px at 32% 30%, #fff, transparent), radial-gradient(1px 1px at 88% 34%, #fff, transparent), radial-gradient(1px 1px at 54% 8%, #fff, transparent), radial-gradient(1px 1px at 22% 46%, #fff, transparent), radial-gradient(1.2px 1.2px at 66% 40%, #fff, transparent), radial-gradient(1px 1px at 6% 36%, #fff, transparent); }
 .bc-splash-t { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 16vh); z-index: 1; margin: 0; text-align: center; color: #fff; font: 400 46px/1 var(--font-anthropic-serif); letter-spacing: -0.015em; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.45); }
 .bc-splash-scene { position: relative; background: #14170f; padding-bottom: calc(env(safe-area-inset-bottom) + 12vh); }
+/* Blends the foot of the picture into the ground below it. */
+.bc-splash-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 12vh); height: 18px; background: linear-gradient(transparent, #14170f); }
 .bc-splash .ft-mtn { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; overflow: visible; }
 .bc-splash .bc-lit { stroke: #ffd27a; stroke-width: 2.2; stroke-linecap: round; opacity: 0; filter: drop-shadow(0 0 2.5px rgba(255, 179, 71, 0.9)); }
 .bc-splash .cp { opacity: 0.45; transform-box: fill-box; transform-origin: 6px 50%; }
@@ -96,9 +98,10 @@
 .bc-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 8px; background: var(--color-bg); }
 .bc-sheet-head h2 { margin: 0; font-size: 21px; font-weight: 600; }
 .bc-done { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 16px; font-weight: 600; cursor: pointer; }
-.bc-sheet .ft-foot { border-top: 0; padding-top: 4px; margin-top: 0; }
+.bc-sheet .ft-foot { margin-top: 0; }
+.bc-sheet .ft-pill { border-radius: var(--r-control); background: var(--color-bg); }
 .bc-sheet .bc-data { margin-top: 16px; }
-@media (prefers-reduced-motion: reduce) { .bc-scrim, .bc-sheet { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bc-scrim, .bc-sheet, #bc-toast, .wl-ex, .fd-fill { transition: none; } }
 
 /* ---------- Printing: lay Home out flat ---------- */
 @media print {
@@ -115,6 +118,7 @@
 /* Small bar for "New version ready" and "storage is full" (app/update.js) */
 .bc-notes { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 55; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .bc-note { display: flex; max-width: 440px; pointer-events: auto; border-radius: 14px; background: #1f2a24; color: #fff; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.bc-note button:focus-visible { outline: 2.5px solid currentColor; outline-offset: -3px; }
 .bc-note button { font: inherit; color: inherit; background: none; border: 0; min-height: 44px; cursor: pointer; }
 .bc-note-t { flex: 1; padding: 10px 4px 10px 16px; text-align: left; }
 .bc-note-x { flex: none; min-width: 44px; font-size: 20px !important; }

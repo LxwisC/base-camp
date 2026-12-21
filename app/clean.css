@@ -27,7 +27,7 @@
 .cal-det-h { font-family: inherit; font-weight: 600; font-size: 17px; }
 
 /* Chart value labels get a halo so they stay readable over dots and lines. */
-.ft-chart .ft-val, .ft-chart text.ft-goal-l { paint-order: stroke; stroke: var(--color-panel, #fff); stroke-width: 4px; stroke-linejoin: round; }
+.ft-chart .ft-val, .ft-chart text.ft-goal-l { paint-order: stroke; stroke: var(--color-bg); stroke-width: 4px; stroke-linejoin: round; }
 
 /* Food: carbs and fat show their share of calories in a softer colour. */
 .fd-fill.fd-share { background: color-mix(in srgb, var(--color-fg) 28%, transparent) !important; }
