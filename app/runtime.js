@@ -152,7 +152,7 @@
   dash.params = () => ({});
   dash.setParams = () => {};
   dash.resetParams = () => {};
-  dash.refresh = () => {};
+  dash.refresh = () => changed();
   dash.setLink = (name) => {
     const h = '#' + encodeURIComponent(name);
     if (location.hash !== h) location.hash = h;
