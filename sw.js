@@ -11,6 +11,8 @@ const FILES = [
   'app/config.js',
   'app/sync.js',
   'app/update.js',
+  'app/gym.js',
+  'app/gym.css',
   'app/food.js',
   'app/food.css',
   'app/coach.js',

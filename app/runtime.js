@@ -21,6 +21,7 @@
     nutrition: 'nutrition',
     meals: 'meals',
     body: 'body',
+    settings: 'settings',
   };
   // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
   // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods).

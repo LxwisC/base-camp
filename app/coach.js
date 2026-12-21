@@ -279,10 +279,13 @@
 
   const liftE1 = () => {
     const best = rows('lift_best').filter((r) => r.e1rm_kg != null && isDate(String(r.date)));
-    // Best estimated 1-rep max per lift between two dates (inclusive). skipLight leaves out planned lighter weeks.
-    const bestIn = (ex, a, b, skipLight) => best.filter((r) => r.exercise === ex && r.date >= a && r.date <= b && !(skipLight && light(r.date))).reduce((m, r) => Math.max(m, Number(r.e1rm_kg)), 0) || null;
+    // Best estimated 1-rep max per lift between two dates (inclusive).
+    // skipLight leaves out planned lighter weeks. With a gym given, machine and cable lifts only count
+    // sessions at that gym (free weights carry no gym).
+    const bestIn = (ex, a, b, skipLight, gym) => best.filter((r) => r.exercise === ex && r.date >= a && r.date <= b && !(skipLight && light(r.date)) && (!gym || !r.gym || r.gym === gym)).reduce((m, r) => Math.max(m, Number(r.e1rm_kg)), 0) || null;
     const exercises = [...new Set(best.map((r) => r.exercise))];
-    return { bestIn, exercises };
+    const lastGym = (ex, upTo) => best.reduce((g, r) => (r.exercise === ex && r.date <= upTo ? r.gym : g), '');
+    return { bestIn, exercises, lastGym };
   };
 
   const weekStats = (m) => {
@@ -340,7 +343,7 @@
     // Strength trend: best of the last 2 weeks against the 2 weeks before, per lift.
     const drops = []; const ups = [];
     L.exercises.filter((ex) => MAIN_LIFTS.includes(ex)).forEach((ex) => {
-      const a = L.bestIn(ex, addDays(m, -7), e, true); const b = L.bestIn(ex, addDays(m, -21), addDays(m, -8), true);
+      const g = L.lastGym(ex, e); const a = L.bestIn(ex, addDays(m, -7), e, true, g); const b = L.bestIn(ex, addDays(m, -21), addDays(m, -8), true, g);
       if (a && b) { const c = (a - b) / b * 100; if (c <= -3) drops.push({ ex, c }); else if (c >= 3) ups.push({ ex, c }); }
     });
 
