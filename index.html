@@ -1424,6 +1424,8 @@
         try {
           const { db, uid } = await getDb();
           await db.doc('data/users/' + uid + '/fitness/weighins/' + String(r.id)).delete();
+          // The message above may quote this weigh-in or the old average.
+          say('bw-say', '');
         } catch (e) { ok = false; }
         if (!ok) { b.disabled = false; armed = false; b.textContent = "Couldn't remove"; }
       });
@@ -3808,6 +3810,8 @@
     wlRollover();
     try { headLine(); } catch (e) { /* redraw only */ }
     ['today', 'week-plan', 'wl-hist', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
+    // Figures worked out from today (calories left, km in 4 weeks, streak) too.
+    dash.refresh();
   };
   setInterval(() => { dayCheck(); wlRollover(); rollDays(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); wlRollover(); rollDays(); } });
@@ -4500,7 +4504,7 @@
       };
       prev.addEventListener('click', () => { calState.month = calShift(calState.month, -1); calState.picked = true; render(); });
       next.addEventListener('click', () => { calState.month = calShift(calState.month, 1); calState.picked = true; render(); });
-      todayB.addEventListener('click', () => { calState.sel = todayStr(); calState.month = calState.sel.slice(0, 7); calState.picked = true; render(); });
+      todayB.addEventListener('click', () => { calState.picked = false; render(); });
       render();
       return { render };
     },
