@@ -1,0 +1,34 @@
+/* Months and matched routes on Runs, and the route box in Log a run. */
+.rt-months { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rt-months th, .rt-months td { padding: 7px 0; text-align: right; font-weight: 400; font-size: 15px; white-space: nowrap; }
+.rt-months thead th { padding-top: 0; font-size: 12.5px; color: var(--color-fg-muted); }
+.rt-months tbody th { text-align: left; color: var(--color-fg-muted); font-size: 14px; }
+.rt-months tbody tr { border-top: 1px solid var(--color-border-line); }
+.rt-months tbody td:nth-child(2) { font-weight: 700; font-size: 17px; }
+.rt-months thead th:nth-child(2) { font-weight: 600; color: var(--color-fg); }
+
+.rt-bars { display: flex; align-items: flex-end; gap: 8px; margin-top: 18px; }
+.rt-bar { flex: 1 1 0; max-width: 96px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.rt-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.rt-bar.rt-now { color: var(--color-fg); font-weight: 700; }
+.rt-bar.rt-now i { background: var(--accent); }
+
+.rt-set { padding: 14px 0; border-top: 1px solid var(--color-border-line); }
+.rt-set:first-child { padding-top: 2px; border-top: 0; }
+.rt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.rt-title { margin: 0; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.rt-n { flex: none; font-size: 12.5px; color: var(--color-fg-muted); }
+.rt-spark { display: block; width: 100%; max-width: 88px; height: auto; margin-top: 2px; }
+.rt-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rt-dot { fill: var(--accent); }
+.rt-vs { margin: 8px 0 0; font-size: 14px; color: var(--color-fg-muted); }
+.rt-vs.rt-up { color: var(--color-ok); font-weight: 600; }
+#run-routes .wl-more { min-height: 44px; }
+
+#run-form .rt-field { grid-column: 1 / -1; min-width: 0; }
+.rt-chips { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rt-chips::-webkit-scrollbar { display: none; }
+.rt-chips:empty { display: none; }
+.rt-chip { flex: none; max-width: 240px; min-height: 44px; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--color-border-line); border-radius: var(--r-pill, 999px); background: var(--color-panel); font-size: 14px; cursor: pointer; touch-action: manipulation; }
+.rt-chip[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; font-weight: 600; }
+.rt-chip[aria-pressed="true"]::before { content: '✓ '; }

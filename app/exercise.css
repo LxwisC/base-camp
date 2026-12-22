@@ -1,0 +1,45 @@
+/* Exercise pages, and the ways into them from the logger, Lifts and Calendar. */
+#exercise { --accent: var(--madder-ink); --accent-fill: var(--madder); --accent-2: var(--slate-ink); --ridge-x: -330px; }
+#exercise-name { overflow-wrap: anywhere; }
+.ex-gym { max-width: 280px; }
+.ex-gym:empty { display: none; }
+#exercise [hidden] { display: none; }
+
+/* The note: a box you type in, or a quiet button when there isn't one. */
+.ex-note { margin-top: 12px; }
+.ex-note-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex-note .wl-ghost { min-height: 44px; }
+.ex-note .ex-note-in { display: block; width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 13px; font-size: 16px; line-height: 1.4; resize: none; overflow: hidden; }
+.ex-note-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 6px; }
+.ex-note:not(:focus-within) .ex-note-foot:not(:has(.ex-said:not(:empty))) { display: none; }
+.ex-said { font-size: 13px; color: var(--color-fg-muted); }
+.ex-said.ft-warn { color: var(--color-warn); }
+
+#ex-prs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin: 14px 0 20px; }
+#ex-prs > .ft-card { padding: 0; border: 0; border-radius: 0; background: none; }
+#ex-prs > .ft-note { grid-column: 1 / -1; margin: 6px 0; }
+#ex-prs .ft-label:last-child { font-variant-numeric: tabular-nums; }
+
+/* Past sessions. */
+.ex-s { display: flex; flex-direction: column; gap: 4px; padding: 11px 0; border-bottom: 1px solid var(--color-border-line); }
+.ex-s:last-child { border-bottom: 0; }
+.ex-s-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; font-size: 13px; color: var(--color-fg-muted); }
+.ex-s-h b { font-size: 15px; font-weight: 600; color: var(--color-fg); }
+.ex-s-sets { font-size: 16px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ex-s-n { font-size: 14px; line-height: 1.4; color: var(--color-fg-muted); overflow-wrap: anywhere; }
+
+/* Logger: the name is a button, with the note under it. */
+.wl-name { display: flex; align-items: center; }
+.wl-name-b { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.25; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.wl-name-b::before { content: ''; position: absolute; left: -24px; right: -14px; top: 50%; height: 44px; transform: translateY(-50%); }
+.wl-name-b::after, .cal-ex-n::after { content: '›'; margin-left: 6px; color: var(--color-fg-muted); font-weight: 400; }
+.wl-name-b:active, .wl-pin:active, .cal-ex-n:active { opacity: 0.6; }
+.wl-pin { position: relative; display: block; margin: 8px 0 4px; padding: 0; border: 0; background: none; color: var(--color-fg); font: inherit; font-size: 14px; line-height: 1.35; text-align: left; overflow-wrap: anywhere; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.wl-pin::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.wl-pin[hidden] { display: none; }
+
+/* Lifts and Calendar. */
+.ex-open { width: 100%; min-height: 48px; margin-top: 8px; font-size: 16px; font-weight: 600; }
+.cal-ex-n { display: block; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--cds-font-weight-medium); text-align: left; cursor: pointer; }
+.cal-ex { position: relative; }
+.cal-ex-n::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 44px; }

@@ -23,9 +23,12 @@
   // The waiting list is kept in memory as well, so if there's no room to save it, it still goes while the app is open.
   const saveOutbox = () => { if (!put(K.outbox, outbox)) window.dispatchEvent(new CustomEvent('bc:full')); };
   // hold: when queueing many at once, leave saving the list to one saveOutbox() at the end.
-  const queue = (coll, id, data, hold) => {
+  // heal: a saved copy sent back because an older version of the app dropped part of it. It only goes straight after a
+  // pull, and a newer copy from the server replaces it, so it can't undo work done on another device.
+  const queue = (coll, id, data, hold, heal) => {
     if (!get(K.user, null) && !session) return;
     outbox[keyOf(coll, id)] = { coll, id, data, deleted: data == null, changed_at: new Date().toISOString() };
+    if (heal) outbox[keyOf(coll, id)].heal = true;
     if (!hold) saveOutbox();
   };
 
@@ -53,8 +56,8 @@
   const within = (p) => { let t; return Promise.race([p, new Promise((_r, no) => { t = setTimeout(() => no(new Error(SLOW)), REQ_MS + 5000); })]).finally(() => clearTimeout(t)); };
 
   // ---------- The sync itself ----------
-  const push = async () => {
-    const items = Object.values(outbox);
+  const push = async (heal) => {
+    const items = Object.values(outbox).filter((o) => !!o.heal === !!heal);
     for (let i = 0; i < items.length; i += 100) {
       const chunk = items.slice(i, i + 100);
       const rows = chunk.map((o) => ({ user_id: session.user.id, coll: o.coll, id: o.id, data: o.deleted ? null : o.data, deleted: o.deleted, changed_at: o.changed_at }));
@@ -83,8 +86,10 @@
       if (!data || data.length < 500) break;
     }
     // A change still waiting to go out wins over what the server has.
+    got.forEach((r) => { const k = keyOf(r.coll, r.id); if (outbox[k] && outbox[k].heal) delete outbox[k]; });
     const fresh = got.filter((r) => !outbox[keyOf(r.coll, r.id)]);
     bc.applyRemote(fresh);
+    put(K.outbox, outbox);
     if (newest) put(K.last, newest);
     if (colls) put(K.colls, colls);
     return got;
@@ -108,6 +113,7 @@
       }
       await push();
       await pull();
+      await push(true);
       lastError = '';
       put(K.lastOk, new Date().toISOString());
     } catch (e) {
@@ -122,7 +128,7 @@
   let timer = 0;
   const soon = (ms) => { clearTimeout(timer); timer = setTimeout(syncNow, ms); };
 
-  bc.onLocalChange((coll, id, data) => { queue(coll, id, data); if (session) soon(1500); render(); });
+  bc.onLocalChange((coll, id, data, heal) => { queue(coll, id, data, false, heal); if (session) soon(1500); render(); });
   bc.onRestore((old) => {
     bc.allDocs().forEach((d) => queue(d.coll, d.id, d.data, true));
     // Anything that was here before the restore but isn't in the backup was removed: tell the other devices.

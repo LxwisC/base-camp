@@ -22,10 +22,12 @@
     meals: 'meals',
     body: 'body',
     settings: 'settings',
+    exnotes: 'exnotes',
   };
   // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
-  // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods).
-  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals', 'settings', 'body'];
+  // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods);
+  // exnotes: the pinned note for each exercise.
+  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals', 'settings', 'body', 'exnotes'];
 
   // ---------- Storage ----------
   const lsGet = (k, fallback) => {
@@ -271,7 +273,7 @@
     return out;
   };
   const listeners = [];
-  const notify = (coll, id) => { const d = store[coll][id]; listeners.forEach((fn) => { try { fn(coll, id, d === undefined ? null : clone(d)); } catch (e) { console.error(e); } }); };
+  const notify = (coll, id, heal) => { const d = store[coll][id]; listeners.forEach((fn) => { try { fn(coll, id, d === undefined ? null : clone(d), heal === true); } catch (e) { console.error(e); } }); };
   const db = {
     doc(path) {
       const { coll, id } = parsePath(path);
@@ -374,8 +376,21 @@
     const latest = new Map();
     all.forEach((r) => latest.set(r.coll + '/' + r.id, r));
     // A device still on an older version drops the gym from a workout it saves, so the one saved here is kept.
-    const keepGym = (r) => { const cur = r.coll === 'workouts' && !r.deleted && r.data && !r.data.gym && store.workouts[r.id]; return cur && cur.gym ? Object.assign({}, r, { data: Object.assign({}, r.data, { gym: cur.gym }) }) : r; };
-    const rows = [...latest.values()].map(keepGym).filter((r) => !sameAsSaved(r));
+    // The same goes for effort scores and routes. Those can't be worked out again, so the kept copy is also sent back.
+    // One cleared on purpose is still there as null or '', and wins.
+    const owed = [];
+    const keepOwn = (r) => {
+      const cur = (r.coll === 'workouts' || r.coll === 'runs') && !r.deleted && r.data ? store[r.coll][r.id] : null;
+      if (!cur) return r;
+      const add = {};
+      if (r.coll === 'workouts' && cur.gym && !r.data.gym) add.gym = cur.gym;
+      const lost = ['effort', 'route'].filter((k) => k in cur && !(k in r.data));
+      lost.forEach((k) => { add[k] = cur[k]; });
+      if (lost.length) owed.push(r);
+      return Object.keys(add).length ? Object.assign({}, r, { data: Object.assign({}, r.data, add) }) : r;
+    };
+    const sendBack = () => owed.forEach((r) => notify(r.coll, r.id, true));
+    const rows = [...latest.values()].map(keepOwn).filter((r) => !sameAsSaved(r));
     const touched = new Set();
     const oldStore = {};
     const oldFiles = Object.assign({}, files);
@@ -390,7 +405,7 @@
         touched.add('store.' + r.coll);
       }
     });
-    if (!touched.size) return 0;
+    if (!touched.size) { sendBack(); return 0; }
     let failed = null;
     touched.forEach((k) => {
       const id = k.startsWith('file.') ? k.slice(5) : null;
@@ -401,6 +416,7 @@
     });
     changed();
     if (failed) { tellFull(failed, true); throw failed; }
+    sendBack();
     return rows.length;
   };
   const counts = () => ({
