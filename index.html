@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Base Camp</title>
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1ebdd">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1814">
+<meta name="theme-color" content="#f1ebdd">
+<script src="app/theme.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Base Camp">
@@ -496,7 +496,7 @@
       <button type="button" class="bc-tab" role="tab" data-pane="3" aria-controls="pane-today" aria-selected="false">Today</button>
       <span class="bc-tab-ink" aria-hidden="true"></span>
     </div>
-    <button type="button" class="bc-more" id="bc-more" aria-label="Your data: export, backup and sync" aria-haspopup="dialog" aria-expanded="false">
+    <button type="button" class="bc-more" id="bc-more" aria-label="Settings: light or dark, export, backup and sync" aria-haspopup="dialog" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
     </button>
   </div>
@@ -571,8 +571,15 @@
   <div class="bc-menu" id="bc-menu" hidden>
     <div class="bc-scrim" data-close></div>
     <div class="bc-sheet" role="dialog" aria-modal="true" aria-labelledby="bc-menu-h">
-      <div class="bc-sheet-head"><h2 id="bc-menu-h">Your data</h2><button type="button" class="bc-done" data-close>Done</button></div>
+      <div class="bc-sheet-head"><h2 id="bc-menu-h">Settings</h2><button type="button" class="bc-done" data-close>Done</button></div>
       <div class="bc-sheet-body" id="bc-menu-body">
+      <h2 class="ft-foot-h" id="bc-look-h">Appearance</h2>
+      <div class="bc-look" role="radiogroup" aria-labelledby="bc-look-h">
+        <label><input type="radio" name="bc-theme" value="auto" checked>Auto</label>
+        <label><input type="radio" name="bc-theme" value="light">Light</label>
+        <label><input type="radio" name="bc-theme" value="dark">Dark</label>
+      </div>
+      <p class="ft-note bc-look-n">Auto follows your phone. Each device keeps its own choice.</p>
       <footer class="ft-foot" id="export">
         <h2 class="ft-foot-h">Export</h2>
         <p class="ft-note">A copy of everything you've logged.</p>
@@ -3688,7 +3695,7 @@
     goPane(1, false);
     requestAnimationFrame(() => goPane(paneIdx, false));
   }
-  // ---------- Your data menu (top right of Home) ----------
+  // ---------- Settings menu (top right of Home) ----------
   const menu = document.getElementById('bc-menu');
   const moreBtn = document.getElementById('bc-more');
   const openMenu = (on) => {

@@ -37,24 +37,22 @@
   --cds-chart-axis: #857b6b;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #1b1814;
-    --color-fg: #efe8da;
-    --color-fg-muted: #b0a592;
-    --color-panel: #26221c;
-    --color-border-line: #40392e;
-    --color-ok: #7fc08a;
-    --color-warn: #e8a548;
-    --cds-surface-popover: #2f2a23;
-    --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, 0.5);
-    --cds-chart-reference: #8f8d87;
-    --cds-chart-status-critical: #f0796a;
-    --cds-chart-muted: #6a604f;
-    --cds-chart-grid: #373128;
-    --cds-chart-axis: #93897a;
-    color-scheme: dark;
-  }
+:root:where([data-theme="dark"]) {
+  --color-bg: #1b1814;
+  --color-fg: #efe8da;
+  --color-fg-muted: #b0a592;
+  --color-panel: #26221c;
+  --color-border-line: #40392e;
+  --color-ok: #7fc08a;
+  --color-warn: #e8a548;
+  --cds-surface-popover: #2f2a23;
+  --cds-shadow-popover: 0 6px 24px rgba(0, 0, 0, 0.5);
+  --cds-chart-reference: #8f8d87;
+  --cds-chart-status-critical: #f0796a;
+  --cds-chart-muted: #6a604f;
+  --cds-chart-grid: #373128;
+  --cds-chart-axis: #93897a;
+  color-scheme: dark;
 }
 
 html { -webkit-text-size-adjust: 100%; background: var(--color-bg); }

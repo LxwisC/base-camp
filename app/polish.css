@@ -3,7 +3,7 @@
    Loaded after every other style so it can tidy them without rewriting them. */
 
 :root { --r-control: 12px; --r-card: 14px; --r-pill: 999px; --color-bad: #a5271c; }
-@media (prefers-color-scheme: dark) { :root { --color-bad: #f0796a; } }
+:root:where([data-theme="dark"]) { --color-bad: #f0796a; }
 
 /* ---------- Native feel ---------- */
 html { overscroll-behavior-y: none; }

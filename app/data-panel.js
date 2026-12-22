@@ -35,7 +35,7 @@
     } catch (e) { say("Couldn't restore: " + (e && e.message || e)); }
   });
 
-  // Panel in the Your data menu (the ⋯ button on Home).
+  // Panel in the Settings menu (the ⋯ button on Home).
   const home = document.getElementById('bc-menu-body') || document.getElementById('home');
   if (home) {
     const box = mk('section', 'bc-data');

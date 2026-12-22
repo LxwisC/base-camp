@@ -1,11 +1,12 @@
 // Keeps Base Camp working offline and opens it from the copy saved on the phone, so a weak signal can't hold it up.
 // Bump VERSION whenever a file below changes: phones only pick up new files when VERSION changes.
 // Each version is saved whole or not at all, and the app only ever runs from one version's files.
-const VERSION = 'bc-v16';
+const VERSION = 'bc-v17';
 const FILES = [
   'index.html',
   'manifest.webmanifest',
   'app/theme.css',
+  'app/theme.js',
   'app/runtime.js',
   'app/data-panel.js',
   'app/config.js',
