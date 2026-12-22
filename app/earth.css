@@ -1,4 +1,4 @@
-/* Earthy look: palette, contour lines and page headers. Loaded last.
+/* Earthy look: palette, buttons and page headers. Loaded last.
    Every colour in the app comes from the pigments below. Each has two forms:
    --clay is the solid colour (white text sits on it), --clay-ink is for lines, dots and text on the page background. */
 :root {
@@ -43,22 +43,11 @@
 .t-check { --t1: var(--bark); } #checkin { --accent: var(--bark-ink); --accent-fill: var(--bark); --accent-2: var(--moss-ink); }
 
 /* ---------- Home buttons ---------- */
-/* One map (contours.svg), and each button is a window on a different hill. The flat colour covers the corner the text sits in. */
-.ft-nav .ft-tile { background: linear-gradient(20deg, var(--t1) var(--clear, 32%), color-mix(in srgb, var(--t1) 45%, transparent) 60%, transparent 82%), url("contours.svg") var(--map, 0 0), var(--t1); }
-.t-workout { --map: right -52px top -28px; }
-.t-run { --map: right -59px top -248px; }
-.t-food { --map: right -584px top -178px; }
-.t-cal { --map: right -362px top -183px; }
-.t-bw { --map: right -456px top -84px; }
-.t-runs { --map: right -82px top -471px; }
-.t-lifts { --map: right -202px top -504px; }
-.t-plan { --map: right -672px top -6px; }
-.t-check { --map: right 50px top -396px; }
+/* Plain flat buttons: icon, name and one live figure. */
+.ft-nav .ft-tile { background: var(--t1); }
 .ft-tile-i { width: 28px; height: 28px; padding: 0; background: none; border-radius: 0; stroke-width: 1.7; }
 .ft-tile-main .ft-tile-i { width: 34px; height: 34px; }
 .ft-nav .ft-tile-s, .ft-nav .ft-tile-s.ft-live { font-size: 13px; opacity: 1; }
-
-@media (max-height: 720px) { .ft-nav .ft-tile:not(.ft-tile-wide) { --clear: 44%; } }
 
 /* ---------- Page titles: a ridge line in the page's colour ---------- */
 .ft-page:not(.ft-home) > h2, .bc-pane .ft-section > h2 { display: block; font: 400 var(--cds-font-size-title)/1.1 var(--font-anthropic-serif); letter-spacing: -0.01em; }
