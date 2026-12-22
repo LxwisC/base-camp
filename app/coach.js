@@ -584,11 +584,13 @@
     if (!el) return;
     const m = defaultWeek();
     // Nothing logged on this phone yet: nothing to read either.
-    if (!['weighins', 'food_log', 'all_runs', 'session_log'].some((id) => rows(id).length)) { el.textContent = 'Your week, read back'; el.classList.remove('ft-live'); return; }
+    if (!['weighins', 'food_log', 'all_runs', 'session_log'].some((id) => rows(id).length)) { el.textContent = 'Your week, read back'; el.classList.remove('ft-live'); window.bcTiles.dots('checkin', []); return; }
     const read = readWeek() === m;
     const txt = m < FIRST_WEEK ? 'First one opens Sun 13 Dec' : read ? 'Read ' + weekLabel(m) : weekLabel(m) + ' ready to read';
     if (el.textContent !== txt) el.textContent = txt;
     el.classList.add('ft-live');
+    const days = new Set(rows('session_log').concat(rows('all_runs')).map((r) => String(r.date).slice(0, 10)));
+    window.bcTiles.dots('checkin', [0, 1, 2, 3, 4, 5, 6].map((i) => days.has(addDays(m, i))));
   };
 
   window.dash.onData(() => { tileSub(); if (visible()) render(); });

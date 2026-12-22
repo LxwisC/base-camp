@@ -1317,6 +1317,7 @@
     const txt = !(tg > 0) ? 'Calories and macros' : k > tg ? fmtInt(k - tg) + ' kcal over' : fmtInt(tg - k) + ' kcal left';
     if (el.textContent !== txt) el.textContent = txt;
     el.classList.toggle('ft-live', tg > 0);
+    window.bcTiles.ring('food', tg > 0 ? k / tg : null);
   };
   window.dash.onData(() => {
     tileSub();

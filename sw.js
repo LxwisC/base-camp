@@ -12,6 +12,7 @@ const FILES = [
   'app/sync.js',
   'app/update.js',
   'app/gym.js',
+  'app/tiles.js',
   'app/gym.css',
   'app/food.js',
   'app/food.css',

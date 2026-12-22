@@ -19,6 +19,7 @@
 <script src="vendor/d3.min.js"></script>
 <script src="app/runtime.js"></script>
 <script src="app/gym.js"></script>
+<script src="app/tiles.js"></script>
 </head>
 <body>
 <div id="dash-root">
@@ -3934,6 +3935,7 @@
   const liveLines = () => {
     const dd = daysDone();
     const n = dd.loading ? 0 : daysTrained(dd);
+    window.bcTiles.grid('calendar', dd.loading ? new Set() : new Set([...dd.liftNames.keys(), ...dd.runs.keys()]), todayStr());
     setLive('calendar', n ? n + (n === 1 ? ' day' : ' days') + ' in ' + HM_WEEKS + ' weeks' : '');
     const { row } = firstRow('runs_summary');
     setLive('runs', !row ? '' : Number(row.last28_km) > 0 ? fmtKg(row.last28_km) + ' km in 4 weeks' : 'No runs in 4 weeks');
@@ -3953,6 +3955,7 @@
     let planned = 0;
     let doneN = 0;
     let todayLive = '';
+    const liftPips = [];
     for (let i = 0; i < 7; i += 1) {
       const dt = monday + i * DAY;
       const d = new Date(dt).toISOString().slice(0, 10);
@@ -3973,6 +3976,7 @@
       const done = [];
       if (plan.lift && liftDone(d, plan.lift)) done.push('lift');
       if (plan.run && runs.has(d)) done.push('run');
+      if (plan.lift && w >= 1 && w <= 12) liftPips.push(done.includes('lift'));
       const need = (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
       if (w >= 1 && w <= 12) { planned += need; doneN += Math.min(need, done.length); }
       if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? (!done.includes('lift') && inProg.has(WL_PLAN[plan.lift].name) ? 'In progress: ' : 'Today: ') + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
@@ -3994,6 +3998,7 @@
     }
     if (planned && !loading) { const c = mk('span', 'ag-count' + (doneN >= planned ? ' ft-good' : ''), doneN + ' of ' + planned + ' done'); head.append(c); }
     setLive('log-workout', todayLive);
+    window.bcTiles.pips('log-workout', liftPips);
   });
 
   // ---------- Goal progress ----------
@@ -4027,6 +4032,7 @@
       const t = (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left in this block.' : left === 0 ? 'Last day of the block: test day.' : 'This block is done.');
       if (why.textContent !== t) why.textContent = t;
       const bw = wlWeek(todayStr());
+      window.bcTiles.weeks('plan', bw <= 12 ? bw : 0, 12);
       setLive('plan', bw >= 1 && bw <= 12 ? 'Week ' + bw + ' of 12' + ([4, 8].includes(bw) ? ', lighter' : bw === 12 ? ', test' : '') : '');
     }
     // The first time real numbers arrive, let the bars fill up once.
@@ -4092,8 +4098,9 @@
         runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far.' + (done >= target ? '' : ' ' + fmtKg(target - done) + ' km left in the plan.') + extra,
         done >= target ? { text: 'Week done', st: 'ok' } : byNow - done > 0.5 ? { text: fmtKg(byNow - done) + ' km behind', st: 'warn' } : { text: 'On track', st: 'ok' },
         (byNow / target) * 100);
+      window.bcTiles.ring('log-run', done / target);
       setLive('log-run', done >= target ? 'Week done: ' + fmtKg(done) + ' km ✓' : fmtKg(target - done) + ' km left this week');
-    } else { bar('Running this week', 'var(--c-run)', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); }
+    } else { bar('Running this week', 'var(--c-run)', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); window.bcTiles.ring('log-run', null); }
     // Cut
     const N = firstRow('bw_now');
     if (N.row && isFinite(Number(N.row.current_kg)) && isFinite(Number(N.row.target_start_kg))) {
