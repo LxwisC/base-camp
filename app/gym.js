@@ -4,9 +4,9 @@
 (function () {
   'use strict';
 
-  const GYMS = { uni: 'Uni gym', home: 'Home gym' };
+  const GYMS = { uni: 'Uni gym', home: 'PureGym' };
   // Gym by date for anything saved without one: each entry counts from its date until the next. Earlier than the first is uni.
-  const GYM_FROM = [['2026-12-18', 'home']];
+  const GYM_FROM = [['2026-03-23', 'home'], ['2026-04-20', 'uni'], ['2026-06-01', 'home'], ['2026-09-21', 'uni'], ['2026-12-18', 'home']];
   // From this date the logger asks once if the switch still says home.
   const BACK_AT_UNI = '2027-01-03';
 
@@ -80,7 +80,7 @@
     const only = mk('p', 'gym-only', 'For this workout only');
     const ask = mk('div', 'gym-ask');
     const yes = mk('button', 'wl-ghost', 'Switch to uni');
-    const no = mk('button', 'wl-ghost', 'Still home');
+    const no = mk('button', 'wl-ghost', 'Still at PureGym');
     yes.type = 'button'; no.type = 'button';
     ask.append(mk('span', '', 'Back at uni?'), yes, no);
 

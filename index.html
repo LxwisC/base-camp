@@ -2017,7 +2017,7 @@
         seg.setAttribute('aria-label', 'Gym for ' + liftEx);
         has.forEach((k) => { const b = mk('button', 'wl-tab', GYMS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(k === g)); b.addEventListener('click', () => { C.gym = k; dash.draw(C.draw); }); seg.append(b); });
         pick.append(seg);
-      } else pick.append(mk('p', 'ft-note', GYMS[g] + ' only.' + (g === now ? '' : ' Nothing logged at the ' + GYMS[now].toLowerCase() + ' yet.')));
+      } else pick.append(mk('p', 'ft-note', GYMS[g] + ' only.' + (g === now ? '' : ' Nothing logged at ' + (now === 'uni' ? 'the uni gym' : GYMS[now]) + ' yet.')));
       const box = mk('div', 'gym-chart');
       el.append(pick, box);
       el = box;
