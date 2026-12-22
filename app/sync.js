@@ -155,6 +155,10 @@
 
   const fmtTime = (iso) => { try { const d = new Date(iso); const same = d.toDateString() === new Date().toDateString(); return (same ? '' : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
   function render() {
+    draw();
+    setHid(intro, !intro.textContent);
+  }
+  function draw() {
     if (!configured) {
       intro.textContent = "Sync isn't set up yet. Until it is, use Back up data below.";
       setHid(form, true); setHid(signedRow, true); status.textContent = '';
@@ -162,13 +166,13 @@
     }
     const waiting = Object.keys(outbox).length;
     if (!session) {
-      intro.textContent = 'Sign in to back up automatically and see the same data on your phone and laptop.';
+      intro.textContent = '';
       setHid(form, false); setHid(signedRow, true);
       status.textContent = note;
       return;
     }
     setHid(form, true); setHid(signedRow, false);
-    intro.textContent = 'Signed in as ' + (session.user.email || 'you') + '. Everything you save is backed up automatically.';
+    intro.textContent = 'Signed in as ' + (session.user.email || 'you') + '.';
     const lastOk = get(K.lastOk, null);
     if (busy) status.textContent = 'Syncing…';
     else if (lastError) status.textContent = "Couldn't sync: " + lastError + (waiting ? ' (' + waiting + ' change' + (waiting === 1 ? '' : 's') + ' waiting)' : '');

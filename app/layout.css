@@ -99,8 +99,8 @@
 .bc-sheet .ft-foot { margin-top: 0; }
 .bc-sheet .ft-pill { border-radius: var(--r-control); background: var(--color-bg); }
 .bc-sheet .bc-data { margin-top: 16px; }
-.bc-look { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 8px 0; padding: 3px; border: 1px solid var(--color-border-line); border-radius: var(--r-control); background: var(--color-panel); }
-.bc-sheet .bc-look-n { margin: 0 0 20px; }
+.bc-sheet .bc-data h2 { margin-bottom: 10px; }
+.bc-look { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 8px 0 20px; padding: 3px; border: 1px solid var(--color-border-line); border-radius: var(--r-control); background: var(--color-panel); }
 .bc-look label { position: relative; display: grid; place-items: center; min-height: 44px; border-radius: 9px; color: var(--color-fg-muted); font-weight: 600; cursor: pointer; -webkit-user-select: none; user-select: none; }
 .bc-look input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .bc-look label:has(input:checked) { background: var(--accent-fill); color: #fff; }
