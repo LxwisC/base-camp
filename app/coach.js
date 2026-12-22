@@ -177,7 +177,15 @@
   // One record per Monday from the first week with food logged: the maintenance estimate and the base
   // target for that week. Recomputed from the logs whenever they change.
   let cache = { key: '', model: null };
+  // Working out the key reads every food entry, and the page asks for it many times per redraw. The runtime hands
+  // back the same lists until something is saved, so the last key is reused while the lists and the day are the same.
+  let sigOf = null;
   const signature = () => {
+    const now = [todayStr(), rows('food_log'), rows('weighins'), rows('all_runs'), rows('nutrition')];
+    if (!sigOf || now.some((v, i) => v !== sigOf.now[i])) sigOf = { now, key: signatureFull() };
+    return sigOf.key;
+  };
+  const signatureFull = () => {
     let h = 7;
     const mix = (str) => { for (let i = 0; i < str.length; i += 1) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; };
     rows('food_log').forEach((e) => mix(String(e.date) + ':' + (e.n && e.n.kcal) + ':' + (e.n && e.n.protein) + ';'));
@@ -264,15 +272,20 @@
 
   // ---------- Week stats for the check-in ----------
   const plan = (d) => { try { return window.bcPlan && window.bcPlan.plan ? window.bcPlan.plan(d) : null; } catch (e) { return null; } };
+  const light = (d) => { try { return !!window.bcPlan.light(d); } catch (e) { return false; } };
+  const benchPlan = (d) => { try { return window.bcPlan.bench(d) || {}; } catch (e) { return {}; } };
   const targetOn = (d) => { try { return window.bcFood && window.bcFood.targetFor ? window.bcFood.targetFor(d) : null; } catch (e) { return null; } };
   const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 
   const liftE1 = () => {
     const best = rows('lift_best').filter((r) => r.e1rm_kg != null && isDate(String(r.date)));
     // Best estimated 1-rep max per lift between two dates (inclusive).
-    const bestIn = (ex, a, b) => best.filter((r) => r.exercise === ex && r.date >= a && r.date <= b).reduce((m, r) => Math.max(m, Number(r.e1rm_kg)), 0) || null;
+    // skipLight leaves out planned lighter weeks. With a gym given, machine and cable lifts only count
+    // sessions at that gym (free weights carry no gym).
+    const bestIn = (ex, a, b, skipLight, gym) => best.filter((r) => r.exercise === ex && r.date >= a && r.date <= b && !(skipLight && light(r.date)) && (!gym || !r.gym || r.gym === gym)).reduce((m, r) => Math.max(m, Number(r.e1rm_kg)), 0) || null;
     const exercises = [...new Set(best.map((r) => r.exercise))];
-    return { bestIn, exercises };
+    const lastGym = (ex, upTo) => best.reduce((g, r) => (r.exercise === ex && r.date <= upTo ? r.gym : g), '');
+    return { bestIn, exercises, lastGym };
   };
 
   const weekStats = (m) => {
@@ -322,13 +335,17 @@
     const sessions = rows('session_log').filter((r) => r.date >= m && r.date <= e).length;
     const L = liftE1();
     const benchEx = ['Bench press', 'Paused bench press'];
-    const bench = benchEx.map((ex) => ({ ex, now: L.bestIn(ex, m, e), before: L.bestIn(ex, addDays(m, -14), addDays(m, -1)) })).filter((b) => b.now);
+    // asPlanned: this week's best set matched what the bench plan asked for (it doesn't rise in a straight line).
+    const want = benchPlan(m);
+    const bench = benchEx.map((ex) => ({ ex, now: L.bestIn(ex, m, e), before: L.bestIn(ex, addDays(m, -14), addDays(m, -1), true) })).filter((b) => b.now);
+    bench.forEach((b) => { b.asPlanned = !!want[b.ex] && b.now >= want[b.ex] - 0.5; });
     const flat4 = L.bestIn('Bench press', addDays(e, -27), e);
     // Strength trend: best of the last 2 weeks against the 2 weeks before, per lift.
     const drops = []; const ups = [];
     L.exercises.filter((ex) => MAIN_LIFTS.includes(ex)).forEach((ex) => {
-      const a = L.bestIn(ex, addDays(m, -7), e); const b = L.bestIn(ex, addDays(m, -21), addDays(m, -8));
-      if (a && b) { const c = (a - b) / b * 100; if (c <= -3) drops.push({ ex, c }); else if (c >= 3) ups.push({ ex, c }); }
+      const g = L.lastGym(ex, e); const a = L.bestIn(ex, addDays(m, -7), e, true, g); const b = L.bestIn(ex, addDays(m, -21), addDays(m, -8), true, g);
+      // A bench done as planned isn't a drop: after a lighter week it's a lighter-looking set than the one before.
+      if (a && b) { const c = (a - b) / b * 100; if (c <= -3 && bench.some((x) => x.ex === ex && x.asPlanned)) return; if (c <= -3) drops.push({ ex, c }); else if (c >= 3) ups.push({ ex, c }); }
     });
 
     // Running.
@@ -337,17 +354,22 @@
     days.forEach((d) => { const p = plan(d); if (p && p.runKm) { weekKm += p.runKm; if (d <= upTo) plannedKm += p.runKm; if (p.run === 'Long') plannedLong = Math.max(plannedLong, p.runKm); } });
     const wkRuns = g.runs.filter((r) => r.date >= m && r.date <= e);
     const km = wkRuns.reduce((a, r) => a + r.km, 0);
-    const longest = wkRuns.reduce((a, r) => Math.max(a, r.km), 0);
-    const longest30 = g.runs.filter((r) => r.date >= addDays(m, -30) && r.date < m).reduce((a, r) => Math.max(a, r.km), 0);
+    const top = wkRuns.reduce((a, r) => (!a || r.km > a.km ? r : a), null);
+    const longest = top ? top.km : 0;
+    // The longest in the 30 days before this week's longest run.
+    const longest30 = top ? g.runs.filter((r) => r.date >= addDays(top.date, -30) && r.date < top.date).reduce((a, r) => Math.max(a, r.km), 0) : 0;
+    // The optional easy run after Pull is extra, so it doesn't count as running beyond the plan. Over 7 km is no longer that run, so it does.
+    const optKm = days.reduce((a, d) => { const p = plan(d); if (!p || !p.opt) return a; const k = wkRuns.filter((r) => r.date === d && r.type !== 'Quality' && r.type !== 'Long').reduce((x, r) => x + r.km, 0); return a + (k <= 7 ? k : 0); }, 0);
     const pw = window.bcPlan && window.bcPlan.week ? window.bcPlan.week(m) : 0;
 
     return {
       m, e, weight: { avg: wkAvg, lastAvg, n: thisW.length, pct, prevPct, firstWeek: weightFirstWeek, trend: trA },
       food: { logged, full, avgKcal, avgTarget, avgProt, protHit, bigDays, avgOver: avg(overBy) },
       lift: { planned, done, missed, sessions, bench, flat4, drops, ups },
-      run: { plannedKm, weekKm, plannedLong, km, longest, longest30, count: wkRuns.length },
+      run: { plannedKm, weekKm, plannedLong, km, optKm, longest, longest30, count: wkRuns.length },
       going: stillGoing(e),
       planWeek: pw >= 1 && pw <= 12 ? pw : 0,
+      light: light(m),
     };
   };
 
@@ -376,16 +398,20 @@
     if (!thin && loss != null && !W.weight.firstWeek && ((loss > 1 && prevLoss != null && prevLoss > 1) || loss > 1.25)) {
       add('warn', 'Losing faster than planned: ' + fmt1(loss) + '% this week. That risks strength. ' + (s.smart ? (tgtMove > 0 ? 'Your smart target goes up ' + tgtMove + ' kcal from Monday, mostly carbs.' : 'Your smart target will add calories as the trend confirms it.') : 'Add 150 kcal a day, mostly carbs.'));
     }
-    // 3. Strength dropping.
-    const benchDrop = W.lift.bench.find((b) => b.before && (b.now - b.before) / b.before * 100 < -5);
-    if (benchDrop || W.lift.drops.length >= 3) {
-      const what = benchDrop ? benchDrop.ex + ' is down ' + Math.round((benchDrop.before - benchDrop.now) / benchDrop.before * 100) + '%' : W.lift.drops.map((x) => x.ex).join(', ') + ' are down 3% or more';
+    // 3. Strength dropping. Not in a planned lighter week, and not for a bench done as planned.
+    const benchDrop = W.lift.bench.find((b) => b.before && !b.asPlanned && (b.now - b.before) / b.before * 100 < -5);
+    const drops = W.lift.drops.filter((x) => !W.lift.bench.some((b) => b.ex === x.ex && b.asPlanned));
+    if (!W.light && (benchDrop || drops.length >= 3)) {
+      const what = benchDrop ? benchDrop.ex + ' is down ' + Math.round((benchDrop.before - benchDrop.now) / benchDrop.before * 100) + '%' : drops.map((x) => x.ex).join(', ') + ' are down 3% or more';
       if (loss != null && loss > 0.7) add('warn', what + ' while losing quickly. Add 100–150 kcal of carbs on lifting days.');
       else add('warn', what + '. Check sleep, and keep hard runs away from heavy bench days.');
     }
-    // 4. Running jump.
+    // 4. Running jump, against the whole week's plan so a run done a day early isn't one.
+    const beyond = W.run.km - W.run.optKm;
+    let jumped = true;
     if (W.run.longest > 0 && W.run.longest30 > 0 && W.run.longest > W.run.longest30 * 1.1 && W.run.plannedLong && W.run.longest > W.run.plannedLong + 0.5) add('warn', 'Your long run (' + fmtKm(W.run.longest) + ' km) jumped more than planned. Stick to the plan\'s ' + fmtKm(W.run.plannedLong) + ' km next time.');
-    else if (W.run.plannedKm && W.run.km > W.run.plannedKm * 1.15) add('warn', 'You ran ' + fmtKm(W.run.km) + ' km against ' + fmtKm(W.run.plannedKm) + ' planned. Big jumps raise injury risk, so hold to the plan next week.');
+    else if (W.run.weekKm && beyond > W.run.weekKm * 1.15) add('warn', 'You ran ' + fmtKm(beyond) + ' km against ' + fmtKm(W.run.weekKm) + ' planned' + (W.run.optKm ? ', not counting the optional easy run' : '') + '. Big jumps raise injury risk, so hold to the plan next week.');
+    else jumped = false;
     // 5. Protein short.
     if (W.food.full >= 3 && W.food.avgProt != null && (W.food.avgProt < 0.9 * s.protein || W.food.full - W.food.protHit >= 4)) add('tip', 'Protein averaged ' + fmtInt(W.food.avgProt) + ' g against ' + s.protein + ' g, and hit on ' + W.food.protHit + ' of ' + W.food.full + ' days. Add a high-protein snack, like Greek yoghurt or a shake.');
     // 6. Stalled.
@@ -404,6 +430,8 @@
     if (W.food.full >= 3 && W.food.avgTarget && (W.food.avgOver > 0.1 * W.food.avgTarget || W.food.bigDays >= 3)) add('tip', W.food.bigDays >= 3 ? W.food.bigDays + ' days were 300+ kcal over target. The average was ' + fmtInt(W.food.avgOver) + ' kcal over.' : 'Calories averaged ' + fmtInt(W.food.avgOver) + ' kcal over target this week.');
     // 10. All good.
     if (!out.length) add('good', W.going ? 'Week still going, and nothing to flag so far. Keep it up.' : 'Solid week: on pace and on plan. Keep it going.');
+    // 11. A longer run than the last 30 days, even a planned one: a gentle note, not a warning.
+    if (!jumped && W.run.longest30 > 0 && W.run.longest > W.run.longest30 * 1.1) add('info', 'Your ' + fmtKm(W.run.longest) + ' km run was a step up from ' + fmtKm(W.run.longest30) + ' km, your longest in the 30 days before. Keep the next couple of runs easy.');
     return out.slice(0, 3);
   };
 
@@ -508,7 +536,7 @@
     const lr = mk('div', 'ck-row');
     lr.append(stat('Sessions', W.lift.planned ? W.lift.done + ' of ' + W.lift.planned : String(W.lift.sessions), W.lift.planned ? (W.going ? 'planned so far, done' : 'planned sessions done') : 'logged'));
     const b = W.lift.bench[0];
-    if (b) lr.append(stat(b.ex === 'Bench press' ? 'Bench e1RM' : 'Paused bench e1RM', fmt1(b.now) + ' kg', b.before ? signed(b.now - b.before, fmt1) + ' kg on the 2 weeks before' : 'Best set this week'));
+    if (b) lr.append(stat(b.ex === 'Bench press' ? 'Bench e1RM' : 'Paused bench e1RM', fmt1(b.now) + ' kg', W.light && b.before && b.now < b.before ? 'Lighter, as planned this week' : b.before ? signed(b.now - b.before, fmt1) + ' kg on the 2 weeks before' : 'Best set this week'));
     if (W.lift.flat4) lr.append(stat('To 140 kg', fmt1(Math.max(0, BENCH_GOAL - W.lift.flat4)) + ' kg', 'From your best flat bench in 4 weeks'));
     cl.append(lr);
     if (W.lift.planned) cl.append(bar(W.lift.done / W.lift.planned, 'ck-fill-lift'));
@@ -540,19 +568,29 @@
       ch.append(tb);
       box.append(ch);
     }
-    box.append(mk('p', 'ft-note', 'Weeks run Monday to Sunday. The check-in for a week opens on Sunday evening. Suggestions come from fixed rules on your own logs: loss over 1% a week, strength drops, run jumps, protein and logging.'));
+    const how = mk('details', 'ft-details ft-how');
+    how.append(mk('summary', '', 'How this works'), mk('p', '', 'Weeks run Monday to Sunday, and each one opens on Sunday at 6 pm. The suggestions are fixed rules run over your own logs: losing over 1% a week, strength drops, run jumps, protein and gaps in logging.'));
+    box.append(how);
     return box;
   };
 
+  // Which week's check-in was last opened, on this phone.
+  const READ_KEY = 'bc.checkin-read';
+  const readWeek = () => { try { return localStorage.getItem(READ_KEY) || ''; } catch (e) { return ''; } };
+  const markRead = () => { if (st.week !== defaultWeek() || readWeek() === st.week) return; try { localStorage.setItem(READ_KEY, st.week); } catch (e) { /* the button just stays on "ready" */ } tileSub(); };
   // Home tile: what's waiting.
   const tileSub = () => {
     const el = document.getElementById('checkin-tile-sub');
     if (!el) return;
-    const now = new Date();
     const m = defaultWeek();
-    const txt = now.getDay() === 0 && now.getHours() >= 18 ? 'This week\'s check-in is ready' : 'Last week: ' + weekLabel(m);
+    // Nothing logged on this phone yet: nothing to read either.
+    if (!['weighins', 'food_log', 'all_runs', 'session_log'].some((id) => rows(id).length)) { el.textContent = 'Your week, read back'; el.classList.remove('ft-live'); window.bcTiles.dots('checkin', []); return; }
+    const read = readWeek() === m;
+    const txt = m < FIRST_WEEK ? 'First one opens Sun 13 Dec' : read ? 'Read ' + weekLabel(m) : weekLabel(m) + ' ready to read';
     if (el.textContent !== txt) el.textContent = txt;
-    el.classList.toggle('ft-live', now.getDay() === 0 && now.getHours() >= 18);
+    el.classList.add('ft-live');
+    const days = new Set(rows('session_log').concat(rows('all_runs')).map((r) => String(r.date).slice(0, 10)));
+    window.bcTiles.dots('checkin', [0, 1, 2, 3, 4, 5, 6].map((i) => days.has(addDays(m, i))));
   };
 
   window.dash.onData(() => { tileSub(); if (visible()) render(); });
@@ -560,11 +598,11 @@
   if (page && typeof MutationObserver === 'function') {
     let wasHidden = page.hidden;
     new MutationObserver(() => {
-      if (wasHidden && !page.hidden) { st.week = defaultWeek(); render(); }
+      if (wasHidden && !page.hidden) { st.week = defaultWeek(); render(); markRead(); }
       wasHidden = page.hidden;
     }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
   }
-  if (visible()) render();
+  if (visible()) { render(); markRead(); }
   tileSub();
   setInterval(tileSub, 60000);
 

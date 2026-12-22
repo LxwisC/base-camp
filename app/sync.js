@@ -9,7 +9,9 @@
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const K = { outbox: 'bc.sync.outbox', user: 'bc.sync.user', last: 'bc.sync.lastPull', lastOk: 'bc.sync.lastOk', colls: 'bc.sync.colls' };
   const get = (k, f) => { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } };
-  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full: try again next time */ } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; /* full: try again next time */ } };
+  // Setting `hidden` again to the same value would still set off a redraw.
+  const setHid = (e, v) => { if (e.hidden !== v) e.hidden = v; };
 
   // ---------- Outbox: local changes waiting to be sent ----------
   // Changes are only queued once this device has synced with an account. Before that the first sign-in
@@ -18,12 +20,14 @@
   let outbox = get(K.user, null) ? get(K.outbox, {}) : {};
   if (!get(K.user, null)) { try { localStorage.removeItem(K.outbox); } catch (e) { /* nothing queued */ } }
   const keyOf = (coll, id) => coll + '/' + id;
-  const queue = (coll, id, data) => {
+  // The waiting list is kept in memory as well, so if there's no room to save it, it still goes while the app is open.
+  const saveOutbox = () => { if (!put(K.outbox, outbox)) window.dispatchEvent(new CustomEvent('bc:full')); };
+  // hold: when queueing many at once, leave saving the list to one saveOutbox() at the end.
+  const queue = (coll, id, data, hold) => {
     if (!get(K.user, null) && !session) return;
     outbox[keyOf(coll, id)] = { coll, id, data, deleted: data == null, changed_at: new Date().toISOString() };
-    put(K.outbox, outbox);
+    if (!hold) saveOutbox();
   };
-  const queueAll = () => { bc.allDocs().forEach((d) => queue(d.coll, d.id, d.data)); };
 
   let client = null;
   let session = null;
@@ -31,13 +35,30 @@
   let again = false;
   let lastError = '';
 
+  // ---------- Time limits ----------
+  // On a weak signal a request can sit unanswered for ever. After this long it's dropped, whatever was
+  // waiting stays in the outbox, and the next sync tries again.
+  const REQ_MS = 45000;
+  const SLOW = 'the connection is too slow. It will try again by itself';
+  const timedFetch = (input, init) => {
+    const stop = new AbortController();
+    const drop = () => stop.abort(new DOMException(SLOW, 'AbortError'));
+    const outer = init && init.signal;
+    if (outer) { if (outer.aborted) stop.abort(); else outer.addEventListener('abort', () => stop.abort(), { once: true }); }
+    // Not cleared once the answer starts, so a reply that stalls half way is dropped too.
+    setTimeout(drop, REQ_MS);
+    return fetch(input, Object.assign({}, init, { signal: stop.signal }));
+  };
+  // Backstop in case something other than the request itself gets stuck.
+  const within = (p) => { let t; return Promise.race([p, new Promise((_r, no) => { t = setTimeout(() => no(new Error(SLOW)), REQ_MS + 5000); })]).finally(() => clearTimeout(t)); };
+
   // ---------- The sync itself ----------
   const push = async () => {
     const items = Object.values(outbox);
     for (let i = 0; i < items.length; i += 100) {
       const chunk = items.slice(i, i + 100);
       const rows = chunk.map((o) => ({ user_id: session.user.id, coll: o.coll, id: o.id, data: o.deleted ? null : o.data, deleted: o.deleted, changed_at: o.changed_at }));
-      const { error } = await client.from('docs').upsert(rows, { onConflict: 'user_id,coll,id' });
+      const { error } = await within(client.from('docs').upsert(rows, { onConflict: 'user_id,coll,id' }));
       if (error) throw error;
       // Only clear what didn't change again while it was being sent.
       chunk.forEach((o) => { const k = keyOf(o.coll, o.id); if (outbox[k] && outbox[k].changed_at === o.changed_at) delete outbox[k]; });
@@ -56,7 +77,7 @@
       let q = client.from('docs').select('coll,id,data,deleted,synced_at').order('synced_at', { ascending: true }).range(page * 500, page * 500 + 499);
       // A small overlap, so a change saved at the same moment as the last pull isn't missed.
       if (since) q = q.gte('synced_at', new Date(Date.parse(since) - 5000).toISOString());
-      const { data, error } = await q;
+      const { data, error } = await within(q);
       if (error) throw error;
       (data || []).forEach((r) => { got.push(r); if (!newest || r.synced_at > newest) newest = r.synced_at; });
       if (!data || data.length < 500) break;
@@ -81,7 +102,8 @@
         localStorage.removeItem(K.last);
         const remote = await pull();
         const have = new Set(remote.map((r) => keyOf(r.coll, r.id)));
-        bc.allDocs().forEach((d) => { if (!have.has(keyOf(d.coll, d.id)) && !outbox[keyOf(d.coll, d.id)]) queue(d.coll, d.id, d.data); });
+        bc.allDocs().forEach((d) => { if (!have.has(keyOf(d.coll, d.id)) && !outbox[keyOf(d.coll, d.id)]) queue(d.coll, d.id, d.data, true); });
+        saveOutbox();
         put(K.user, uid);
       }
       await push();
@@ -90,6 +112,7 @@
       put(K.lastOk, new Date().toISOString());
     } catch (e) {
       lastError = (e && (e.message || e.error_description)) || String(e);
+      if (/abort/i.test(lastError)) lastError = SLOW;
       console.error('Sync failed', e);
     }
     busy = false;
@@ -101,10 +124,11 @@
 
   bc.onLocalChange((coll, id, data) => { queue(coll, id, data); if (session) soon(1500); render(); });
   bc.onRestore((old) => {
-    queueAll();
+    bc.allDocs().forEach((d) => queue(d.coll, d.id, d.data, true));
     // Anything that was here before the restore but isn't in the backup was removed: tell the other devices.
     const now = new Set(bc.allDocs().map((d) => keyOf(d.coll, d.id)));
-    if (old && old.store) Object.keys(old.store).forEach((c) => Object.keys(old.store[c] || {}).forEach((id) => { if (!now.has(keyOf(c, id))) queue(c, id, null); }));
+    if (old && old.store) Object.keys(old.store).forEach((c) => Object.keys(old.store[c] || {}).forEach((id) => { if (!now.has(keyOf(c, id))) queue(c, id, null, true); }));
+    saveOutbox();
     if (session) soon(500);
     render();
   });
@@ -133,17 +157,17 @@
   function render() {
     if (!configured) {
       intro.textContent = "Sync isn't set up yet. Until it is, use Back up data below.";
-      form.hidden = true; signedRow.hidden = true; status.textContent = '';
+      setHid(form, true); setHid(signedRow, true); status.textContent = '';
       return;
     }
     const waiting = Object.keys(outbox).length;
     if (!session) {
       intro.textContent = 'Sign in to back up automatically and see the same data on your phone and laptop.';
-      form.hidden = false; signedRow.hidden = true;
+      setHid(form, false); setHid(signedRow, true);
       status.textContent = note;
       return;
     }
-    form.hidden = true; signedRow.hidden = false;
+    setHid(form, true); setHid(signedRow, false);
     intro.textContent = 'Signed in as ' + (session.user.email || 'you') + '. Everything you save is backed up automatically.';
     const lastOk = get(K.lastOk, null);
     if (busy) status.textContent = 'Syncing…';
@@ -159,7 +183,7 @@
   render();
   if (!configured) return;
 
-  client = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'bc.sync.auth' } });
+  client = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'bc.sync.auth' }, global: { fetch: timedFetch } });
 
   const busyBtns = (on) => { [bIn, bUp].forEach((b) => { b.disabled = on; }); };
   form.addEventListener('submit', async (e) => {

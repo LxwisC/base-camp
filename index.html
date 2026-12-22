@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Base Camp</title>
-<meta name="theme-color" content="#0f1a33">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1ebdd">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1814">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Base Camp">
@@ -17,6 +18,8 @@
 <link rel="stylesheet" href="app/coach.css">
 <script src="vendor/d3.min.js"></script>
 <script src="app/runtime.js"></script>
+<script src="app/gym.js"></script>
+<script src="app/tiles.js"></script>
 </head>
 <body>
 <div id="dash-root">
@@ -162,29 +165,15 @@
   .wl-ex-h { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
   .wl-drag .wl-ex-h { cursor: grabbing; }
   .wl-grip { color: var(--color-fg-muted); margin-right: 6px; font-size: 0.9em; }
-  /* Colours and pictures */
-  .t-workout { --t1: #E8590C; --t2: #B8420A; }
-  .t-run { --t1: #1C7ED6; --t2: #1660A8; }
-  .t-cal { --t1: #7950F2; --t2: #5634C4; }
-  .t-bw { --t1: #0B9A6E; --t2: #087052; }
-  .t-runs { --t1: #1098AD; --t2: #0B6E80; }
-  .t-lifts { --t1: #D6336C; --t2: #A61E4D; }
-  #log-workout { --accent: #E8590C; }
-  #log-run { --accent: #1C7ED6; }
-  #calendar { --accent: #7950F2; }
-  #bodyweight { --accent: #0B9A6E; }
-  #runs { --accent: #1098AD; }
-  #lifts { --accent: #D6336C; }
+  /* Buttons and pictures (colours are in app/earth.css) */
   .ft-nav { gap: 10px; }
-  .ft-nav .ft-tile { position: relative; overflow: hidden; isolation: isolate; color: #fff; border: 0; border-radius: 14px; background: linear-gradient(140deg, var(--t1), var(--t2)); justify-content: space-between; gap: var(--cds-gap-sm); min-height: 118px; padding: 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+  .ft-nav .ft-tile { position: relative; overflow: hidden; isolation: isolate; color: #fff; border: 0; border-radius: 14px; justify-content: space-between; gap: var(--cds-gap-sm); min-height: 118px; padding: 14px; }
   .ft-nav .ft-tile-main { min-height: 138px; }
   .ft-tile-txt { display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 1; }
   .ft-nav .ft-tile-t { font-size: var(--cds-font-size-heading); font-weight: 600; }
   .ft-nav .ft-tile-s { opacity: 0.9; }
   .ft-tile-i { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; background: rgba(255, 255, 255, 0.18); border-radius: 10px; padding: 6px; box-sizing: content-box; }
   .ft-tile-main .ft-tile-i { width: 38px; height: 38px; }
-  .ft-tile-bg { position: absolute; right: 12px; top: 12px; width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.18; z-index: 0; }
-  .ft-tile-main .ft-tile-bg { width: 78px; height: 78px; right: 14px; top: 14px; }
   .ft-tile-txt { gap: 3px; max-width: 100%; }
   .ft-nav .ft-tile-t { font-size: 17px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ft-nav .ft-tile-main .ft-tile-t { font-size: 19px; }
@@ -199,20 +188,19 @@
   .ft-nav .ft-tile:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 2px; }
   .ft-back { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-panel); color: var(--color-fg); }
   .ft-page > h2 { display: flex; align-items: center; gap: 10px; font-size: var(--cds-font-size-title); font-family: var(--font-anthropic-serif); font-weight: 400; }
-  .ft-page > h2::before { content: ''; flex: none; width: 6px; height: 1em; border-radius: 3px; background: var(--accent, var(--color-fg)); }
-  .ft-page .ft-btn { background: var(--accent, var(--color-fg)); border-color: var(--accent, var(--color-fg)); color: #fff; border-radius: 10px; font-weight: var(--cds-font-weight-medium); }
+  .ft-page .ft-btn { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; border-radius: 10px; font-weight: var(--cds-font-weight-medium); }
   #home .ft-btn { background: var(--color-fg); border-color: var(--color-fg); color: var(--color-bg); }
-  .ft-page .wl-tab[aria-pressed="true"] { background: var(--accent, var(--color-fg)); border-color: var(--accent, var(--color-fg)); color: #fff; }
+  .ft-page .wl-tab[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
   .ft-page .wl-ex, .ft-page .ft-card, .ft-page .cal-card { border-radius: 12px; }
-  #calendar .cal-day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #calendar .cal-day[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
   #calendar .cal-day[aria-pressed="true"] .cal-dot { background: #fff !important; }
   #calendar .cal-day[aria-pressed="true"] .cal-ring { border-color: #fff !important; }
   .ag-day { border-radius: 12px; }
-  .ag-today { border-color: #E8590C; box-shadow: 0 0 0 1px #E8590C; }
-  .ag-today .ag-flag { color: #E8590C; }
+  .ag-today { border-color: var(--c-lift); }
+  .ag-today .ag-flag { color: var(--c-lift); }
   .ag-lift::before, .ag-run::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
-  .ag-lift::before { background: #E8590C; }
-  .ag-run::before { background: #1C7ED6; }
+  .ag-lift::before { background: var(--c-lift); }
+  .ag-run::before { background: var(--c-run); }
   .ag-st.ft-good { font-weight: var(--cds-font-weight-medium); }
   #home .ft-today-card { border-radius: 12px; }
   .ft-hero { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 26px 18px 22px; border-radius: 18px; border: 1px solid var(--color-border-line); background: linear-gradient(135deg, rgba(232, 89, 12, 0.18), rgba(121, 80, 242, 0.14) 50%, rgba(28, 126, 214, 0.16)); }
@@ -245,9 +233,6 @@
   .ft-goalchips li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--color-panel); border: 1px solid var(--color-border-line); font-size: 13px; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
   .gc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .ft-hero .ft-lead { margin: 2px 0 0; padding: 12px 18px; border-radius: 14px; background: var(--color-panel); border: 1px solid var(--color-border-line); max-width: 560px; line-height: 1.5; }
-  .t-plan { --t1: #C27C0E; --t2: #8F5A08; }
-  .t-food { --t1: #5C940D; --t2: #3E6B06; }
-  #plan { --accent: #C27C0E; }
   .ft-nav .ft-tile:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 96px; }
   .plan-days { display: flex; flex-direction: column; gap: 8px; }
   .plan-day { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 12px; padding: 0 14px; }
@@ -312,7 +297,7 @@
   /* Page open animation */
   .ft { position: relative; }
   .ft-nav .ft-tile.ft-press { transform: scale(1.09); z-index: 3; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
-  .ft-wipe { position: absolute; inset: 0; z-index: 50; pointer-events: none; background: linear-gradient(140deg, var(--t1, #333333), var(--t2, #222222)); }
+  .ft-wipe { position: absolute; inset: 0; z-index: 50; pointer-events: none; background: var(--t1, #333); }
   .ft-wipe[hidden] { display: none; }
   .ft-wipe-grow { transition: clip-path 0.34s cubic-bezier(0.3, 0.7, 0.2, 1); }
   .ft-wipe-out { opacity: 0; transition: opacity 0.26s ease-out; }
@@ -327,7 +312,6 @@
     .ft-page.ft-enter > *:nth-child(4) { animation-delay: 0.12s; }
     .ft-page.ft-enter > *:nth-child(5) { animation-delay: 0.16s; }
     .ft-page.ft-enter > *:nth-child(n+6) { animation-delay: 0.2s; }
-    .ft-page.ft-enter > h2::before { animation: ft-bar 0.5s 0.15s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
     .ft-home.ft-enter .ft-nav .ft-tile { animation: ft-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
     .ft-home.ft-enter .ft-nav .ft-tile:nth-child(2) { animation-delay: 0.05s; }
     .ft-home.ft-enter .ft-nav .ft-tile:nth-child(3) { animation-delay: 0.1s; }
@@ -337,57 +321,60 @@
     .ft-home.ft-enter .ft-nav .ft-tile:nth-child(n+7) { animation-delay: 0.22s; }
   }
   @keyframes ft-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-  @keyframes ft-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes ft-pop { from { opacity: 0; transform: scale(0.92) translateY(8px); } to { opacity: 1; transform: none; } }
 </style>
 <link rel="stylesheet" href="app/polish.css">
 <link rel="stylesheet" href="app/layout.css">
 <link rel="stylesheet" href="app/clean.css">
+<link rel="stylesheet" href="app/logger.css">
+<link rel="stylesheet" href="app/gym.css">
+<link rel="stylesheet" href="app/body-runs.css">
+<link rel="stylesheet" href="app/earth.css">
 <div class="bc-splash" id="bc-splash" aria-hidden="true">
   <p class="bc-splash-t">Base Camp</p>
   <div class="bc-splash-scene">
     <svg class="ft-mtn" viewBox="0 -14 360 290" role="img" aria-label="The climb from base camp to the summit: checkpoint 1 visible abs, checkpoint 2 a 140 kg bench, checkpoint 3 a sub-4-hour marathon, then the summit flag.">
           <defs>
             <clipPath id="mtn-clip"><rect x="-200" y="-14" width="760" height="290"/></clipPath>
-            <linearGradient id="mtn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1a33"/><stop offset="0.45" stop-color="#2c3d66"/><stop offset="0.78" stop-color="#8a6f86"/><stop offset="1" stop-color="#e3a173"/></linearGradient>
-            <radialGradient id="mtn-sun" cx="0.651" cy="0.78" r="0.2"><stop offset="0" stop-color="#ffd2a1" stop-opacity="0.85"/><stop offset="1" stop-color="#ffd2a1" stop-opacity="0"/></radialGradient>
-            <linearGradient id="mtn-lit" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#9fb0cf"/><stop offset="0.55" stop-color="#5f7298"/><stop offset="1" stop-color="#3a4a6e"/></linearGradient>
-            <linearGradient id="mtn-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36456a"/><stop offset="1" stop-color="#1c2640"/></linearGradient>
-            <linearGradient id="mtn-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b4c4" stop-opacity="0"/><stop offset="1" stop-color="#c9b4c4" stop-opacity="0.35"/></linearGradient>
+            <linearGradient id="mtn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d221b"/><stop offset="0.45" stop-color="#454a39"/><stop offset="0.78" stop-color="#96805c"/><stop offset="1" stop-color="#d9a869"/></linearGradient>
+            <radialGradient id="mtn-sun" cx="0.651" cy="0.78" r="0.2"><stop offset="0" stop-color="#ffdca8" stop-opacity="0.85"/><stop offset="1" stop-color="#ffdca8" stop-opacity="0"/></radialGradient>
+            <linearGradient id="mtn-lit" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#c3b99f"/><stop offset="0.55" stop-color="#857d66"/><stop offset="1" stop-color="#514e3e"/></linearGradient>
+            <linearGradient id="mtn-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a3a"/><stop offset="1" stop-color="#292b22"/></linearGradient>
+            <linearGradient id="mtn-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6c29b" stop-opacity="0"/><stop offset="1" stop-color="#d6c29b" stop-opacity="0.35"/></linearGradient>
           </defs>
           <g clip-path="url(#mtn-clip)">
             <rect x="-200" y="-14" width="760" height="290" fill="url(#mtn-sky)"/>
             <rect x="-200" y="-14" width="760" height="276" fill="url(#mtn-sun)"/>
             <g fill="#ffffff"><circle cx="546" cy="-11" r="0.9" opacity="0.45"/><circle cx="367" cy="73" r="0.7" opacity="0.45"/><circle cx="460" cy="15" r="0.9" opacity="0.78"/><circle cx="431" cy="64" r="0.5" opacity="0.85"/><circle cx="435" cy="4" r="0.7" opacity="0.71"/><circle cx="453" cy="87" r="0.9" opacity="0.45"/><circle cx="406" cy="23" r="1.0" opacity="0.46"/><circle cx="428" cy="94" r="0.7" opacity="0.90"/><circle cx="-124" cy="91" r="0.9" opacity="0.67"/><circle cx="-48" cy="37" r="0.7" opacity="0.62"/><circle cx="438" cy="67" r="0.5" opacity="0.83"/><circle cx="-138" cy="87" r="0.5" opacity="0.73"/><circle cx="-140" cy="6" r="1.0" opacity="0.47"/><circle cx="428" cy="-11" r="0.7" opacity="0.51"/><circle cx="-147" cy="4" r="0.5" opacity="0.90"/><circle cx="500" cy="54" r="0.9" opacity="0.59"/><circle cx="-194" cy="34" r="1.0" opacity="0.70"/><circle cx="-108" cy="46" r="0.7" opacity="0.36"/><circle cx="-72" cy="90" r="0.5" opacity="0.54"/><circle cx="365" cy="31" r="0.9" opacity="0.51"/><circle cx="-9" cy="8" r="0.7" opacity="0.82"/><circle cx="-155" cy="71" r="0.5" opacity="0.77"/><circle cx="-158" cy="-1" r="0.7" opacity="0.47"/><circle cx="410" cy="64" r="0.5" opacity="0.57"/><circle cx="-106" cy="26" r="0.9" opacity="0.72"/><circle cx="438" cy="-5" r="0.9" opacity="0.67"/><circle cx="-52" cy="71" r="1.0" opacity="0.47"/><circle cx="-25" cy="53" r="0.9" opacity="0.68"/><circle cx="-113" cy="44" r="0.7" opacity="0.44"/><circle cx="394" cy="-10" r="0.7" opacity="0.82"/></g>
             <g fill="#ffffff"><circle cx="163" cy="67" r="0.8" opacity="0.6"/><circle cx="306" cy="15" r="0.9" opacity="0.61"/><circle cx="221" cy="14" r="0.8" opacity="0.52"/><circle cx="34" cy="103" r="0.5" opacity="0.68"/><circle cx="143" cy="52" r="1.0" opacity="0.69"/><circle cx="58" cy="-10" r="0.9" opacity="0.38"/><circle cx="279" cy="34" r="0.9" opacity="0.81"/><circle cx="187" cy="79" r="0.8" opacity="0.35"/><circle cx="13" cy="68" r="0.5" opacity="0.57"/><circle cx="303" cy="43" r="0.5" opacity="0.82"/><circle cx="2" cy="18" r="0.5" opacity="0.61"/><circle cx="351" cy="44" r="0.5" opacity="0.66"/><circle cx="113" cy="-10" r="0.8" opacity="0.77"/><circle cx="44" cy="23" r="0.5" opacity="0.36"/><circle cx="168" cy="57" r="1.0" opacity="0.66"/><circle cx="161" cy="15" r="1.0" opacity="0.77"/><circle cx="151" cy="42" r="0.8" opacity="0.58"/><circle cx="78" cy="26" r="0.9" opacity="0.52"/><circle cx="317" cy="18" r="0.8" opacity="0.9"/><circle cx="216" cy="70" r="0.5" opacity="0.89"/><circle cx="107" cy="-2" r="0.5" opacity="0.46"/><circle cx="133" cy="76" r="0.6" opacity="0.88"/><circle cx="174" cy="70" r="0.8" opacity="0.45"/><circle cx="57" cy="117" r="0.6" opacity="0.75"/><circle cx="58" cy="77" r="0.9" opacity="0.46"/><circle cx="340" cy="113" r="0.8" opacity="0.38"/><circle cx="41" cy="61" r="0.7" opacity="0.48"/><circle cx="253" cy="24" r="0.9" opacity="0.62"/><circle cx="187" cy="120" r="0.6" opacity="0.48"/><circle cx="201" cy="109" r="0.7" opacity="0.47"/><circle cx="148" cy="23" r="0.5" opacity="0.45"/><circle cx="133" cy="69" r="0.6" opacity="0.4"/><circle cx="51" cy="52" r="0.7" opacity="0.71"/><circle cx="248" cy="71" r="0.6" opacity="0.67"/><circle cx="331" cy="55" r="0.7" opacity="0.74"/><circle cx="345" cy="-9" r="1.0" opacity="0.39"/><circle cx="26" cy="32" r="0.6" opacity="0.9"/><circle cx="29" cy="66" r="1.0" opacity="0.37"/><circle cx="345" cy="37" r="0.5" opacity="0.73"/><circle cx="224" cy="42" r="0.9" opacity="0.36"/><circle cx="28" cy="1" r="0.5" opacity="0.9"/><circle cx="264" cy="70" r="0.8" opacity="0.6"/><circle cx="195" cy="62" r="0.9" opacity="0.37"/><circle cx="216" cy="56" r="0.6" opacity="0.88"/><circle cx="42" cy="99" r="0.8" opacity="0.49"/><circle cx="6" cy="31" r="1.0" opacity="0.69"/><circle cx="333" cy="59" r="0.6" opacity="0.53"/><circle cx="239" cy="16" r="0.8" opacity="0.79"/><circle cx="271" cy="16" r="0.6" opacity="0.56"/><circle cx="210" cy="33" r="0.6" opacity="0.42"/><circle cx="25" cy="127" r="0.5" opacity="0.6"/><circle cx="100" cy="18" r="0.8" opacity="0.56"/><circle cx="187" cy="83" r="0.9" opacity="0.6"/><circle cx="29" cy="-8" r="0.9" opacity="0.37"/><circle cx="254" cy="69" r="0.7" opacity="0.71"/><circle cx="203" cy="79" r="0.8" opacity="0.6"/></g><g fill="#ffffff"><circle class="tw" cx="38" cy="10" r="1.4"/><circle class="tw tw2" cx="96" cy="40" r="1.4"/><circle class="tw tw3" cx="140" cy="-4" r="1.4"/><circle class="tw tw2" cx="262" cy="24" r="1.4"/><circle class="tw" cx="318" cy="2" r="1.4"/><circle class="tw tw3" cx="350" cy="58" r="1.4"/><circle class="tw tw2" cx="24" cy="62" r="1.4"/><circle class="tw" cx="212" cy="48" r="1.4"/></g>
-            <path d="M-200 176 L-170 150 L-140 166 L-104 128 L-76 152 L-48 140 L-22 166 L0 190 L28 168 L44 174 L70 150 L92 162 L110 146 L128 160 L150 150 L240 150 L262 138 L284 152 L306 134 L330 150 L360 140 L388 158 L420 124 L452 150 L486 132 L520 158 L560 140 L560 262 L-200 262 Z" fill="#7c86a8" opacity="0.55"/>
-            <path d="M-200 206 L-176 190 L-150 200 L-120 178 L-92 196 L-64 186 L-36 204 L-14 194 L0 214 L22 196 L40 202 L58 186 L84 200 L120 206 L250 204 L276 184 L298 196 L318 178 L340 192 L360 186 L384 200 L410 182 L438 198 L470 176 L500 196 L530 186 L560 200 L560 262 L-200 262 Z" fill="#4f5b80" opacity="0.8"/>
+            <path d="M-200 176 L-170 150 L-140 166 L-104 128 L-76 152 L-48 140 L-22 166 L0 190 L28 168 L44 174 L70 150 L92 162 L110 146 L128 160 L150 150 L240 150 L262 138 L284 152 L306 134 L330 150 L360 140 L388 158 L420 124 L452 150 L486 132 L520 158 L560 140 L560 262 L-200 262 Z" fill="#8d8a70" opacity="0.55"/>
+            <path d="M-200 206 L-176 190 L-150 200 L-120 178 L-92 196 L-64 186 L-36 204 L-14 194 L0 214 L22 196 L40 202 L58 186 L84 200 L120 206 L250 204 L276 184 L298 196 L318 178 L340 192 L360 186 L384 200 L410 182 L438 198 L470 176 L500 196 L530 186 L560 200 L560 262 L-200 262 Z" fill="#5f6350" opacity="0.8"/>
             <path d="M20 262 L70 200 L95 185 L120 140 L140 120 L152 92 L162 72 L172 45 L180 20 L192 42 L205 60 L222 95 L238 110 L250 136 L262 160 L290 195 L340 262 Z" fill="url(#mtn-shade)"/>
             <path d="M20 262 L70 200 L95 185 L120 140 L140 120 L152 92 L162 72 L172 45 L180 20 L186 58 L179 98 L191 138 L176 190 L196 262 Z" fill="url(#mtn-lit)"/>
-            <g stroke="#0d1424" stroke-width="0.8" opacity="0.35" fill="none" stroke-linecap="round"><path d="M198 80 L214 120"/><path d="M206 110 L228 150"/><path d="M196 150 L222 200"/><path d="M230 170 L256 214"/><path d="M188 200 L206 240"/><path d="M150 120 L142 150"/><path d="M118 170 L108 196"/></g>
-            <path d="M180 20 L172 45 L162 72 L170 68 L175 80 L180 66 L184 76 L186 58 Z" fill="#eef2f8"/>
-            <path d="M180 20 L186 58 L184 76 L192 70 L198 80 L205 60 L192 42 Z" fill="#b9c6dc"/>
+            <g stroke="#15160f" stroke-width="0.8" opacity="0.35" fill="none" stroke-linecap="round"><path d="M198 80 L214 120"/><path d="M206 110 L228 150"/><path d="M196 150 L222 200"/><path d="M230 170 L256 214"/><path d="M188 200 L206 240"/><path d="M150 120 L142 150"/><path d="M118 170 L108 196"/></g>
+            <path d="M180 20 L172 45 L162 72 L170 68 L175 80 L180 66 L184 76 L186 58 Z" fill="#f6f1e6"/>
+            <path d="M180 20 L186 58 L184 76 L192 70 L198 80 L205 60 L192 42 Z" fill="#cfc7b2"/>
             <rect x="-200" y="120" width="760" height="142" fill="url(#mtn-haze)"/>
-            <path d="M139 262 L144.9 243 L151 262Z M144 262 L150.3 249 L156 262Z M152 262 L157.9 247 L164 262Z M159 262 L163.7 242 L168 262Z M164 262 L168.0 247 L172 262Z M168 262 L173.0 240 L178 262Z M173 262 L176.9 251 L181 262Z M178 262 L182.8 248 L187 262Z M183 262 L187.4 240 L192 262Z M187 262 L191.5 251 L196 262Z M191 262 L195.7 244 L200 262Z M195 262 L199.9 246 L204 262Z M202 262 L206.7 251 L212 262Z M208 262 L214.2 247 L220 262Z M215 262 L219.8 249 L225 262Z M219 262 L223.9 247 L228 262Z M225 262 L230.5 242 L235 262Z M230 262 L234.5 249 L239 262Z M235 262 L240.3 249 L246 262Z M240 262 L246.0 251 L252 262Z M247 262 L251.9 240 L257 262Z M254 262 L259.1 244 L265 262Z M261 262 L264.8 246 L269 262Z M265 262 L270.7 242 L276 262Z M273 262 L278.1 248 L283 262Z M280 262 L285.3 244 L291 262Z M286 262 L291.6 244 L297 262Z M292 262 L297.7 241 L304 262Z M297 262 L303.2 240 L309 262Z M305 262 L310.4 251 L316 262Z M310 262 L315.5 240 L321 262Z M315 262 L320.4 250 L326 262Z M321 262 L327.3 243 L333 262Z M327 262 L333.2 252 L339 262Z M333 262 L336.9 241 L341 262Z M338 262 L343.9 243 L350 262Z M345 262 L349.3 241 L354 262Z M350 262 L356.1 248 L362 262Z M358 262 L362.9 246 L368 262Z M362 262 L367.6 252 L373 262Z M368 262 L373.6 242 L379 262Z" fill="#16203a" opacity="0.9"/>
-            <path d="M255 264 L262.8 238 L271 264Z M264 264 L271.2 239 L278 264Z M272 264 L278.0 235 L284 264Z M280 264 L287.7 245 L295 264Z M290 264 L296.3 240 L303 264Z M296 264 L302.2 238 L308 264Z M304 264 L309.1 248 L314 264Z M309 264 L314.6 237 L320 264Z M317 264 L323.3 244 L330 264Z M324 264 L329.2 240 L335 264Z M330 264 L335.4 235 L341 264Z M337 264 L342.7 245 L349 264Z M342 264 L349.8 250 L358 264Z M352 264 L359.5 237 L367 264Z M362 264 L369.0 247 L376 264Z" fill="#0c1326"/>
-            <path d="M-205 262 L-199.6 250 L-194 262Z M-198 262 L-194.0 246 L-190 262Z M-193 262 L-187.7 242 L-183 262Z M-187 262 L-182.9 249 L-179 262Z M-183 262 L-178.4 245 L-174 262Z M-177 262 L-172.7 249 L-168 262Z M-173 262 L-167.6 240 L-162 262Z M-166 262 L-161.7 245 L-158 262Z M-161 262 L-157.2 246 L-153 262Z M-156 262 L-151.3 248 L-147 262Z M-150 262 L-144.1 251 L-138 262Z M-143 262 L-138.7 245 L-134 262Z M-138 262 L-133.9 250 L-130 262Z M-133 262 L-127.0 249 L-121 262Z M-127 262 L-121.2 240 L-115 262Z M-120 262 L-114.4 243 L-109 262Z M-113 262 L-108.1 251 L-103 262Z M-107 262 L-100.7 250 L-95 262Z M-99 262 L-94.0 247 L-89 262Z M-93 262 L-87.4 247 L-81 262Z M-87 262 L-82.7 252 L-78 262Z M-82 262 L-76.6 240 L-72 262Z M-76 262 L-70.4 245 L-65 262Z M-70 262 L-65.2 245 L-60 262Z M-64 262 L-59.8 250 L-55 262Z M-59 262 L-54.7 241 L-50 262Z M-54 262 L-49.6 248 L-45 262Z M-50 262 L-44.3 242 L-39 262Z M-44 262 L-38.5 244 L-33 262Z M-37 262 L-31.8 241 L-27 262Z M-30 262 L-24.7 240 L-20 262Z M-23 262 L-18.2 246 L-13 262Z M-18 262 L-13.8 241 L-9 262Z M-14 262 L-8.5 242 L-3 262Z M-8 262 L-3.6 242 L0 262Z M-4 262 L1.3 249 L6 262Z M370 262 L374.7 251 L379 262Z M376 262 L381.8 240 L387 262Z M383 262 L388.5 249 L394 262Z M389 262 L393.5 243 L398 262Z M394 262 L399.1 242 L405 262Z M401 262 L405.9 245 L411 262Z M407 262 L411.4 242 L416 262Z M412 262 L417.7 249 L423 262Z M417 262 L423.1 244 L429 262Z M423 262 L427.9 245 L433 262Z M430 262 L434.1 245 L439 262Z M435 262 L440.4 240 L446 262Z M440 262 L444.4 251 L449 262Z M444 262 L448.3 247 L453 262Z M450 262 L454.0 244 L458 262Z M455 262 L459.7 248 L465 262Z M460 262 L464.1 250 L468 262Z M464 262 L469.6 243 L475 262Z M469 262 L474.9 243 L481 262Z M477 262 L480.6 243 L485 262Z M481 262 L486.7 251 L492 262Z M487 262 L491.1 243 L496 262Z M492 262 L496.3 248 L500 262Z M497 262 L502.5 248 L508 262Z M503 262 L507.9 246 L513 262Z M510 262 L515.0 251 L520 262Z M516 262 L521.7 243 L528 262Z M522 262 L527.1 244 L532 262Z M528 262 L533.6 251 L539 262Z M536 262 L540.5 248 L545 262Z M542 262 L546.5 251 L551 262Z M546 262 L551.7 242 L557 262Z M552 262 L556.4 245 L560 262Z M557 262 L562.4 247 L567 262Z M563 262 L567.3 247 L572 262Z" fill="#16203a" opacity="0.9"/>
-            <path d="M-205 264 L-199.2 243 L-193 264Z M-198 264 L-190.6 237 L-184 264Z M-190 264 L-183.5 246 L-177 264Z M-183 264 L-174.9 240 L-167 264Z M-175 264 L-168.9 242 L-162 264Z M-167 264 L-160.0 236 L-153 264Z M-158 264 L-151.5 238 L-145 264Z M-149 264 L-142.2 239 L-135 264Z M-142 264 L-135.9 235 L-130 264Z M-135 264 L-126.9 237 L-119 264Z M-124 264 L-117.8 250 L-112 264Z M-117 264 L-111.9 244 L-106 264Z M-111 264 L-104.9 249 L-99 264Z M-103 264 L-96.3 238 L-90 264Z M-97 264 L-89.6 235 L-83 264Z M-90 264 L-82.7 245 L-76 264Z M-81 264 L-73.3 246 L-66 264Z M-73 264 L-65.5 246 L-58 264Z M-66 264 L-59.9 239 L-54 264Z M-59 264 L-52.6 246 L-46 264Z M-50 264 L-44.0 243 L-38 264Z M-43 264 L-37.0 246 L-31 264Z M-36 264 L-30.8 246 L-25 264Z M-29 264 L-21.3 249 L-14 264Z M-19 264 L-13.4 239 L-8 264Z M-13 264 L-5.8 249 L1 264Z M370 264 L375.2 246 L380 264Z M376 264 L382.1 248 L388 264Z M383 264 L389.0 236 L395 264Z M389 264 L396.2 237 L404 264Z M397 264 L403.1 249 L409 264Z M404 264 L409.4 241 L415 264Z M411 264 L418.8 237 L426 264Z M421 264 L428.1 250 L435 264Z M428 264 L434.8 236 L442 264Z M437 264 L442.2 247 L448 264Z M444 264 L450.7 240 L457 264Z M452 264 L457.7 237 L464 264Z M458 264 L463.8 244 L470 264Z M465 264 L470.5 236 L476 264Z M470 264 L477.1 242 L484 264Z M477 264 L482.4 246 L488 264Z M482 264 L489.0 242 L496 264Z M491 264 L496.0 247 L501 264Z M498 264 L504.3 241 L511 264Z M506 264 L512.4 238 L519 264Z M512 264 L517.7 237 L523 264Z M517 264 L523.9 244 L530 264Z M525 264 L532.3 247 L539 264Z M533 264 L540.8 247 L548 264Z M543 264 L550.0 235 L557 264Z M550 264 L557.6 238 L565 264Z M559 264 L566.6 235 L574 264Z" fill="#0c1326"/>
-            <rect x="-200" y="262" width="760" height="16" fill="#0c1326"/>
+            <path d="M139 262 L144.9 243 L151 262Z M144 262 L150.3 249 L156 262Z M152 262 L157.9 247 L164 262Z M159 262 L163.7 242 L168 262Z M164 262 L168.0 247 L172 262Z M168 262 L173.0 240 L178 262Z M173 262 L176.9 251 L181 262Z M178 262 L182.8 248 L187 262Z M183 262 L187.4 240 L192 262Z M187 262 L191.5 251 L196 262Z M191 262 L195.7 244 L200 262Z M195 262 L199.9 246 L204 262Z M202 262 L206.7 251 L212 262Z M208 262 L214.2 247 L220 262Z M215 262 L219.8 249 L225 262Z M219 262 L223.9 247 L228 262Z M225 262 L230.5 242 L235 262Z M230 262 L234.5 249 L239 262Z M235 262 L240.3 249 L246 262Z M240 262 L246.0 251 L252 262Z M247 262 L251.9 240 L257 262Z M254 262 L259.1 244 L265 262Z M261 262 L264.8 246 L269 262Z M265 262 L270.7 242 L276 262Z M273 262 L278.1 248 L283 262Z M280 262 L285.3 244 L291 262Z M286 262 L291.6 244 L297 262Z M292 262 L297.7 241 L304 262Z M297 262 L303.2 240 L309 262Z M305 262 L310.4 251 L316 262Z M310 262 L315.5 240 L321 262Z M315 262 L320.4 250 L326 262Z M321 262 L327.3 243 L333 262Z M327 262 L333.2 252 L339 262Z M333 262 L336.9 241 L341 262Z M338 262 L343.9 243 L350 262Z M345 262 L349.3 241 L354 262Z M350 262 L356.1 248 L362 262Z M358 262 L362.9 246 L368 262Z M362 262 L367.6 252 L373 262Z M368 262 L373.6 242 L379 262Z" fill="#1b1f15" opacity="0.9"/>
+            <path d="M255 264 L262.8 238 L271 264Z M264 264 L271.2 239 L278 264Z M272 264 L278.0 235 L284 264Z M280 264 L287.7 245 L295 264Z M290 264 L296.3 240 L303 264Z M296 264 L302.2 238 L308 264Z M304 264 L309.1 248 L314 264Z M309 264 L314.6 237 L320 264Z M317 264 L323.3 244 L330 264Z M324 264 L329.2 240 L335 264Z M330 264 L335.4 235 L341 264Z M337 264 L342.7 245 L349 264Z M342 264 L349.8 250 L358 264Z M352 264 L359.5 237 L367 264Z M362 264 L369.0 247 L376 264Z" fill="#14170f"/>
+            <path d="M-205 262 L-199.6 250 L-194 262Z M-198 262 L-194.0 246 L-190 262Z M-193 262 L-187.7 242 L-183 262Z M-187 262 L-182.9 249 L-179 262Z M-183 262 L-178.4 245 L-174 262Z M-177 262 L-172.7 249 L-168 262Z M-173 262 L-167.6 240 L-162 262Z M-166 262 L-161.7 245 L-158 262Z M-161 262 L-157.2 246 L-153 262Z M-156 262 L-151.3 248 L-147 262Z M-150 262 L-144.1 251 L-138 262Z M-143 262 L-138.7 245 L-134 262Z M-138 262 L-133.9 250 L-130 262Z M-133 262 L-127.0 249 L-121 262Z M-127 262 L-121.2 240 L-115 262Z M-120 262 L-114.4 243 L-109 262Z M-113 262 L-108.1 251 L-103 262Z M-107 262 L-100.7 250 L-95 262Z M-99 262 L-94.0 247 L-89 262Z M-93 262 L-87.4 247 L-81 262Z M-87 262 L-82.7 252 L-78 262Z M-82 262 L-76.6 240 L-72 262Z M-76 262 L-70.4 245 L-65 262Z M-70 262 L-65.2 245 L-60 262Z M-64 262 L-59.8 250 L-55 262Z M-59 262 L-54.7 241 L-50 262Z M-54 262 L-49.6 248 L-45 262Z M-50 262 L-44.3 242 L-39 262Z M-44 262 L-38.5 244 L-33 262Z M-37 262 L-31.8 241 L-27 262Z M-30 262 L-24.7 240 L-20 262Z M-23 262 L-18.2 246 L-13 262Z M-18 262 L-13.8 241 L-9 262Z M-14 262 L-8.5 242 L-3 262Z M-8 262 L-3.6 242 L0 262Z M-4 262 L1.3 249 L6 262Z M370 262 L374.7 251 L379 262Z M376 262 L381.8 240 L387 262Z M383 262 L388.5 249 L394 262Z M389 262 L393.5 243 L398 262Z M394 262 L399.1 242 L405 262Z M401 262 L405.9 245 L411 262Z M407 262 L411.4 242 L416 262Z M412 262 L417.7 249 L423 262Z M417 262 L423.1 244 L429 262Z M423 262 L427.9 245 L433 262Z M430 262 L434.1 245 L439 262Z M435 262 L440.4 240 L446 262Z M440 262 L444.4 251 L449 262Z M444 262 L448.3 247 L453 262Z M450 262 L454.0 244 L458 262Z M455 262 L459.7 248 L465 262Z M460 262 L464.1 250 L468 262Z M464 262 L469.6 243 L475 262Z M469 262 L474.9 243 L481 262Z M477 262 L480.6 243 L485 262Z M481 262 L486.7 251 L492 262Z M487 262 L491.1 243 L496 262Z M492 262 L496.3 248 L500 262Z M497 262 L502.5 248 L508 262Z M503 262 L507.9 246 L513 262Z M510 262 L515.0 251 L520 262Z M516 262 L521.7 243 L528 262Z M522 262 L527.1 244 L532 262Z M528 262 L533.6 251 L539 262Z M536 262 L540.5 248 L545 262Z M542 262 L546.5 251 L551 262Z M546 262 L551.7 242 L557 262Z M552 262 L556.4 245 L560 262Z M557 262 L562.4 247 L567 262Z M563 262 L567.3 247 L572 262Z" fill="#1b1f15" opacity="0.9"/>
+            <path d="M-205 264 L-199.2 243 L-193 264Z M-198 264 L-190.6 237 L-184 264Z M-190 264 L-183.5 246 L-177 264Z M-183 264 L-174.9 240 L-167 264Z M-175 264 L-168.9 242 L-162 264Z M-167 264 L-160.0 236 L-153 264Z M-158 264 L-151.5 238 L-145 264Z M-149 264 L-142.2 239 L-135 264Z M-142 264 L-135.9 235 L-130 264Z M-135 264 L-126.9 237 L-119 264Z M-124 264 L-117.8 250 L-112 264Z M-117 264 L-111.9 244 L-106 264Z M-111 264 L-104.9 249 L-99 264Z M-103 264 L-96.3 238 L-90 264Z M-97 264 L-89.6 235 L-83 264Z M-90 264 L-82.7 245 L-76 264Z M-81 264 L-73.3 246 L-66 264Z M-73 264 L-65.5 246 L-58 264Z M-66 264 L-59.9 239 L-54 264Z M-59 264 L-52.6 246 L-46 264Z M-50 264 L-44.0 243 L-38 264Z M-43 264 L-37.0 246 L-31 264Z M-36 264 L-30.8 246 L-25 264Z M-29 264 L-21.3 249 L-14 264Z M-19 264 L-13.4 239 L-8 264Z M-13 264 L-5.8 249 L1 264Z M370 264 L375.2 246 L380 264Z M376 264 L382.1 248 L388 264Z M383 264 L389.0 236 L395 264Z M389 264 L396.2 237 L404 264Z M397 264 L403.1 249 L409 264Z M404 264 L409.4 241 L415 264Z M411 264 L418.8 237 L426 264Z M421 264 L428.1 250 L435 264Z M428 264 L434.8 236 L442 264Z M437 264 L442.2 247 L448 264Z M444 264 L450.7 240 L457 264Z M452 264 L457.7 237 L464 264Z M458 264 L463.8 244 L470 264Z M465 264 L470.5 236 L476 264Z M470 264 L477.1 242 L484 264Z M477 264 L482.4 246 L488 264Z M482 264 L489.0 242 L496 264Z M491 264 L496.0 247 L501 264Z M498 264 L504.3 241 L511 264Z M506 264 L512.4 238 L519 264Z M512 264 L517.7 237 L523 264Z M517 264 L523.9 244 L530 264Z M525 264 L532.3 247 L539 264Z M533 264 L540.8 247 L548 264Z M543 264 L550.0 235 L557 264Z M550 264 L557.6 238 L565 264Z M559 264 L566.6 235 L574 264Z" fill="#14170f"/>
+            <rect x="-200" y="262" width="760" height="16" fill="#14170f"/>
             <defs>
-              <linearGradient id="mtn-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b78f8e"/><stop offset="0.35" stop-color="#5d5f84"/><stop offset="1" stop-color="#1b2747"/></linearGradient>
+              <linearGradient id="mtn-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b59468"/><stop offset="0.35" stop-color="#66695a"/><stop offset="1" stop-color="#262b22"/></linearGradient>
               <clipPath id="mtn-lake-clip"><ellipse cx="58" cy="256" rx="52" ry="7.5"/></clipPath>
               <radialGradient id="mtn-glow"><stop offset="0" stop-color="#ffc56b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
             </defs>
             <g class="shore">
-              <path d="M-210 278 L-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256 L164 262 L560 262 L560 278 Z" fill="#1a2539"/>
-              <path d="M-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256" fill="none" stroke="#2c3a52" stroke-width="0.8"/>
-              <path d="M-4 247 L0.5 232 L5 247Z M2 247 L6.5 236 L11 247Z M-9 247 L-4.5 229 L0 247Z" fill="#101a30"/>
-              <path d="M140 250 L144 236 L148 250Z M146 252 L150.5 240 L155 252Z" fill="#101a30"/>
+              <path d="M-210 278 L-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256 L164 262 L560 262 L560 278 Z" fill="#23261c"/>
+              <path d="M-210 247 C-60 246 -20 246 0 246.5 C30 245.5 70 245 110 246 C130 246.5 145 249 156 256" fill="none" stroke="#3a3d2e" stroke-width="0.8"/>
+              <path d="M-4 247 L0.5 232 L5 247Z M2 247 L6.5 236 L11 247Z M-9 247 L-4.5 229 L0 247Z" fill="#171a12"/>
+              <path d="M140 250 L144 236 L148 250Z M146 252 L150.5 240 L155 252Z" fill="#171a12"/>
             </g>
             <g class="lake">
               <ellipse cx="58" cy="256" rx="52" ry="7.5" fill="url(#mtn-lake)"/>
               <g clip-path="url(#mtn-lake-clip)">
-                <g opacity="0.4" transform="translate(79 249) scale(1.3 -1.3) translate(-79 -247.5)"><rect x="64" y="236.5" width="30" height="11" fill="#3a2a1c"/><path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#1a1f2e"/><rect x="66.6" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="85.4" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="77.2" y="240.8" width="3.6" height="2.2" fill="#ffc56b"/></g>
+                <g opacity="0.4" transform="translate(79 249) scale(1.3 -1.3) translate(-79 -247.5)"><rect x="64" y="236.5" width="30" height="11" fill="#3a2a1c"/><path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#201d17"/><rect x="66.6" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="85.4" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="77.2" y="240.8" width="3.6" height="2.2" fill="#ffc56b"/></g>
                 <g stroke="#ffffff" stroke-linecap="round" opacity="0.35" stroke-width="0.6"><path d="M20 252 H34"/><path d="M40 258 H60"/><path d="M14 260 H24"/><path d="M90 259 H102"/><path d="M50 253 H58"/></g>
                 <g stroke="#ffd59a" stroke-linecap="round" opacity="0.55" stroke-width="0.7"><path d="M61 253 H69"/><path d="M86 253 H94"/><path d="M62.5 256 H68"/><path d="M87.5 256 H93"/><path d="M64 259 H67"/><path d="M89 259 H92"/></g>
                 <g fill="#ffffff" opacity="0.5"><circle cx="30" cy="255" r="0.4"/><circle cx="46" cy="261" r="0.35"/><circle cx="100" cy="254" r="0.4"/></g>
@@ -399,22 +386,22 @@
               <radialGradient id="mtn-fire"><stop offset="0" stop-color="#ffb347" stop-opacity="0.85"/><stop offset="0.5" stop-color="#ff7a1a" stop-opacity="0.3"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
             </defs>
             <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <use href="#mtn-trail" stroke="#2a2a33" stroke-width="4" opacity="0.45"/>
+              <use href="#mtn-trail" stroke="#2a2720" stroke-width="4" opacity="0.45"/>
               <use href="#mtn-trail" stroke="#9c8a70" stroke-width="2.6" opacity="0.8"/>
               <use href="#mtn-trail" stroke="#e6d8bd" stroke-width="1.1" opacity="0.75"/>
               <use href="#mtn-trail" stroke="#5c4d3c" stroke-width="0.7" stroke-dasharray="0.6 3.2" opacity="0.9"/>
             </g>
-            <g fill="#8d93a6" opacity="0.8"><ellipse cx="145.6" cy="214.7" rx="1.4" ry="1.0"/><ellipse cx="165.6" cy="205.2" rx="1.3" ry="0.8"/><ellipse cx="146.6" cy="198.4" rx="1.7" ry="0.9"/><ellipse cx="181.6" cy="192.7" rx="1.4" ry="0.6"/><ellipse cx="204.5" cy="189.0" rx="1.0" ry="1.0"/><ellipse cx="219.5" cy="176.7" rx="1.5" ry="0.6"/><ellipse cx="218.3" cy="138.8" rx="0.9" ry="0.5"/><ellipse cx="197.2" cy="130.0" rx="1.5" ry="0.7"/><ellipse cx="189.8" cy="125.4" rx="1.1" ry="0.7"/><ellipse cx="181.7" cy="108.1" rx="1.5" ry="0.9"/><ellipse cx="163.5" cy="99.8" rx="1.4" ry="0.5"/><ellipse cx="166.2" cy="95.8" rx="1.0" ry="0.9"/><ellipse cx="174.3" cy="71.6" rx="1.6" ry="0.6"/></g>
+            <g fill="#99927f" opacity="0.8"><ellipse cx="145.6" cy="214.7" rx="1.4" ry="1.0"/><ellipse cx="165.6" cy="205.2" rx="1.3" ry="0.8"/><ellipse cx="146.6" cy="198.4" rx="1.7" ry="0.9"/><ellipse cx="181.6" cy="192.7" rx="1.4" ry="0.6"/><ellipse cx="204.5" cy="189.0" rx="1.0" ry="1.0"/><ellipse cx="219.5" cy="176.7" rx="1.5" ry="0.6"/><ellipse cx="218.3" cy="138.8" rx="0.9" ry="0.5"/><ellipse cx="197.2" cy="130.0" rx="1.5" ry="0.7"/><ellipse cx="189.8" cy="125.4" rx="1.1" ry="0.7"/><ellipse cx="181.7" cy="108.1" rx="1.5" ry="0.9"/><ellipse cx="163.5" cy="99.8" rx="1.4" ry="0.5"/><ellipse cx="166.2" cy="95.8" rx="1.0" ry="0.9"/><ellipse cx="174.3" cy="71.6" rx="1.6" ry="0.6"/></g>
             <g class="cabin" transform="translate(79 247.5) scale(1.3) translate(-79 -247.5)">
               <circle cx="79" cy="242" r="22" fill="url(#mtn-glow)"/>
-              <path d="M86.5 228 C85 222 89 219 87 213 C85 207 90 203 88 196 C86.5 190 91 186 89 180" fill="none" stroke="#d5dbe6" stroke-width="2.2" stroke-linecap="round" opacity="0.22"/>
-              <path d="M86.5 228 C85.5 224 88.5 221 87.5 216" fill="none" stroke="#e8ecf2" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>
-              <rect x="84.8" y="225" width="3.6" height="9" fill="#5b6070"/><rect x="84.3" y="224.2" width="4.6" height="1.4" fill="#6e7486"/>
+              <path d="M86.5 228 C85 222 89 219 87 213 C85 207 90 203 88 196 C86.5 190 91 186 89 180" fill="none" stroke="#e2dbca" stroke-width="2.2" stroke-linecap="round" opacity="0.22"/>
+              <path d="M86.5 228 C85.5 224 88.5 221 87.5 216" fill="none" stroke="#efe9db" stroke-width="1.6" stroke-linecap="round" opacity="0.35"/>
+              <rect x="84.8" y="225" width="3.6" height="9" fill="#66604f"/><rect x="84.3" y="224.2" width="4.6" height="1.4" fill="#7a7360"/>
               <rect x="64" y="236.5" width="30" height="11" fill="#6b4626"/>
               <g stroke="#3f2713" stroke-width="0.55"><path d="M64 239.2 H94"/><path d="M64 241.9 H94"/><path d="M64 244.6 H94"/></g>
               <g fill="#4e3119"><circle cx="64" cy="237.8" r="0.9"/><circle cx="64" cy="240.5" r="0.9"/><circle cx="64" cy="243.2" r="0.9"/><circle cx="64" cy="245.9" r="0.9"/><circle cx="94" cy="237.8" r="0.9"/><circle cx="94" cy="240.5" r="0.9"/><circle cx="94" cy="243.2" r="0.9"/><circle cx="94" cy="245.9" r="0.9"/></g>
-              <path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#2b2f3d"/>
-              <path d="M60.5 237.5 L79 226 L97.5 237.5 L95.5 237.5 L79 228 L62.5 237.5 Z" fill="#dfe6f0" opacity="0.85"/>
+              <path d="M60.5 237.5 L79 226 L97.5 237.5 Z" fill="#2f2b24"/>
+              <path d="M60.5 237.5 L79 226 L97.5 237.5 L95.5 237.5 L79 228 L62.5 237.5 Z" fill="#efe8d8" opacity="0.85"/>
               <path d="M70 237.5 L79 232 L88 237.5 Z" fill="#5a3b20"/>
               <rect x="66.6" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/><rect x="85.4" y="239.6" width="3.4" height="3.6" fill="#ffc56b"/>
               <g stroke="#6b3d12" stroke-width="0.4"><path d="M68.3 239.6 V243.2 M66.6 241.4 H70"/><path d="M87.1 239.6 V243.2 M85.4 241.4 H88.8"/></g>
@@ -425,10 +412,10 @@
             </g>
             <path id="bc-trail-lit" class="bc-lit" d="M79 248.3 C86 249.5 100 249 110 247.5 C120 246 128 244 128 240 C128 236 116 236 116 232 C116 228 124 228.5 122 226 C120 224 115.5 225 114 224 C117.7 221.3 114.7 216.0 120 214 C125.3 212.0 138.3 213.3 146 212 C153.7 210.7 165.3 208.2 166 206 C166.7 203.8 148.0 201.0 150 199 C152.0 197.0 169.7 195.5 178 194 C186.3 192.5 198.7 192.0 200 190 C201.3 188.0 183.7 184.3 186 182 C188.3 179.7 206.7 178.0 214 176 C221.3 174.0 226.0 172.7 230 170 C234.0 167.3 239.3 162.8 238 160 C236.7 157.2 227.3 155.0 222 153 C216.7 151.0 206.3 150.2 206 148 C205.7 145.8 221.7 142.7 220 140 C218.3 137.3 201.7 134.5 196 132 C190.3 129.5 185.3 127.5 186 125 C186.7 122.5 201.7 119.5 200 117 C198.3 114.5 182.7 112.8 176 110 C169.3 107.2 161.0 102.8 160 100 C159.0 97.2 167.0 95.3 170 93 C173.0 90.7 178.7 88.3 178 86 C177.3 83.7 166.3 81.5 166 79 C165.7 76.5 173.0 73.5 176 71 C179.0 68.5 184.7 66.5 184 64 C183.3 61.5 173.0 58.8 172 56 C171.0 53.2 175.7 49.7 178 47 C180.3 44.3 186.0 42.5 186 40 C186.0 37.5 179.0 35.0 178 32 C177.0 29.0 179.7 23.7 180 22" fill="none"/>
             <g class="bc-flag"><path d="M180 21 V-8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M181 -8 L202 -2 L181 4 Z" fill="#D6336C"/></g>
-            <g class="cp"><circle cx="120" cy="214" r="5.5" fill="#E8590C"/><text class="cp-label" x="129" y="218">Visible abs</text></g>
-            <g class="cp"><circle cx="238" cy="160" r="5.5" fill="#D6336C"/><text class="cp-label" x="247" y="164">140 kg bench</text></g>
-            <g class="cp"><circle cx="160" cy="100" r="5.5" fill="#1C7ED6"/><text class="cp-label" x="151" y="104" text-anchor="end">Sub-4 marathon</text></g>
+            <path d="M181 -8 L202 -2 L181 4 Z" fill="#a94f5b"/></g>
+            <g class="cp" data-at="0.175"><circle cx="120" cy="214" r="5.5" fill="#E8590C"/><text class="cp-label" x="129" y="218">Visible abs</text></g>
+            <g class="cp" data-at="0.515"><circle cx="238" cy="160" r="5.5" fill="#D6336C"/><text class="cp-label" x="247" y="164">140 kg bench</text></g>
+            <g class="cp" data-at="0.785"><circle cx="160" cy="100" r="5.5" fill="#1C7ED6"/><text class="cp-label" x="151" y="104" text-anchor="end">Sub-4 marathon</text></g>
           </g>
         </svg>
   </div>
@@ -449,12 +436,11 @@
     var L = lit.getTotalLength();
     lit.style.strokeDasharray = L + ' ' + L;
     lit.style.strokeDashoffset = L;
-    // Each checkpoint lights up as the trail reaches it.
+    // Each checkpoint lights up as the trail reaches it. data-at is how far along the trail it sits (0 to 1).
+    // If the trail or a checkpoint moves, work it out again: try k from 0 to 200, and keep the k / 200 where
+    // lit.getPointAtLength(L * k / 200) is closest to the checkpoint's cx, cy.
     [].forEach.call(s.querySelectorAll('.cp'), function (g) {
-      var c = g.querySelector('circle'); var cx = +c.getAttribute('cx'); var cy = +c.getAttribute('cy');
-      var best = 0, bd = 1e9;
-      for (var k = 0; k <= 200; k++) { var pt = lit.getPointAtLength(L * k / 200); var d = (pt.x - cx) * (pt.x - cx) + (pt.y - cy) * (pt.y - cy); if (d < bd) { bd = d; best = k / 200; } }
-      g.style.animationDelay = Math.round(best * DUR) + 'ms';
+      g.style.animationDelay = Math.round((+g.getAttribute('data-at') || 0) * DUR) + 'ms';
     });
   } catch (e) { /* drawing only */ }
   var done = false;
@@ -518,7 +504,7 @@
     <div class="bc-pane" id="pane-goals" role="tabpanel" aria-label="Goals">
     <section class="ft-section" id="goals">
       <h2>Goal progress</h2>
-      <p class="gp-why" id="gp-why">Abs, a sub-4 marathon and a 140 kg bench again.</p>
+      <p class="gp-why" id="gp-why">&nbsp;</p>
       <div class="gp" data-draw="goals" data-source="bench_summary bw_now all_runs"></div>
     </section>
     </div>
@@ -531,48 +517,39 @@
     <nav class="ft-nav" id="sections" aria-label="Sections">
       <button type="button" class="ft-tile ft-tile-main t-workout" data-go="log-workout">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Log workout</span><span class="ft-tile-s">Sets, reps and notes</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Log workout</span><span class="ft-tile-s">Sets, reps, notes</span></span>
       </button>
       <button type="button" class="ft-tile ft-tile-main t-run" data-go="log-run">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Distance and time from Strava</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Log run</span><span class="ft-tile-s">Distance and time</span></span>
       </button>
       <button type="button" class="ft-tile t-food" data-go="food">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Food</span><span class="ft-tile-s" id="food-tile-sub">Calories and macros, scan barcodes</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16.5 21V3c-2 0-3.5 2.5-3.5 6s1.5 5 3.5 5"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Food</span><span class="ft-tile-s" id="food-tile-sub">Calories and macros</span></span>
       </button>
       <button type="button" class="ft-tile t-cal" data-go="calendar">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Calendar</span><span class="ft-tile-s">What you did each day</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/></svg>
       </button>
       <button type="button" class="ft-tile t-bw" data-go="bodyweight">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.6-2.2"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Bodyweight</span><span class="ft-tile-s">Weigh in, see your trend</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l1.6-2.2"/></svg>
       </button>
       <button type="button" class="ft-tile t-runs" data-go="runs">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M7 15l4-4 3 3 5.5-6.5"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Runs</span><span class="ft-tile-s">Charts and every run</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M7 15l4-4 3 3 5.5-6.5"/></svg>
       </button>
       <button type="button" class="ft-tile t-lifts" data-go="lifts">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M8 17v-4M12.5 17V9.5M17 17V6"/></svg>
         <span class="ft-tile-txt"><span class="ft-tile-t">Lifts</span><span class="ft-tile-s">Bench, any lift, notes</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="M8 17v-4M12.5 17V9.5M17 17V6"/></svg>
       </button>
       <button type="button" class="ft-tile t-plan" data-go="plan">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Plan</span><span class="ft-tile-s">Your 12 weeks: sessions, bench, runs</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v2.5H9zM8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Plan</span><span class="ft-tile-s">Sessions, bench, runs</span></span>
       </button>
       <button type="button" class="ft-tile ft-tile-wide t-check" data-go="checkin">
         <svg class="ft-tile-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
-        <span class="ft-tile-txt"><span class="ft-tile-t">Weekly check-in</span><span class="ft-tile-s" id="checkin-tile-sub">Your week: weight, food, lifts, runs</span></span>
-        <svg class="ft-tile-bg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 5.5"/><path d="M4 20.5h16"/></svg>
+        <span class="ft-tile-txt"><span class="ft-tile-t">Weekly check-in</span><span class="ft-tile-s" id="checkin-tile-sub">Your week, read back</span></span>
       </button>
     </nav>
     </div>
@@ -598,7 +575,7 @@
       <div class="bc-sheet-body" id="bc-menu-body">
       <footer class="ft-foot" id="export">
         <h2 class="ft-foot-h">Export</h2>
-        <p class="ft-note">Download a copy of everything you've logged, to keep or open in a spreadsheet.</p>
+        <p class="ft-note">A copy of everything you've logged.</p>
         <div class="ft-foot-btns">
           <button type="button" class="ft-pill" data-export="json">Export my data</button>
           <button type="button" class="ft-pill" data-export="csv">Every set as a spreadsheet (CSV)</button>
@@ -614,7 +591,7 @@
   <section class="ft-section ft-page" id="log-workout" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a workout</h2>
-    <p class="ft-note">Pick the session, type reps and kg for each set, then save. Your lift charts update as soon as it's saved. Only you can see your logged workouts.</p>
+    <p class="ft-note">Grey weights are suggestions until you type reps.</p>
     <div class="wl" id="workout-logger" data-draw="wl" data-source="workouts lifts logged_sets swaps lift_best"></div>
     <h3 class="ft-sub" id="wl-recent-title">Recently logged here</h3>
     <div id="workout-history" data-draw="wl-hist" data-source="workouts"></div>
@@ -623,16 +600,18 @@
   <section class="ft-section ft-page" id="log-run" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Log a run</h2>
-    <p class="ft-note">Type the distance and time from Strava. Time can be 27:51 or 1:32:10. Your run charts update as soon as it's saved.</p>
+    <p class="ft-note">Time as 27:51 or 1:32:10.</p>
     <form class="ft-form" id="run-form">
+      <p class="br-editing" id="run-editing" hidden></p>
       <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2024-01-01" required></label>
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
       <label class="ft-field">Distance (km)<input class="ft-input ft-input-kg" type="text" name="km" inputmode="decimal" autocomplete="off" placeholder="5.00" required></label>
       <label class="ft-field">Time<input class="ft-input ft-input-kg" type="text" name="time" inputmode="numeric" autocomplete="off" placeholder="27:51" required></label>
       <label class="ft-field ft-grow">Notes<input class="ft-input" type="text" name="notes" placeholder="How it felt"></label>
       <button class="ft-btn" type="submit">Save run</button>
+      <button class="wl-ghost br-cancel" type="button" hidden>Cancel</button>
     </form>
-    <p class="ft-msg ft-good" id="run-saved" hidden>Saved. Your run charts now include it.</p>
+    <div class="br-say" id="run-say" role="status"></div>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
   </section>
@@ -652,7 +631,6 @@
   <section class="ft-section ft-page" id="calendar" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Calendar</h2>
-    <p class="ft-note">Tap a day to see everything you logged on it: every set, your notes and your runs.</p>
     <ul class="cal-key">
       <li><span class="cal-dot" data-sw="cal-lift"></span>Workout</li>
       <li><span class="cal-ring" data-sw="cal-run"></span>Run</li>
@@ -671,11 +649,11 @@
     <div class="ag" data-draw="plan-next"></div>
 
     <h3 class="ft-sub" id="plan-split-title">Your week, day by day</h3>
-    <p class="ft-note">Tap a day to see its exercises and targets. Bench targets are for the current week.</p>
+    <p class="ft-note">Bench targets are for this week.</p>
     <div class="plan-days" data-draw="plan-split" data-source="swaps"></div>
 
     <h3 class="ft-sub" id="plan-bench-title">Bench progression</h3>
-    <p class="ft-note">Monday is heavy bench: a top set, then back-off sets. Friday is paused bench. Weeks 4 and 8 are lighter, and week 12 is the test.</p>
+    <p class="ft-note">Weeks 4 and 8 are lighter. Week 12 is the test.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="plan-bench">
         <thead><tr><th>Week</th><th>Mon top set</th><th>Mon back-off</th><th>Fri paused</th></tr></thead>
@@ -684,7 +662,7 @@
     </div>
 
     <h3 class="ft-sub" id="plan-run-title">Running</h3>
-    <p class="ft-note">Easy 6:15–6:45 /km. Tempo 5:10–5:20 /km. Fast reps 4:40–4:50 /km. Marathon pace 5:35 /km.</p>
+    <p class="ft-note">Easy 6:15–6:45 /km. Tempo 5:10–5:20 /km. Fast reps 4:40–4:50 /km. Marathon pace 5:35 /km: sub-4 needs 5:41, so that leaves about 4 minutes spare.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="plan-run">
         <thead><tr><th>Week</th><th>Wed quality</th><th>Sun long</th><th class="ft-num">km</th></tr></thead>
@@ -693,7 +671,7 @@
     </div>
 
     <h3 class="ft-sub" id="plan-xmas-title">Christmas and New Year</h3>
-    <p class="ft-note">Sessions stay on their usual days, nights out included. Only Christmas Day and New Year's Day move things.</p>
+    <p class="ft-note">Anything not listed stays on its usual day.</p>
     <ul class="plan-list" data-draw="plan-xmas"></ul>
 
     <h3 class="ft-sub" id="plan-food-title">Cut and food</h3>
@@ -707,6 +685,15 @@
   <section class="ft-section ft-page" id="bodyweight" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Bodyweight</h2>
+    <h3 class="ft-sub ft-vh" id="log">Log a weigh-in</h3>
+    <form class="ft-form br-form" id="bw-form">
+      <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2020-01-01" required></label>
+      <label class="ft-field">Weight (kg)<input class="ft-input ft-input-kg" type="text" name="kg" inputmode="decimal" autocomplete="off" placeholder="86.5" required></label>
+      <button class="ft-btn" type="submit">Save</button>
+    </form>
+    <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the weight, then try again.</p>
+    <div class="br-say" id="bw-say" role="status"></div>
+    <p class="ft-note">Weigh yourself first thing in the morning for the most consistent numbers.</p>
     <div class="ft-cards" id="bodyweight-cards">
       <div class="ft-card" id="card-now">
         <span class="ft-label">Bodyweight now</span>
@@ -721,9 +708,23 @@
       <div class="ft-card" id="card-target">
         <span class="ft-label">Vs target pace</span>
         <span class="ft-big"><span data-draw="vs" data-source="bw_now" data-field="vs_target_kg" data-row="0" class="dash-skeleton">—</span> <span class="ft-unit">kg</span></span>
-        <span class="ft-label">Target pace now: lose <span data-draw="rate" data-source="bw_now" data-field="target_loss_pct_per_week" data-row="0">—</span>% a week from <span data-draw="target-kg" data-source="bw_now" data-field="target_start_kg" data-row="0">—</span> kg on <span data-draw="target-date" data-source="bw_now" data-field="target_start_date" data-row="0">—</span>. Minus means ahead.</span>
+        <span class="ft-label">Target: lose <span data-draw="rate" data-source="bw_now" data-field="target_loss_pct_per_week" data-row="0">—</span>% a week from <span data-draw="target-kg" data-source="bw_now" data-field="target_start_kg" data-row="0">—</span> kg on <span data-draw="target-date" data-source="bw_now" data-field="target_start_date" data-row="0">—</span>. Minus means ahead.</span>
       </div>
     </div>
+
+    <h3 class="ft-sub" id="waist">Waist <span class="br-due" id="waist-due" hidden>Due</span></h3>
+    <p class="ft-note">Stand relaxed, tape level with your navel, same time of day. Once a week is plenty.</p>
+    <form class="ft-form br-form" id="waist-form">
+      <p class="br-editing" id="waist-editing" hidden></p>
+      <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2020-01-01" required></label>
+      <label class="ft-field">Waist (cm)<input class="ft-input ft-input-kg" type="text" name="cm" inputmode="decimal" autocomplete="off" placeholder="0.0" required></label>
+      <button class="ft-btn" type="submit">Save</button>
+      <button class="wl-ghost br-cancel" type="button" hidden>Cancel</button>
+    </form>
+    <button class="wl-ghost" type="button" id="waist-add" hidden>Add a measurement</button>
+    <p class="ft-msg ft-warn" id="waist-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the measurement in cm, then try again.</p>
+    <div class="br-say" id="waist-say" role="status"></div>
+    <div id="waist-list" data-draw="waist" data-source="body"></div>
 
     <h3 class="ft-sub" id="bodyweight-chart-title">Bodyweight over time</h3>
     <div class="ft-toolbar">
@@ -742,15 +743,6 @@
     </div>
     <div class="ft-chart dash-skeleton" id="bw-chart" data-draw="bwchart" data-source="bw_history weighins bw_avg7 bw_now"></div>
 
-    <h3 class="ft-sub" id="log">Log a weigh-in</h3>
-    <form class="ft-form" id="bw-form">
-      <label class="ft-field">Date<input class="ft-input" type="date" name="day" min="2020-01-01" required></label>
-      <label class="ft-field">Weight (kg)<input class="ft-input ft-input-kg" type="text" name="kg" inputmode="decimal" autocomplete="off" placeholder="86.5" required></label>
-      <button class="ft-btn" type="submit">Save</button>
-    </form>
-    <p class="ft-msg ft-good" id="bw-saved" hidden>Saved.</p>
-    <p class="ft-msg ft-warn" id="bw-unsaved" hidden>That wasn't saved. Check the date (not in the future) and the weight, then try again.</p>
-    <p class="ft-note">Weigh yourself first thing in the morning for the most consistent numbers. Saving again on the same date replaces that day's entry. Only you can see your weigh-ins.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="weighin-table" data-source="weighins" data-row-key="id">
         <thead><tr><th data-field="date">Recent weigh-ins</th><th data-field="kg" class="ft-num">kg</th><th class="ft-num"><span class="ft-vh">Remove</span></th></tr></thead>
@@ -762,7 +754,6 @@
   <section class="ft-section ft-page" id="runs" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Runs</h2>
-    <p class="ft-lead">Your longest run so far is <b data-draw="run-longest-lead" data-source="runs_summary" data-field="longest_km" data-row="0" class="dash-skeleton">—</b> km. A marathon is 42.2 km.</p>
     <div class="ft-cards" id="run-cards">
       <div class="ft-card" id="card-longest">
         <span class="ft-label">Longest run</span>
@@ -806,7 +797,7 @@
   <section class="ft-section ft-page" id="lifts" hidden>
     <button type="button" class="ft-back" data-go="home">← Home</button>
     <h2>Lifts</h2>
-    <p class="ft-lead">Your best bench in the last 4 weeks works out to about <b data-draw="lb-recent-lead" data-source="bench_summary" data-field="recent_e1rm_kg" data-row="0" class="dash-skeleton">—</b> kg for one rep, <b data-draw="lb-gap-lead" data-source="bench_summary" data-field="to_goal_abs_kg" data-row="0" class="dash-skeleton">—</b> kg <span data-draw="lb-side"></span><span class="ft-gside" data-gside="short" hidden>short of</span><span class="ft-gside" data-gside="over" hidden>past</span> your <span data-draw="lb-goal-lead" data-source="bench_summary" data-field="goal_kg" data-row="0">—</span> kg goal.</p>
+    <p class="ft-lead"><b data-draw="lb-gap-lead" data-source="bench_summary" data-field="to_goal_abs_kg" data-row="0" class="dash-skeleton">—</b> kg <span data-draw="lb-side"></span><span class="ft-gside" data-gside="short" hidden>short of</span><span class="ft-gside" data-gside="over" hidden>past</span> your <span data-draw="lb-goal-lead" data-source="bench_summary" data-field="goal_kg" data-row="0">—</span> kg bench.</p>
     <div class="ft-cards" id="lift-cards">
       <div class="ft-card" id="card-bench-now">
         <span class="ft-label">Bench now (estimated 1-rep max)</span>
@@ -831,7 +822,6 @@
     </div>
 
     <h3 class="ft-sub" id="lift-chart-title">Lifts over time</h3>
-    <p class="ft-note">Pick a lift and a measure on each chart. Point at a dot to see that session's sets and your notes. Estimated 1-rep max uses the Epley formula (weight × (1 + reps ÷ 30)) on sets of 10 reps or fewer.</p>
     <div class="ft-ctrls">
       <select class="dash-select" id="lift-ex" data-draw="lb-ex" data-source="lift_best" aria-label="Lift for the first chart"></select>
       <select class="dash-select" id="lift-metric" data-metric="0" aria-label="Measure for the first chart">
@@ -879,7 +869,11 @@
       </select>
     </div>
     <div class="ft-chart ft-chart-sm dash-skeleton" id="volume-chart" data-draw="lb-vol" data-source="weekly_volume"></div>
-    <p class="ft-note">Volume is reps × weight added up for the week. Dumbbell lifts count one dumbbell, and bodyweight moves like pull ups aren't counted.</p>
+    <details class="ft-details ft-how">
+      <summary>How this works</summary>
+      <p>Estimated 1-rep max is weight × (1 + reps ÷ 30), the Epley formula, on sets of 10 reps or fewer.</p>
+      <p>Volume is reps × weight, added up for the week. Dumbbell lifts count one dumbbell. Bodyweight moves aren't counted.</p>
+    </details>
 
     <h3 class="ft-sub" id="lift-notes-title">Session notes</h3>
     <div class="ft-table-wrap ft-scroll">
@@ -931,9 +925,9 @@
   const fmtDay = d3.utcFormat('%-d %b %Y');
   const fmtShort = d3.utcFormat('%-d %b');
   const fmtMonth = d3.utcFormat('%b %Y');
-  const COLORS = dash.colors || [];
-  const C0 = COLORS[0] || 'var(--color-fg)';
-  const C1 = COLORS[1] || 'var(--color-fg-muted)';
+  // Chart colours come from the page they sit on (app/earth.css).
+  const C0 = 'var(--accent)';
+  const C1 = 'var(--accent-2)';
   let range = 'all';
 
   // ---------- Calculations ----------
@@ -1203,7 +1197,7 @@
       .filter((d) => isFinite(d.t) && isFinite(d.kg))
       .sort((a, b) => a.t - b.t);
     if (!est.length && !logs.length) {
-      note(el, H.status === 'error' || A.status === 'error' ? "The bodyweight data didn't load." : 'No bodyweight data yet. Log your first weigh-in below.');
+      note(el, H.status === 'error' || A.status === 'error' ? "The bodyweight data didn't load." : 'No bodyweight data yet. Log your first weigh-in above.');
       return;
     }
     if (H.status === 'error') note(el, "The monthly estimates didn't load, so only your weigh-ins are shown.");
@@ -1336,6 +1330,59 @@
   };
   const setMsg = (sel, show) => document.querySelectorAll(sel).forEach((p) => { setHid(p, !show); });
   const SAFE_ID = /^[A-Za-z0-9_.~:@+-]+$/;
+  const fitDoc = async (coll, id) => { const { db, uid } = await getDb(); return db.doc('data/users/' + uid + '/fitness/' + coll + '/' + id); };
+  const fmtDow = d3.utcFormat('%a %-d %b');
+  const dowTxt = (d) => fmtDow(new Date(tParse(d)));
+  // Undo: copy the saved entries before a change, and put them back exactly as they were (one that wasn't there is removed).
+  const snapDocs = (coll, ids) => Promise.all([...new Set(ids)].map(async (id) => { const x = await (await fitDoc(coll, id)).get(); return { coll, id, data: x ? x.data : null }; }));
+  const putBack = async (snap) => {
+    for (const s of snap) if (s.data) await (await fitDoc(s.coll, s.id)).set(s.data);
+    for (const s of snap) if (!s.data) await (await fitDoc(s.coll, s.id)).delete();
+  };
+  // The message under a form: a line, an optional Undo, and an optional quieter line. Lines with nothing more to them clear themselves.
+  const say = (id, text, undo, more) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    clearTimeout(el.sayT);
+    el.replaceChildren();
+    if (!text) return;
+    const row = document.createElement('p'); row.className = 'ft-msg ft-good'; row.textContent = text;
+    el.append(row);
+    if (undo) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wl-ghost'; b.textContent = 'Undo';
+      b.addEventListener('click', async () => { b.disabled = true; try { await undo(); } catch (e) { b.disabled = false; b.textContent = "Couldn't undo"; } });
+      row.append(' ', b);
+    }
+    if (more) { const m = document.createElement('p'); m.className = 'ft-note'; m.textContent = more; el.append(m); }
+    if (!undo && !more) el.sayT = setTimeout(() => el.replaceChildren(), 5000);
+  };
+  // Date boxes show today and move on with the day, unless you picked another date yourself. A picked date (or an edit)
+  // lasts the day, or 4 hours past the last touch if that runs over midnight, so a new entry never lands on an old date.
+  const dayBoxes = [];
+  const dayBox = (el, onRoll) => {
+    const b = { picked: false, on: '', at: 0, lapsed: null, editing: () => false };
+    b.pick = () => { b.picked = true; b.on = todayStr(); b.at = Date.now(); };
+    b.roll = () => {
+      const t = todayStr();
+      if (el.max !== t) el.max = t;
+      if (b.picked && b.on !== t && !(Date.now() - b.at < 4 * 3600e3)) { b.picked = false; if (b.lapsed) b.lapsed(); }
+      if (!b.picked && el.value !== t) el.value = t;
+      if (onRoll) onRoll();
+    };
+    b.clear = () => { b.picked = false; b.roll(); };
+    // While an entry is being edited its date always counts as picked, or it would move on to the next day at midnight.
+    const own = () => { if (el.value && (el.value !== todayStr() || b.editing())) b.pick(); else b.picked = false; if (onRoll) onRoll(); };
+    el.addEventListener('input', own);
+    el.addEventListener('change', own);
+    el.addEventListener('focus', () => { const t = todayStr(); if (el.max !== t) el.max = t; });
+    if (el.form) el.form.addEventListener('input', () => { b.at = Date.now(); });
+    dayBoxes.push(b);
+    b.roll();
+    return b;
+  };
+  const rollDays = () => dayBoxes.forEach((b) => b.roll());
+  window.addEventListener('pageshow', rollDays);
+  window.addEventListener('focus', rollDays);
 
   dash.draw('recent', (tb) => {
     const W = dash.data('weighins');
@@ -1378,6 +1425,8 @@
         try {
           const { db, uid } = await getDb();
           await db.doc('data/users/' + uid + '/fitness/weighins/' + String(r.id)).delete();
+          // The message above may quote this weigh-in or the old average.
+          say('bw-say', '');
         } catch (e) { ok = false; }
         if (!ok) { b.disabled = false; armed = false; b.textContent = "Couldn't remove"; }
       });
@@ -1387,32 +1436,167 @@
     });
   });
 
+  const badDay = (d) => !/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr();
   document.querySelectorAll('#bw-form').forEach((form) => {
     const dayEl = form.querySelector('input[name="day"]');
-    if (dayEl) { dayEl.max = todayStr(); dayEl.addEventListener('focus', () => { dayEl.max = todayStr(); }); }
     const kgEl = form.querySelector('input[name="kg"]');
     const btn = form.querySelector('button[type="submit"]');
-    if (dayEl && !dayEl.value) dayEl.value = todayStr();
-    let savedTimer = null;
+    const day = dayBox(dayEl);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const d = dayEl ? dayEl.value : '';
-      const kg = kgEl ? numIn(kgEl.value) : NaN;
-      setMsg('#bw-saved', false);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr() || !(kg >= 30 && kg <= 250)) { setMsg('#bw-unsaved', true); return; }
-      if (btn) btn.disabled = true;
-      let ok = true;
+      day.roll();
+      const d = dayEl.value;
+      const kg = Math.round(numIn(kgEl.value) * 10) / 10;
+      say('bw-say', '');
+      if (badDay(d) || !(kg >= 30 && kg <= 250)) { setMsg('#bw-unsaved', true); return; }
+      btn.disabled = true;
+      let snap = null;
       try {
-        const { db, uid } = await getDb();
-        await db.doc('data/users/' + uid + '/fitness/weighins/' + d).set({ date: d, kg: Math.round(kg * 10) / 10 });
-      } catch (err) { ok = false; }
-      if (btn) btn.disabled = false;
-      setMsg('#bw-unsaved', !ok);
-      setMsg('#bw-saved', ok);
-      if (ok && kgEl) kgEl.value = '';
-      if (savedTimer) clearTimeout(savedTimer);
-      if (ok) savedTimer = setTimeout(() => setMsg('#bw-saved', false), 4000);
+        snap = await snapDocs('weighins', [d]);
+        await (await fitDoc('weighins', d)).set(Object.assign({}, snap[0].data, { date: d, kg }));
+      } catch (err) { snap = null; }
+      btn.disabled = false;
+      setMsg('#bw-unsaved', !snap);
+      if (!snap) return;
+      kgEl.value = '';
+      day.clear();
+      const avgTxt = () => { const A = dash.data('bw_avg7'); const last = A.status === 'ok' && Array.isArray(A.data) ? A.data[A.data.length - 1] : null; return last ? '7-day average: ' + Number(last.avg7).toFixed(1) + ' kg.' : ''; };
+      const old = snap[0].data ? Number(snap[0].data.kg) : NaN;
+      const on = ' for ' + dowTxt(d) + '.';
+      if (isFinite(old) && old !== kg) say('bw-say', 'Replaced ' + old.toFixed(1) + ' kg' + on, async () => { await putBack(snap); say('bw-say', 'Put back ' + old.toFixed(1) + ' kg' + on, null, avgTxt()); }, avgTxt());
+      else say('bw-say', 'Saved ' + kg.toFixed(1) + ' kg' + on, null, avgTxt());
     });
+  });
+
+  // ---------- Waist ----------
+  // One optional measurement a week, saved as body/<date> {date, waist_cm, savedAt}. Anything else on that day's entry is kept.
+  const waistRows = () => {
+    const B = dash.data('body');
+    return (B.status === 'ok' && Array.isArray(B.data) ? B.data : [])
+      .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.id)) && Number(r.waist_cm) > 0)
+      .map((r) => ({ date: String(r.id), t: tParse(r.id), cm: Number(r.waist_cm) }))
+      .sort((a, b) => a.t - b.t);
+  };
+  const cmTxt = (v) => Number(v).toFixed(1) + ' cm';
+  const dropWaist = async (s) => {
+    const rest = Object.assign({}, s.data);
+    delete rest.waist_cm;
+    const ref = await fitDoc('body', s.id);
+    if (Object.keys(rest).some((k) => k !== 'date' && k !== 'savedAt')) await ref.set(rest); else await ref.delete();
+  };
+  const waist = { edit: '', open: false, all: false };
+  const waistEditing = () => waist.edit;
+  let startWaistEdit = () => {};
+  let freshWaist = () => {};
+  document.querySelectorAll('#waist-form').forEach((form) => {
+    const dayEl = form.querySelector('input[name="day"]');
+    const cmEl = form.querySelector('input[name="cm"]');
+    const btn = form.querySelector('button[type="submit"]');
+    const cancel = form.querySelector('.br-cancel');
+    const head = document.getElementById('waist-editing');
+    const add = document.getElementById('waist-add');
+    const day = dayBox(dayEl);
+    const show = () => {
+      head.textContent = waist.edit ? 'Editing ' + dowTxt(waist.edit) : '';
+      setHid(head, !waist.edit);
+      setHid(cancel, !waist.edit && !waist.open);
+      dash.draw('waist');
+    };
+    freshWaist = () => { waist.edit = ''; waist.open = false; cmEl.value = ''; setMsg('#waist-unsaved', false); day.clear(); show(); };
+    day.editing = () => !!waist.edit;
+    day.lapsed = () => { if (waist.edit) freshWaist(); };
+    startWaistEdit = (r) => {
+      waist.edit = r.date;
+      say('waist-say', ''); setMsg('#waist-unsaved', false);
+      dayEl.value = r.date; cmEl.value = r.cm.toFixed(1); day.pick();
+      show();
+      form.scrollIntoView({ block: 'center' });
+    };
+    cancel.addEventListener('click', () => freshWaist());
+    add.addEventListener('click', () => { waist.open = true; show(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      day.roll();
+      const d = dayEl.value;
+      const cm = Math.round(numIn(cmEl.value) * 2) / 2;
+      const from = waist.edit;
+      say('waist-say', '');
+      if (badDay(d) || !(cm >= 40 && cm <= 200)) { setMsg('#waist-unsaved', true); return; }
+      btn.disabled = true;
+      let snap = null;
+      try {
+        snap = await snapDocs('body', from ? [d, from] : [d]);
+        try {
+          await (await fitDoc('body', d)).set(Object.assign({}, snap[0].data, { date: d, waist_cm: cm, savedAt: new Date().toISOString() }));
+          if (from && from !== d) await dropWaist(snap[1]);
+        } catch (err) { await putBack(snap); throw err; }
+      } catch (err) { snap = null; }
+      btn.disabled = false;
+      setMsg('#waist-unsaved', !snap);
+      if (!snap) return;
+      freshWaist();
+      const old = snap[0].data ? Number(snap[0].data.waist_cm) : NaN;
+      if (isFinite(old) && (old !== cm || (from && from !== d))) say('waist-say', 'Replaced ' + cmTxt(old) + ' for ' + dowTxt(d) + '.', async () => { await putBack(snap); say('waist-say', 'Put back ' + cmTxt(old) + ' for ' + dowTxt(d) + '.'); });
+      else say('waist-say', 'Saved ' + cmTxt(cm) + ' for ' + dowTxt(d) + '.');
+    });
+  });
+  dash.draw('waist', (box) => {
+    const B = dash.data('body');
+    if (B.status === 'loading') return;
+    const rows = waistRows();
+    const last = rows[rows.length - 1];
+    const due = !!last && tParse(todayStr()) - last.t >= 7 * DAY;
+    // The form is out of the way until a week has passed, unless you open it.
+    const shut = !!last && !due && !waist.open && !waist.edit;
+    document.querySelectorAll('#waist-due').forEach((n) => setHid(n, !due));
+    document.querySelectorAll('#waist-form').forEach((n) => setHid(n, shut));
+    document.querySelectorAll('#waist-add').forEach((n) => setHid(n, !shut));
+    box.replaceChildren();
+    if (B.status === 'error') { note(box, "Your waist measurements didn't load."); return; }
+    if (!last) return;
+    const first = rows[0];
+    if (rows.length > 1) {
+      const diff = last.cm - first.cm;
+      note(box, (diff ? cmTxt(Math.abs(diff)) + (diff < 0 ? ' down' : ' up') : 'No change') + ' since ' + fmtShort(new Date(first.t)) + '.');
+      const c = document.createElement('div'); c.className = 'ft-chart ft-chart-sm';
+      box.append(c);
+      const f = frame(c, {
+        height: () => 150, top: 20, yTicks: 3, yFmt: (v) => String(v),
+        yDomain: [d3.min(rows, (r) => r.cm) - 1, d3.max(rows, (r) => r.cm) + 1],
+        xDomain: [first.t - 3 * DAY, last.t + 3 * DAY], xFmt: fmtShort,
+        label: 'Waist from ' + cmTxt(first.cm) + ' on ' + fmtDay(new Date(first.t)) + ' to ' + cmTxt(last.cm) + ' on ' + fmtDay(new Date(last.t)) + '.',
+      });
+      f.plot.append('path').datum(rows).attr('d', d3.line().x((r) => f.x(r.t)).y((r) => f.y(r.cm))).attr('fill', 'none').style('stroke', 'var(--accent)').attr('stroke-width', 1.75);
+      f.plot.append('g').selectAll('circle').data(rows).join('circle').attr('cx', (r) => f.x(r.t)).attr('cy', (r) => f.y(r.cm)).attr('r', 3).style('fill', 'var(--accent)');
+      valueLabel(f, f.x(last.t), f.y(last.cm) - 9, cmTxt(last.cm));
+      attachTip(c, f, rows.map((r) => ({ px: f.x(r.t), py: f.y(r.cm), lines: [[fmtDay(new Date(r.t)), 'ft-tip-head'], [cmTxt(r.cm), '']] })));
+    }
+    const btn = (text, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'wl-ghost'; b.textContent = text; if (label) b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; };
+    const list = rows.slice().reverse();
+    const more = waist.all ? 0 : list.length - 4;
+    if (more > 0) list.splice(4);
+    list.forEach((r) => {
+      const item = document.createElement('div'); item.className = 'wl-h';
+      const top = document.createElement('div'); top.className = 'wl-h-top';
+      const b = document.createElement('b'); b.textContent = cmTxt(r.cm);
+      const s = document.createElement('span'); s.className = 'wl-last';
+      s.textContent = dowTxt(r.date) + (r === first ? (rows.length > 1 ? ', start' : '') : ', ' + (r.cm === first.cm ? 'same as the start' : cmTxt(Math.abs(r.cm - first.cm)) + (r.cm < first.cm ? ' down' : ' up')));
+      top.append(b, s);
+      const acts = document.createElement('div'); acts.className = 'wl-h-acts';
+      acts.append(btn('Edit', 'Edit waist for ' + dowTxt(r.date), () => startWaistEdit(r)), btn('Delete', 'Delete waist for ' + dowTxt(r.date), async (ev) => {
+        ev.currentTarget.disabled = true;
+        try {
+          const snap = await snapDocs('body', [r.date]);
+          if (snap[0].data) await dropWaist(snap[0]);
+          if (waist.edit === r.date) freshWaist();
+          say('waist-say', 'Deleted ' + cmTxt(r.cm) + ' for ' + dowTxt(r.date) + '.', async () => { await putBack(snap); say('waist-say', 'Put back ' + cmTxt(r.cm) + ' for ' + dowTxt(r.date) + '.'); });
+          document.getElementById('waist-say').scrollIntoView({ block: 'nearest' });
+        } catch (e) { dash.draw('waist'); }
+      }));
+      item.append(top, acts);
+      box.append(item);
+    });
+    if (more > 0) { const m = btn('Show older (' + more + ' more)', '', () => { waist.all = true; dash.draw('waist'); }); m.classList.add('wl-more'); box.append(m); }
   });
 
   // ---------- Runs ----------
@@ -1530,8 +1714,8 @@
 
   // ---------- Lifts ----------
   const CATS = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs'];
-  const catColor = (c) => { const i = CATS.indexOf(c); return i >= 0 && COLORS[i] ? COLORS[i] : 'var(--cds-chart-muted)'; };
-  const C2 = COLORS[2] || C1;
+  const catColor = (c) => { const i = CATS.indexOf(c); return i >= 0 ? 'var(--cat-' + (i + 1) + ')' : 'var(--cds-chart-muted)'; };
+  const C2 = 'var(--cat-3)';
   const BENCH_VARIANTS = ['Paused bench press', 'Tempo bench press', 'Paused close-grip bench press', 'Pin press', 'Larsen press'];
   let benchRange = 'all';
   let volRange = '365';
@@ -1543,7 +1727,7 @@
 
   dash.calc('lift_best', {
     title: 'Best set per lift per session',
-    description: 'For each session and lift: the heaviest set, the estimated 1-rep max (Epley: weight × (1 + reps / 30), from sets of 1 to 10 reps) and volume (reps × kg). Missed attempts are left out.',
+    description: 'For each session and lift: the heaviest set, the estimated 1-rep max (Epley: weight × (1 + reps / 30), from sets of 1 to 10 reps) and volume (reps × kg). Missed attempts are left out. Machine and cable lifts carry the gym they were done at.',
     inputs: ['lifts', 'logged_sets'],
     fn: (lifts, logged) => {
       const groups = new Map();
@@ -1551,8 +1735,9 @@
         const date = String(r.date || '').slice(0, 10);
         const ex = String(r.exercise || '');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ex) return;
-        const key = date + '|' + ex;
-        if (!groups.has(key)) groups.set(key, { date, exercise: ex, category: String(r.category || 'Other'), top_kg: null, top_reps: null, e1rm_kg: null, best_set: '', volume_kg: 0, sets: 0, missed_kg: null, max_reps: null });
+        const gym = window.bcGym.isFree(ex) ? '' : window.bcGym.gymOf(r);
+        const key = date + '|' + ex + '|' + gym;
+        if (!groups.has(key)) groups.set(key, { date, exercise: ex, gym, category: String(r.category || 'Other'), top_kg: null, top_reps: null, e1rm_kg: null, best_set: '', volume_kg: 0, sets: 0, missed_kg: null, max_reps: null });
         const g = groups.get(key);
         const w = Number(r.weight_kg);
         const reps = Number(r.reps);
@@ -1802,7 +1987,7 @@
     sel.replaceChildren(...names.map((n) => new Option(n + ' (' + counts.get(n) + (counts.get(n) === 1 ? ' session)' : ' sessions)'), n)));
     if (!C.ex || !names.includes(C.ex)) C.ex = names.includes(C.def) ? C.def : (names[0] || null);
     sel.value = C.ex || '';
-    sel.onchange = () => { C.ex = sel.value; dash.draw(C.draw); };
+    sel.onchange = () => { C.ex = sel.value; C.gym = null; dash.draw(C.draw); };
   };
 
   // Any-lift chart
@@ -1815,8 +2000,28 @@
     const liftEx = C.ex;
     const liftMetric = C.metric;
     const { st, rows } = liftRows();
-    const mine = rows.filter((r) => r.exercise === liftEx);
-    if (!chartState(el, st, mine.length > 0, 'Pick a lift above.')) return;
+    const every = rows.filter((r) => r.exercise === liftEx);
+    if (!chartState(el, st, every.length > 0, 'Pick a lift above.')) return;
+    // Machine and cable lifts show one gym at a time: the current one, or the other if there's nothing here yet.
+    let mine = every;
+    if (!window.bcGym.isFree(liftEx)) {
+      const GYMS = window.bcGym.GYMS;
+      const now = window.bcGym.current();
+      const has = Object.keys(GYMS).filter((g) => every.some((r) => r.gym === g));
+      const g = has.includes(C.gym) ? C.gym : has.includes(now) ? now : has[0];
+      mine = every.filter((r) => r.gym === g);
+      const pick = mk('div', 'gym-pick');
+      if (has.length > 1) {
+        const seg = mk('div', 'gym-seg');
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-label', 'Gym for ' + liftEx);
+        has.forEach((k) => { const b = mk('button', 'wl-tab', GYMS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(k === g)); b.addEventListener('click', () => { C.gym = k; dash.draw(C.draw); }); seg.append(b); });
+        pick.append(seg);
+      } else pick.append(mk('p', 'ft-note', GYMS[g] + ' only.' + (g === now ? '' : ' Nothing logged at ' + (now === 'uni' ? 'the uni gym' : GYMS[now]) + ' yet.')));
+      const box = mk('div', 'gym-chart');
+      el.append(pick, box);
+      el = box;
+    }
     const M = METRICS[liftMetric] || METRICS.e1rm;
     const notes = sessionNotes();
     const pts = mine.map((r) => Object.assign({ t: tParse(r.date), v: r[M.key] == null ? null : Number(r[M.key]) }, r))
@@ -1953,6 +2158,7 @@
       (Array.isArray(workouts) ? workouts : []).forEach((w) => {
         const date = String((w && w.date) || '').slice(0, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isFinite(Date.parse(date + 'T00:00:00Z'))) return;
+        const gym = window.bcGym.gymOf(w);
         listOf(w.exercises).forEach((e) => {
           const name = String((e && e.name) || '');
           (Array.isArray(e && e.sets) ? e.sets : []).forEach((s, i) => {
@@ -1961,7 +2167,7 @@
             const kg = s.kg == null || s.kg === '' ? null : Number(s.kg);
             const ok = kg != null && isFinite(kg) && kg > 0;
             const bw = BW_EX.includes(name);
-            out.push({ date, session: String(w.sessionName || w.session || ''), exercise: name, category: catOf(name), set: i + 1, reps, weight_kg: !bw && ok ? kg : null, added_kg: bw && ok ? kg : null, dropset: '0', failed: '0', note: '', wid: String((w && w.id) || '') });
+            out.push({ date, session: String(w.sessionName || w.session || ''), exercise: name, category: catOf(name), set: i + 1, reps, weight_kg: !bw && ok ? kg : null, added_kg: bw && ok ? kg : null, dropset: '0', failed: '0', note: '', gym, wid: String((w && w.id) || '') });
           });
         });
       });
@@ -1979,7 +2185,7 @@
         if (s && s.date) rows.push({ key: String(s.date).slice(0, 10) + '_notes', date: String(s.date).slice(0, 10), session: String(s.session || ''), notes: String(s.notes || ''), source: 'iPhone Notes' });
       });
       (Array.isArray(workouts) ? workouts : []).forEach((w) => {
-        if (w && w.date) rows.push({ key: String(w.id || (String(w.date) + '_' + String(w.session))), date: String(w.date).slice(0, 10), session: String(w.sessionName || w.session || ''), notes: String(w.notes || ''), source: 'Logged here' });
+        if (w && w.date) rows.push({ key: String(w.id || (String(w.date) + '_' + String(w.session))), date: String(w.date).slice(0, 10), session: String(w.sessionName || w.session || ''), notes: String(w.notes || ''), source: 'Logged here', partial: w.partial === true });
       });
       return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     },
@@ -2031,44 +2237,75 @@
     if (!uid) throw new Error('unavailable');
     return db.doc('data/users/' + uid + '/fitness/swaps/' + wlSwapId(session, from));
   };
-  const wlNew = (session) => ({ date: todayStr(), session, exercises: wlFresh(session), notes: '' });
+  const wlNew = (session) => ({ v: 2, date: todayStr(), session, exercises: wlFresh(session), notes: '' });
   const wlStore = () => { wl.tabArm = null; wl.moveArm = null; if (wl.state) { wl.state.touched = todayStr(); wl.state.touchedAt = Date.now(); } try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
+  // The same, without counting as him using the form (after an autosave, or data arriving).
+  const wlKeepDraft = () => { try { localStorage.setItem(WL_DRAFT, JSON.stringify(wl.state)); } catch (e) { /* draft only */ } };
   // A draft (an edit of an old workout too) is kept for the rest of the day it was last touched, or for 4 hours if a session runs past midnight.
-  // Anything older is dropped (its saved exercises are already in the store), so a new workout never picks up an old date.
+  // Anything older is put away under its own date (wlPutAway), so a new workout never picks up an old date.
   const WL_KEEP_MS = 4 * 3600e3;
-  const wlFresh4 = (d) => !!d && (d.touched === todayStr() || (Number(d.touchedAt) > 0 && Date.now() - Number(d.touchedAt) < WL_KEEP_MS));
-  const wlLoad = () => { try { const d = JSON.parse(localStorage.getItem(WL_DRAFT) || 'null'); if (d && d.date && Array.isArray(d.exercises) && WL_PLAN[d.session] && wlFresh4(d)) return d; } catch (e) { /* none */ } return null; };
+  const wlTyped = (d) => !!d && (d.exercises || []).some((e) => (e.sets || []).some((q) => Number(q.reps) > 0));
+  const wlFresh4 = (d) => {
+    if (!d) return false;
+    // Last night's session, still going after midnight, only gets the 4 hours.
+    if (d.touched === todayStr() && (d.editing || d.dated || d.date === todayStr() || !Number(d.touchedAt))) return true;
+    // A form with nothing typed in it doesn't carry yesterday's date into a new day.
+    if (!d.editing && !d.dated && d.date !== todayStr() && !wlTyped(d) && !wlTyping()) return false;
+    return Number(d.touchedAt) > 0 && Date.now() - Number(d.touchedAt) < WL_KEEP_MS;
+  };
+  const wlLoad = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(WL_DRAFT) || 'null');
+      if (!d || !d.date || !Array.isArray(d.exercises) || !WL_PLAN[d.session]) return null;
+      if (d.v !== 2) {
+        // A draft from before sets saved themselves. An old edit was only kept if he tapped Save, so it's let go.
+        // One he'd set to an earlier day was kept for the rest of the day, so it still is.
+        if (d.touched === todayStr() && d.date !== todayStr()) d.dated = true;
+        if (d.editing) return null;
+        d.v = 2;
+        d.exercises.forEach((e) => { if (e.saved) (e.sets || []).forEach((q) => { if (Number(q.reps) > 0) q.sv = wlSv(q); }); delete e.saved; });
+      }
+      if (wlFresh4(d)) return d;
+      localStorage.removeItem(WL_DRAFT);
+      wlPutAway(d);
+    } catch (e) { /* none */ }
+    return null;
+  };
   const wlTodayLift = () => { const tp = planFor(todayStr()); return tp && tp.lift && WL_PLAN[tp.lift] ? tp.lift : 'pushA'; };
   // If the page was left open (overnight, or an edit left hanging), start a fresh form for today so nothing saves under an old date.
   const wlRollover = () => {
     const st = wl.state;
     if (!st || wlFresh4(st)) return false;
     if (st.date === todayStr() && !st.editing) return false;
-    wl.state = wlNew(wlTodayLift()); wl.partialDone = false; wlStore();
-    if (wl.render) wl.render();
-    if (wl.msg) wl.msg('New day, so this is a fresh workout for today. Anything you saved before is in Your workouts below.');
+    wlPutAway(st);
+    wlUse(wlTodayState()); wl.partialDone = false;
+    if (wl.msg) wl.msg('New day, so this is a fresh workout for today. Anything you logged before is in Recently logged below.');
     return true;
   };
   // Sets with numbers that are probably typos. The first save asks to check them, the second save goes ahead.
   const wlOdd = (exList) => { const bad = []; (exList || []).forEach((e) => (e.sets || []).forEach((q) => { if (Number(q.reps) > 50 || Number(q.kg) > 300) bad.push(e.name + ' ' + q.reps + ' × ' + (q.kg === '' || q.kg == null ? 'bw' : q.kg + ' kg')); })); return bad; };
-  const wlOddOk = (exList, say) => { const bad = wlOdd(exList); if (!bad.length) return true; const key = bad.join('|'); if (wl.oddKey === key) return true; wl.oddKey = key; say('Is ' + bad[0] + ' right? Fix it, or tap save again to keep it.', true); return false; };
-  const wlDirty = (ex, card) => { if (!ex.saved) return; ex.saved = false; card.querySelectorAll('.wl-exsave').forEach((b) => { b.textContent = 'Save exercise'; }); };
+  const wlOddOk = (exList, say) => { const bad = wlOdd(exList); if (!bad.length) return true; const key = bad.join('|'); if (wl.oddKey === key) return true; wl.oddKey = key; say('Is ' + bad[0] + ' right? Fix it, or tap ' + (wl.state && wl.state.editing ? 'Done' : 'Finish') + ' again to keep it.', true); return false; };
   const WL_BW = ['Pull ups', 'Chin ups', 'Dips', 'Push ups', 'Hanging leg raises'];
   const wlFmtSet = (s) => s.reps + '×' + (s.kg == null || s.kg === '' || !(Number(s.kg) > 0) ? 'bw' : fmtKg(s.kg) + ' kg');
   const wlFmtBw = (s) => s.reps + '×bw' + (Number(s.added) > 0 ? ' + ' + fmtKg(s.added) + ' kg' : '');
-  const wlLast = (name, date) => {
+  // Machine and cable lifts only look at the same gym. Without a gym given, it's the open workout's (same date), else the date's.
+  const wlGymAt = (date, gym) => gym || (wl.state && wl.state.date === date ? window.bcGym.forForm(wl.state) : window.bcGym.gymOf(date));
+  const wlHere = (name, gym) => (r) => window.bcGym.comparable(name, window.bcGym.gymOf(r), gym);
+  const wlLast = (name, date, gym) => {
     const L = dash.data('lifts');
     const G = dash.data('logged_sets');
-    const rows = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
+    const at = wlGymAt(date, gym);
+    const all = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
       .filter((r) => r.exercise === name && String(r.date).slice(0, 10) < date && String(r.failed) !== '1' && Number(r.reps) > 0 && !(wl.state && wl.state.editing && r.wid && r.wid === String(wl.state.origId || '')));
-    if (!rows.length) return 'Nothing logged before this date';
+    const rows = all.filter(wlHere(name, at));
+    if (!rows.length) return all.length || (at === 'home' && !window.bcGym.isFree(name)) ? 'First time at this gym, set a baseline' : 'Nothing logged before this date';
     const d = rows.reduce((m, r) => (String(r.date).slice(0, 10) > m ? String(r.date).slice(0, 10) : m), '');
     if (WL_BW.includes(name)) {
       const most = rows.filter((r) => Number(r.added_kg) > 0).reduce((a, r) => (!a || Number(r.added_kg) > Number(a.added_kg) || (Number(r.added_kg) === Number(a.added_kg) && Number(r.reps) > Number(a.reps)) ? r : a), null);
       return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtBw({ reps: r.reps, added: r.added_kg })).join(', ') + (most ? '. Heaviest ever: ' + wlFmtBw({ reps: most.reps, added: most.added_kg }) : '');
     }
     const heavy = rows.filter((r) => Number(r.weight_kg) > 0).reduce((a, r) => (!a || Number(r.weight_kg) > Number(a.weight_kg) || (Number(r.weight_kg) === Number(a.weight_kg) && Number(r.reps) > Number(a.reps)) ? r : a), null);
-    return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtSet({ reps: r.reps, kg: r.weight_kg })).join(', ') + (heavy ? '. Heaviest ever: ' + wlFmtSet({ reps: heavy.reps, kg: heavy.weight_kg }) : '');
+    return 'To beat, last time (' + fmtShort(new Date(tParse(d))) + '): ' + rows.filter((r) => String(r.date).slice(0, 10) === d).map((r) => wlFmtSet({ reps: r.reps, kg: r.weight_kg })).join(', ') + (heavy ? (rows.length < all.length ? '. Heaviest at this gym: ' : '. Heaviest ever: ') + wlFmtSet({ reps: heavy.reps, kg: heavy.weight_kg }) : '');
   };
   // Progression nudge: when every working set of the last session hit the top of the plan's rep range, suggest the next weight.
   // Working sets = sets within 90% of that day's heaviest (warm-ups and back-off sets left out; in lifts.csv "dropset" marks the
@@ -2081,13 +2318,14 @@
   const wlKgTxt = (v) => String(Math.round(Number(v) * 100) / 100);
   const wlSkip = () => (wl.state && wl.state.editing ? String(wl.state.origId || '') : '');
   // The last non-deload session of a lift in the past 8 weeks: its date, heaviest weight and working sets (within 90% of it).
-  const wlLastWork = (ex, date, skipId) => {
+  const wlLastWork = (ex, date, skipId, gym) => {
     if (!ex || !ex.name) return null;
     const bw = WL_BW.includes(ex.name);
     const L = dash.data('lifts');
     const G = dash.data('logged_sets');
     const rows = [].concat(L.status === 'ok' && Array.isArray(L.data) ? L.data : [], G.status === 'ok' && Array.isArray(G.data) ? G.data : [])
-      .filter((r) => r.exercise === ex.name && String(r.date).slice(0, 10) < date && !wlDeload(String(r.date).slice(0, 10)) && String(r.failed) !== '1' && Number(r.reps) > 0 && !(skipId && r.wid === skipId));
+      .filter((r) => r.exercise === ex.name && String(r.date).slice(0, 10) < date && !wlDeload(String(r.date).slice(0, 10)) && String(r.failed) !== '1' && Number(r.reps) > 0 && !(skipId && r.wid === skipId))
+      .filter(wlHere(ex.name, wlGymAt(date, gym)));
     if (!rows.length) return null;
     const d = rows.reduce((m, r) => (String(r.date).slice(0, 10) > m ? String(r.date).slice(0, 10) : m), '');
     if (tParse(date) - tParse(d) > 56 * DAY) return null;
@@ -2096,15 +2334,15 @@
     if (!bw && !day.some((r) => Number(r.weight_kg) > 0)) return null;
     const top = Math.max(...day.map(kgOf).filter((k) => k >= 0));
     const work = day.filter((r) => kgOf(r) >= top * 0.9);
-    return { d, top, work, bw };
+    return { d, top, work, bw, day };
   };
-  const wlNudge = (ex, date, skipId) => {
+  const wlNudge = (ex, date, skipId, gym) => {
     if (!ex || !ex.name || wlDeload(date)) return null;
     const rg = wlRange(ex.code);
     if (!rg) return null;
     const bw = WL_BW.includes(ex.name);
     if (bw && !WL_NUDGE_BW.includes(ex.name)) return null;
-    const lw = wlLastWork(ex, date, skipId);
+    const lw = wlLastWork(ex, date, skipId, gym);
     if (!lw) return null;
     const { top, work, d } = lw;
     if (!work.length || !work.every((r) => Number(r.reps) >= rg.hi)) return null;
@@ -2114,19 +2352,22 @@
   // Target line in the logger and on Today. Only key lifts get a weight (Lewis, 21 Dec 2026: fixed start weights he's
   // long past were off-putting). For those the plan's "start X kg" becomes "aim Y kg": the nudge weight once every working
   // set hit the top of the range, else last session's working weight, else the plan's start. Other lifts show sets × reps
-  // only, and the "To beat, last time" line under it still says what he did.
+  // only, and the "To beat, last time" line under it still says what he did. The plan's start weights are for the uni gym,
+  // so a machine or cable lift gets none at home, and none at uni while its only sessions are from home.
   const WL_KEY = ['Bench press', 'Paused bench press', 'Lat pulldown', 'Squat', 'Leg press', 'Incline dumbbell press', 'High T-bar row', 'Machine shoulder press'];
-  const wlShow = (ex, date, skipId) => {
+  const wlShow = (ex, date, skipId, gym) => {
     const code = ex && ex.code;
     if (code === 'bench' || code === 'paused') return wlTarget(code, date);
     const base = String(code || '');
     if (!/, start [\d.]+ kg$/.test(base)) return base;
     const reps = base.replace(/, start [\d.]+ kg$/, '');
     if (!WL_KEY.includes(ex.name)) return reps;
-    const n = wlNudge(ex, date, skipId);
+    const n = wlNudge(ex, date, skipId, gym);
     if (n) return reps + ', aim ' + wlKgTxt(n.kg) + ' kg';
-    const lw = wlLastWork(ex, date, skipId);
+    const lw = wlLastWork(ex, date, skipId, gym);
     if (lw && lw.top > 0) return reps + ', aim ' + wlKgTxt(lw.top) + ' kg';
+    const at = wlGymAt(date, gym);
+    if (!window.bcGym.isFree(ex.name) && (at === 'home' || /^First time/.test(wlLast(ex.name, date, at)))) return reps;
     return base;
   };
   // A workout edited from a session that's no longer in the plan (like Legs A) keeps its own session.
@@ -2134,7 +2375,7 @@
   const wlId = (st) => st.date + '_' + wlSess(st);
   const wlClean = (w, partial) => ({
     partial: !!partial,
-    date: w.date, session: wlSess(w), sessionName: w.session === 'other' && w.keepSession ? String(w.keepName || w.keepSession) : WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
+    date: w.date, gym: window.bcGym.forForm(w), session: wlSess(w), sessionName: w.session === 'other' && w.keepSession ? String(w.keepName || w.keepSession) : WL_PLAN[w.session] ? WL_PLAN[w.session].name : w.session, notes: String(w.notes || '').trim(),
     exercises: w.exercises.map((e) => ({ name: e.name, ...(e.orig ? { orig: e.orig } : {}), sets: e.sets.filter((s) => Number(s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg === '' || s.kg == null || !isFinite(Number(s.kg)) ? null : Number(s.kg) })) })).filter((e) => e.sets.length),
     savedAt: new Date().toISOString(),
   });
@@ -2161,7 +2402,7 @@
     if (!uid) throw new Error('unavailable');
     return db.doc('data/users/' + uid + '/fitness/workouts/' + id);
   };
-  const wlPRs = (exList, date) => {
+  const wlPRs = (exList, date, gym) => {
     const B = dash.data('lift_best');
     const hist = B.status === 'ok' && Array.isArray(B.data) ? B.data : [];
     const out = [];
@@ -2175,7 +2416,9 @@
         if (best && prevAdd != null && Number(best.kg) > prevAdd) out.push(ex.name + ' heaviest ever, ' + best.reps + ' × bw + ' + fmtKg(best.kg) + ' kg (was + ' + fmtKg(prevAdd) + ' kg)');
         return;
       }
-      const prior = hist.filter((r) => r.exercise === ex.name && String(r.date) < date);
+      const all = hist.filter((r) => r.exercise === ex.name && String(r.date) < date);
+      const prior = all.filter(wlHere(ex.name, wlGymAt(date, gym)));
+      const here = prior.length < all.length ? ' at this gym' : '';
       if (!prior.length) return;
       const pTop = d3.max(prior, (r) => (r.top_kg == null ? undefined : Number(r.top_kg)));
       const pE = d3.max(prior, (r) => (r.e1rm_kg == null ? undefined : Number(r.e1rm_kg)));
@@ -2186,8 +2429,8 @@
         if (top == null || kg > top || (kg === top && reps > topReps)) { top = kg; topReps = reps; }
         if (reps <= 10) { const v = reps === 1 ? kg : kg * (1 + reps / 30); if (e == null || v > e) { e = v; eSet = reps + ' × ' + fmtKg(kg) + ' kg'; } }
       });
-      if (top != null && pTop != null && top > pTop) out.push(ex.name + ' heaviest ever, ' + topReps + ' × ' + fmtKg(top) + ' kg (was ' + fmtKg(pTop) + ' kg)');
-      else if (e != null && pE != null && e > pE + 0.05) out.push(ex.name + ' best estimated 1-rep max, ' + fmtKg(e) + ' kg from ' + eSet + ' (was ' + fmtKg(pE) + ' kg)');
+      if (top != null && pTop != null && top > pTop) out.push(ex.name + (here ? ' heaviest' + here : ' heaviest ever') + ', ' + topReps + ' × ' + fmtKg(top) + ' kg (was ' + fmtKg(pTop) + ' kg)');
+      else if (e != null && pE != null && e > pE + 0.05) out.push(ex.name + ' best estimated 1-rep max' + here + ', ' + fmtKg(e) + ' kg from ' + eSet + ' (was ' + fmtKg(pE) + ' kg)');
     });
     return out;
   };
@@ -2201,18 +2444,6 @@
       return d && typeof d === 'object' && d.exercises != null ? d : null;
     } catch (e) { return null; }
   };
-  // Keeps every exercise already saved for the day; the form's version wins for the same exercise.
-  const wlMergeEx = (prevList, cur, removed) => {
-    const names = new Set(cur.map((e) => e.name).concat(removed || []));
-    const kept = [];
-    prevList.forEach((e) => {
-      const n = String((e && e.name) || '');
-      if (!n || names.has(n)) return;
-      const sets = (Array.isArray(e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg == null || s.kg === '' ? null : Number(s.kg) }));
-      if (sets.length) { kept.push({ name: n, sets }); names.add(n); }
-    });
-    return kept.concat(cur);
-  };
   // Moving an edited workout onto one that already exists: same exercise in both keeps every set (the existing ones first).
   const wlJoinEx = (prevList, cur, removed) => {
     const out = cur.map((e) => ({ ...e, sets: e.sets.slice() }));
@@ -2223,100 +2454,297 @@
       const sets = (Array.isArray(e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: Number(s.reps), kg: s.kg == null || s.kg === '' ? null : Number(s.kg) }));
       if (!sets.length) return;
       const here = out.find((x) => x.name === n);
-      if (here) here.sets = sets.concat(here.sets); else out.unshift({ name: n, sets });
+      if (here) here.sets = sets.concat(here.sets); else out.unshift({ name: n, ...(e.orig ? { orig: String(e.orig) } : {}), sets });
     });
     return out;
   };
-  const wlAbsorb = (st, given) => {
-    if (!st || st.editing) return 0;
-    const id = wlId(st);
-    const W = dash.data('workouts');
-    const prev = given !== undefined ? given : (W.status === 'ok' && Array.isArray(W.data) ? W.data.find((r) => r && String(r.id) === id) : null);
-    if (!prev) return 0;
+  // ---------- Suggested weights ----------
+  // Every set has reps and kg as shown. sug: the kg is only a suggestion (grey) until reps are typed. man: he typed the kg himself.
+  // car: the kg was carried from an earlier set. sg: what was suggested for that set. sv: what's saved for that set.
+  const wlBenchKg = (code, date) => {
+    const w = wlWeek(date);
+    if (w < 1 || w > 12) return null;
+    const at = (txt) => { const m = /(\d+) × \d+ @ ([\d.]+) kg/.exec(txt); return m ? Array(Number(m[1])).fill(m[2]) : []; };
+    const b = WL_BENCH[w - 1];
+    if (code === 'paused') return at(b[2]);
+    const top = /^\d+ × ([\d.]+) kg/.exec(b[0]);
+    return top ? [top[1]].concat(at(b[1])) : [''];
+  };
+  // The weights to suggest for an exercise, set by set: the bench plan, else last time's sets, with the nudge weight in place of the working sets.
+  const wlSugKg = (ex, date) => {
+    const plan = ex.code === 'bench' || ex.code === 'paused' ? wlBenchKg(ex.code, date) : null;
+    if (plan) return plan;
+    const lw = wlLastWork(ex, date, wlSkip());
+    if (!lw) return [];
+    const n = wlNudge(ex, date, wlSkip());
+    return (lw.day || lw.work).slice().sort((a, b) => Number(a.set) - Number(b.set)).map((r) => {
+      const kg = Number(lw.bw ? r.added_kg : r.weight_kg);
+      if (!(kg > 0)) return '';
+      return wlKgTxt(n && kg >= lw.top * 0.9 ? n.kg : kg);
+    });
+  };
+  const wlSuggest = (st) => st.exercises.forEach((ex) => {
+    const list = wlSugKg(ex, st.date);
+    ex.sets.forEach((q, j) => {
+      q.sg = list.length ? list[Math.min(j, list.length - 1)] : '';
+      if (Number(q.reps) > 0 || q.man || q.car || (q.kg !== '' && q.kg != null && !q.sug)) return;
+      q.kg = q.sg; q.sug = !!q.sg;
+    });
+  });
+  // A kg changed on one set carries to the sets after it that are still suggestions, where the plan or last time had the same weight on both.
+  const wlCarry = (ex, q) => {
+    for (let j = ex.sets.indexOf(q) + 1; j > 0 && j < ex.sets.length; j += 1) {
+      const x = ex.sets[j];
+      if ((x.sg || '') !== (q.sg || '')) continue;
+      if (Number(x.reps) > 0 || x.man || (x.kg && !x.sug)) break;
+      const v = q.kg || x.sg || '';
+      x.kg = v; x.sug = !!v; x.car = !!q.kg;
+    }
+  };
+
+  // ---------- Saving as he goes ----------
+  const wlTyping = () => { const a = document.activeElement; return !!a && !!a.closest && !!a.closest('#workout-logger') && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
+  const wlHasKg = (q) => q.kg !== '' && q.kg != null && isFinite(Number(q.kg));
+  const wlSv = (q) => ({ reps: Number(q.reps), kg: wlHasKg(q) ? Number(q.kg) : null });
+  const wlSame = (a, b) => !!a && !!b && a.reps === b.reps && a.kg === b.kg;
+  const wlOddKey = (q) => q.reps + '|' + q.kg;
+  const wlIsOdd = (q) => (Number(q.reps) > 50 || Number(q.kg) > 300) && q.ok !== wlOddKey(q);
+  // A stored set, as the form holds it. Odd numbers already stored were checked when they were saved.
+  const wlSetIn = (r) => { const q = { reps: String(r.reps == null ? '' : r.reps), kg: r.kg == null ? '' : String(r.kg) }; if (Number(q.reps) > 0) { q.sv = wlSv(q); q.ok = wlOddKey(q); } return q; };
+  const wlSetsIn = (e) => (Array.isArray(e && e.sets) ? e.sets : []).filter((r) => Number(r && r.reps) > 0).map(wlSetIn);
+  // Marks every set with finished numbers as ready to save. Never called while a number is half typed: only on leaving a box or after a pause.
+  // hard: a set with no kg goes in too (Finish, or putting an old draft away). Odd numbers wait until he says they're right.
+  const wlSettle = (st, hard) => st.exercises.forEach((ex) => ex.sets.forEach((q) => {
+    if (!(Number(q.reps) > 0)) { if (q.sv) { delete q.sv; ex.d = 1; } return; }
+    if (wlIsOdd(q)) return;
+    if (!wlHasKg(q) && !WL_BW.includes(ex.name) && !(hard === 'finish' || (hard && !q.sv))) return;
+    const v = wlSv(q);
+    if (wlSame(q.sv, v)) return;
+    q.sv = v; ex.d = 1; ex.told = false;
+  }));
+  // The stored workout this form belongs to: the one being edited, or the one its sets have been saving to.
+  const wlLink = (st) => String((st.editing ? st.origId : st.partialId) || '');
+  const wlRow = (id) => { const W = dash.data('workouts'); return W.status === 'ok' && Array.isArray(W.data) ? W.data.find((r) => r && String(r.id) === id) || null : null; };
+  // Sets saved for this day and session that the form doesn't have yet are pulled into it, so a save only ever adds.
+  const wlAbsorb = (st, prev) => {
+    if (!st || st.editing || !prev) return 0;
+    const live = wlTyping();
     let added = 0;
     const fresh = [];
     asList(prev.exercises).forEach((e) => {
       const name = String((e && e.name) || '');
-      const sets = (Array.isArray(e && e.sets) ? e.sets : []).filter((s) => Number(s && s.reps) > 0).map((s) => ({ reps: String(s.reps), kg: s.kg == null ? '' : String(s.kg) }));
-      if (!name || !sets.length) return;
-      if (st.removed && st.removed.includes(name)) return;
-      const here = st.exercises.find((x) => x.name === name);
-      if (here && here.sets.some((s) => Number(s.reps) > 0)) {
-        // Sets typed after the workout was saved go after the ones already saved, rather than replacing them.
-        if (here.fromDoc) return;
-        here.sets = sets.concat(here.sets.filter((s) => Number(s.reps) > 0)); here.fromDoc = true; here.saved = false; added += 1; return;
-      }
-      if (here) { here.sets = sets; here.saved = true; here.fromDoc = true; } else fresh.push({ name, code: '', saved: true, fromDoc: true, sets });
+      const sets = wlSetsIn(e);
+      if (!name || !sets.length || (st.removed && st.removed.includes(name))) return;
+      const same = st.exercises.filter((x) => x.name === name);
+      if (same.some((x) => x.fromDoc)) return;
+      const here = same[0];
       added += 1;
+      if (!here) { fresh.push({ name, ...(e.orig ? { orig: String(e.orig) } : {}), code: '', fromDoc: true, told: prev.partial !== true, sets }); return; }
+      // Sets typed after the workout was saved go after the ones already saved. Empty rows stay only if he may be typing in one, or there are sets still to do.
+      const mine = here.sets.filter((q) => Number(q.reps) > 0);
+      const blank = here.sets.filter((q) => !(Number(q.reps) > 0));
+      const left = prev.partial === true ? Math.max(0, here.sets.length - sets.length - mine.length) : 0;
+      here.told = prev.partial !== true && !mine.length;
+      if (mine.length) here.d = 1;
+      here.sets = sets.concat(live ? here.sets : mine.concat(blank.slice(0, left)));
+      here.fromDoc = true;
     });
     if (fresh.length) st.exercises = fresh.concat(st.exercises);
-    if (!String(st.notes || '').trim() && prev.notes) st.notes = String(prev.notes);
+    if (!wlLink(st) && !String(st.notes || '').trim() && prev.notes) st.notes = String(prev.notes);
+    if (added && st === wl.state) wl.stale = true;
     return added;
   };
-  // When an edit changes the date or session, the workout moves: the old copy is removed so it never counts twice.
-  const wlDropOrig = async (st, id) => {
-    if (!st.editing || !st.origId || st.origId === id) return;
-    try { const old = await wlDocPath(st.origId); await old.delete(); st.origId = id; } catch (e) { /* the new copy is saved; the old one stays */ }
+  // Changes made on another device show up in exercises he hasn't changed here.
+  const wlPull = (st) => {
+    const own = st && wlLink(st) ? wlRow(wlLink(st)) : null;
+    if (!own) return;
+    wlAbsorb(st, own);
+    st.exercises.forEach((ex) => {
+      if (!ex.fromDoc || ex.d || ex.sets.some((q) => q.sv && !wlSame(q.sv, wlSv(q)))) return;
+      const p = asList(own.exercises).filter((e) => e && e.name === ex.name);
+      if (p.length !== 1 || st.exercises.filter((x) => x.name === ex.name).length !== 1) return;
+      const now = wlSetsIn(p[0]);
+      const was = ex.sets.filter((q) => q.sv);
+      if (now.length === was.length && now.every((q, j) => wlSame(q.sv, was[j].sv))) return;
+      const mine = ex.sets.filter((q) => !q.sv && Number(q.reps) > 0);
+      const blank = ex.sets.filter((q) => !q.sv && !(Number(q.reps) > 0));
+      ex.sets = now.concat(mine, blank.slice(0, Math.max(0, ex.sets.length - now.length - mine.length)));
+      if (st === wl.state) wl.stale = true;
+    });
   };
-  // Exercises saved one at a time, then the date or session changed: move them, so they're not counted on two days.
-  const wlMovePartial = async (st, id, w) => {
-    if (st.editing || !st.partialId || st.partialId === id) return;
-    try {
-      const old = await wlDocPath(st.partialId);
-      const was = await wlReadPrev(old);
-      if (was && was.partial === true) { w.exercises = wlMergeEx(asList(was.exercises), w.exercises, st.removed); await old.delete(); }
-    } catch (e) { /* the new copy still saves */ }
-    st.partialId = null;
+  // The exercises to store: his version of anything he changed, the stored version of the rest, and stored exercises the form doesn't show.
+  const wlBuild = (st, own) => {
+    const P = own ? asList(own.exercises).filter((e) => e && e.name) : [];
+    const names = st.exercises.map((e) => e.name);
+    const once = (list, n) => list.filter((x) => x === n).length === 1;
+    const out = P.filter((e) => !names.includes(e.name) && !(st.removed || []).includes(e.name));
+    st.exercises.forEach((ex) => {
+      const p = ex.fromDoc && !ex.d && once(names, ex.name) && once(P.map((e) => e.name), ex.name) ? P.find((e) => e.name === ex.name) : null;
+      const e = p || wlClean({ ...st, exercises: [{ ...ex, sets: ex.sets.filter((q) => q.sv).map((q) => q.sv) }] }).exercises[0];
+      if (e) out.push(e);
+    });
+    return out;
   };
-  const wlSavePartial = async () => {
-    const st = wl.state;
-    if (!st) return false;
+  const wlSig = (w) => JSON.stringify([asList(w.exercises).map((e) => [e.name, e.orig || '', (e.sets || []).map((q) => [q.reps, q.kg == null ? null : q.kg])]),
+    Object.keys(w).filter((k) => k !== 'exercises' && k !== 'savedAt' && k !== 'id').sort().map((k) => [k, w[k]])]);
+  // When the date or session changes the workout moves: the old copy is removed so it never counts twice.
+  const wlDropOrig = async (id) => { try { await (await wlDocPath(id)).delete(); } catch (e) { /* the new copy is saved; the old one stays */ } };
+  // o.finish: Finish or Done was tapped. o.move: a changed date or session may be applied. o.join: he agreed to combine two workouts.
+  const wlSaveNow = async (st, o) => {
+    const lid = wlLink(st);
     const id = wlId(st);
-    if (st.editing) {
-      const w = wlClean(st, false);
-      if (!w.exercises.length) return false;
-      try {
-        const ref = await wlDocPath(id);
-        // Moving onto a day that already has this session: keep both sets of exercises.
-        if (st.origId !== id) { const there = await wlReadPrev(ref); if (there) w.exercises = wlJoinEx(asList(there.exercises), w.exercises, st.removed); }
-        await ref.set(w); await wlDropOrig(st, id); wlStore(); return true;
-      } catch (e) { return false; }
+    if (!lid && !st.exercises.some((e) => e.sets.some((q) => q.sv))) return { ok: true, empty: true };
+    let own = lid ? await wlReadPrev(await wlDocPath(lid)) : null;
+    let there = !lid || (id !== lid && (o.move || !own)) ? await wlReadPrev(await wlDocPath(id)) : null;
+    if (!lid && there && !st.editing) { wlAbsorb(st, there); own = there; there = null; } else if (own) wlAbsorb(st, own);
+    const clash = !!there && !o.join;
+    if (clash) { if (o.finish || !own) return { ok: false, clash }; there = null; }
+    const tid = own && lid && (clash || !o.move) ? lid : id;
+    const list = wlBuild(st, own);
+    const dirty = st.exercises.filter((e) => e.d);
+    if (!list.length) {
+      // Nothing left: a workout in progress goes away, a finished one is left as it was.
+      if (own && own.partial === true && !st.editing) { await wlDropOrig(lid || id); st.partialId = null; st.exercises.forEach((e) => { e.fromDoc = false; e.d = 0; }); }
+      return { ok: true, empty: true, clash };
     }
-    let ref = null;
-    let prev;
-    try { ref = await wlDocPath(id); prev = await wlReadPrev(ref); } catch (e) { ref = null; }
-    wl.lastMerged = wlAbsorb(st, prev);
-    const w = wlClean(st, true);
-    if (!w.exercises.length) return false;
-    if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises, st.removed);
-    // Adding to a workout that was already finished keeps it finished.
-    if (prev && prev.partial === false) w.partial = false;
+    if (lid && !own && !dirty.length && !o.finish) return { ok: true };
+    const w = wlClean({ ...st, exercises: [] }, o.finish ? false : own ? own.partial === true : !st.editing);
+    Object.keys(w).forEach((k) => { if (w[k] === undefined) delete w[k]; });
+    w.exercises = there ? wlJoinEx(asList(there.exercises), list, st.removed) : list;
+    if (there && there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
+    if (tid !== id) { w.date = own.date; w.session = own.session; w.sessionName = own.sessionName; }
+    const full = { ...(there || {}), ...(own || {}), ...w };
+    dirty.forEach((e) => { e.d = 0; });
     try {
-      await wlMovePartial(st, id, w);
-      if (!ref) ref = await wlDocPath(id);
-      await ref.set(w);
-      st.partialId = id;
-      wlStore();
-      return true;
-    } catch (e) { return false; }
+      if (!own || tid !== (lid || id) || wlSig(full) !== wlSig(own)) await (await wlDocPath(tid)).set(full);
+    } catch (e) { dirty.forEach((x) => { x.d = 1; }); return { ok: false }; }
+    if (lid && own && tid !== lid) await wlDropOrig(lid);
+    if (st.editing) st.origId = tid; else st.partialId = tid;
+    st.exercises.forEach((e) => { if (e.sets.some((q) => q.sv)) e.fromDoc = true; });
+    return { ok: true, clash, w: full };
+  };
+  // One save at a time, in order. Each works on the form it was given, even if another form has opened since.
+  const wlSave = (st, o) => {
+    clearTimeout(wl.tSave);
+    wl.q = (wl.q || Promise.resolve()).then(() => wlSaveNow(st, o || {})).catch(() => ({ ok: false })).then((r) => {
+      const lost = !r.ok && !r.clash;
+      if (lost && st !== wl.state && wlTyped(st)) wlBringBack(st);
+      if (st === wl.state) { wl.failed = lost; wlKeepDraft(); if (wl.mark) wl.mark(); if (wl.stale) wlLater(); }
+      return r;
+    });
+    return wl.q;
+  };
+  const wlAuto = (st) => wlSave(st, { move: !st.editing }).then((r) => {
+    if (r.clash && !st.editing && st === wl.state && wl.clashSaid !== wlId(st)) { wl.clashSaid = wlId(st); if (wl.msg) wl.msg('You already have ' + (WL_PLAN[st.session] || {}).name + ' saved on ' + fmtDay(new Date(tParse(st.date))) + '. Tap Finish workout to combine the two, or change the date back.', true); }
+    if (!r.ok && !r.clash && st === wl.state && wl.msg) wl.msg("That wasn't saved. Your sets are still here, and it will try again.", true);
+    return r;
+  });
+  const wlSoon = (ms) => { const st = wl.state; clearTimeout(wl.tSave); wl.tSave = setTimeout(() => wlAuto(st), ms); };
+  // Left a box: save shortly. Still in it: save after a pause.
+  const wlLeft = () => { clearTimeout(wl.tPause); wlSettle(wl.state); wlSoon(400); };
+  const wlPause = () => { const st = wl.state; clearTimeout(wl.tPause); clearTimeout(wl.tSave); wl.tPause = setTimeout(() => { if (st === wl.state) { wlSettle(st); wlSoon(0); } }, 1500); };
+  // Save right now (the app is closing, or he's going to another page).
+  const wlFlush = (hard) => { const st = wl.state; clearTimeout(wl.tPause); if (!st) return Promise.resolve({ ok: true }); wlSettle(st, hard); wlKeepDraft(); return wlAuto(st); };
+  // Redraw for sets that came from elsewhere, but only once he's not in a box.
+  const wlLater = () => { clearTimeout(wl.tLater); wl.tLater = setTimeout(() => { if (wlTyping()) return; wlPull(wl.state); if (wl.stale && wl.render) { wl.stale = false; wlKeepDraft(); wl.render(); } }, 400); };
+  // Swap the form for another one.
+  const wlUse = (st) => { clearTimeout(wl.tPause); clearTimeout(wl.tSave); wl.state = st; wl.undo = null; wl.stale = false; wl.failed = false; wl.clashSaid = ''; wlStore(); if (wl.render) wl.render(); };
+  // A form that has closed but couldn't be saved (storage full) comes back, so its sets aren't lost.
+  const wlBringBack = (st) => {
+    const cur = wl.state;
+    // An edit is already back: today's sets wait behind it.
+    if (cur && cur.editing && !st.editing) { cur.back = st; wlKeepDraft(); return; }
+    if (st.editing && cur && !cur.editing) st.back = cur;
+    wlUse(st);
+  };
+  // An old draft: whatever was typed is saved to the workout and date it belongs to.
+  const wlPutAway = (st) => {
+    if (!st) return;
+    if (st.back) { const b = st.back; delete st.back; wlPutAway(b); }
+    wlSettle(st, true);
+    wlSave(st, { move: true }).then((r) => { if (!r.ok && !r.clash && st === wl.state && wl.msg) wl.msg("That wasn't saved. Your sets are still here, and it will try again.", true); });
   };
   const wlFromPartial = (w) => {
-    const session = WL_PLAN[w.session] ? String(w.session) : 'other';
+    const known = !!WL_PLAN[w.session];
+    const session = known ? String(w.session) : 'other';
     const done = asList(w.exercises).filter((e) => e && e.name).map((e) => {
       const p = WL_PLAN[session].ex.find(([nm]) => nm === (e.orig || e.name));
-      return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code: p ? (e.orig ? wlSwapCode(p[1]) : p[1]) : '', saved: true, fromDoc: true, sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) };
+      const code = p ? (e.orig ? wlSwapCode(p[1]) : p[1]) : '';
+      const sets = wlSetsIn(e);
+      return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code, fromDoc: true, sets: sets.concat(p ? wlBlank(Math.max(0, wlCount(code) - sets.length)) : []) };
     });
     const fresh = wlFresh(session);
     const same = (f, e) => e.name === f.name || (!!e.orig && e.orig === (f.orig || f.name));
     const exercises = fresh.map((f) => done.find((e) => same(f, e)) || f).concat(done.filter((e) => !fresh.some((f) => same(f, e))));
-    return { date: String(w.date), session, notes: String(w.notes || ''), exercises, partialId: String(w.id) };
+    return { v: 2, date: String(w.date), session, ...(known ? {} : { keepSession: String(w.session || 'other'), keepName: String(w.sessionName || w.session || 'Other') }), notes: String(w.notes || ''), exercises, partialId: String(w.id) };
   };
+  // Today's workout in progress, if there is one.
+  const wlOpenPartial = (session) => {
+    const W = dash.data('workouts');
+    return (W.status === 'ok' && Array.isArray(W.data) ? W.data : [])
+      .filter((w) => w && w.partial === true && String(w.date) === todayStr() && (!session || w.session === session) && /^[A-Za-z0-9_-]+$/.test(String(w.id || '')))
+      .sort((a, b) => (String(a.savedAt) < String(b.savedAt) ? 1 : -1))[0] || null;
+  };
+  // Today's form: the one he left to edit an old workout, else today's workout in progress, else a new one.
+  const wlTodayState = (back) => {
+    if (back && !back.editing && wlFresh4(back) && (wlTyped(back) || !wlOpenPartial())) return back;
+    const p = wlOpenPartial();
+    return p ? wlFromPartial(p) : wlNew(wlTodayLift());
+  };
+  // Stop editing an old workout: the changes go to that workout, and the form goes back to today's.
+  const wlEndEdit = () => {
+    const st = wl.state;
+    if (!st || !st.editing) return;
+    wlSettle(st, true);
+    const odd = wlOdd(st.exercises.map((e) => ({ ...e, sets: e.sets.filter(wlIsOdd) })));
+    const day = wlFmtBar(new Date(tParse(st.date)));
+    const back = st.back;
+    delete st.back;
+    wlSave(st, { move: true }).then((r) => {
+      if (!wl.msg) return;
+      if (!r.ok) wl.msg("Your changes to that old workout weren't saved. They're still here, so try again.", true);
+      else if (r.clash) wl.msg('Changes saved, but the workout kept its old date: you already have that session on ' + day + '.', true);
+      else if (r.empty) wl.msg('A workout needs at least one set, so ' + day + ' was left as it was. Use Delete under Recently logged to remove it.', true);
+      else if (odd.length) wl.msg('Changes saved, but ' + odd[0] + ' looked wrong, so it was left out.', true);
+    });
+    wlUse(wlTodayState(back));
+  };
+  const wlFmtBar = d3.utcFormat('%a %-d %b');
+  // Coming to the logger from another page: always today's workout, never an old one left open for editing.
+  const wlArrive = () => { if (!wl.state) wl.state = wlLoad(); if (wl.state && wl.state.editing) wlEndEdit(); };
+  const wlLeave = () => { if (!wl.state) return; if (wl.state.editing) wlEndEdit(); else wlFlush(); };
+  // Today > Log this workout.
+  const wlOpenSession = (session) => {
+    if (!wl.state) wl.state = wlLoad();
+    if (wl.state && wl.state.editing) wlEndEdit();
+    const cur = wl.state;
+    if (cur && cur.date === todayStr() && cur.session === session && (wlTyped(cur) || wlLink(cur))) return;
+    if (cur) wlFlush(true);
+    const p = wlOpenPartial(session);
+    wlUse(p ? wlFromPartial(p) : wlNew(session));
+  };
+  // Swapping an exercise takes the old one out of the stored workout.
+  const wlRename = (st, ex, name) => {
+    const old = ex.name;
+    ex.name = name;
+    if (ex.sets.some((q) => q.sv)) { ex.d = 1; ex.told = false; }
+    ex.sets.forEach((q) => { if (!(Number(q.reps) > 0) && !q.man) { q.kg = ''; q.sug = false; q.car = false; } });
+    st.removed = (st.removed || []).filter((n) => n !== name);
+    if (old !== name && !st.exercises.some((e) => e.name === old)) st.removed.push(old);
+    wlSettle(st);
+    wlStore(); wlSoon(0);
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) wlFlush(); });
+  window.addEventListener('pagehide', () => { wlFlush(); });
 
   dash.draw('wl', {
     mount: (el) => {
       el.replaceChildren();
       const todayPlan = planFor(todayStr());
-      wl.state = wlLoad() || wlNew(todayPlan && todayPlan.lift && WL_PLAN[todayPlan.lift] ? todayPlan.lift : 'pushA');
+      wl.state = wl.state || wlLoad() || wlNew(todayPlan && todayPlan.lift && WL_PLAN[todayPlan.lift] ? todayPlan.lift : 'pushA');
+      if (!wl.state.v) wl.state.v = 2;
+      wlSettle(wl.state);
+      if (wlTyped(wl.state)) wlSoon(400);
       wl.partialDone = false;
       const top = mk('div', 'wl-top');
       const dl = mk('label', 'ft-field', 'Date');
@@ -2327,8 +2755,8 @@
       tabs.setAttribute('role', 'group');
       tabs.setAttribute('aria-label', 'Session');
       const tabBtns = Object.keys(WL_PLAN).map((k) => { const b = mk('button', 'wl-tab', WL_PLAN[k].name === 'Legs and core' ? 'Legs' : WL_PLAN[k].name); b.type = 'button'; b.dataset.s = k; tabs.append(b); return b; });
-      top.append(dl, tabs);
       const week = mk('p', 'wl-week');
+      top.append(dl, week, tabs);
       const exs = mk('div', 'wl-exs');
       const addRow = mk('div', 'wl-add');
       const addIn = mk('input', 'ft-input');
@@ -2348,7 +2776,7 @@
       notes.placeholder = 'How it felt: sleep, food, energy, any pain';
       nl.append(notes);
       const actions = mk('div', 'wl-actions');
-      const save = mk('button', 'ft-btn', 'Save workout');
+      const save = mk('button', 'ft-btn', 'Finish workout');
       save.type = 'button';
       const copy = mk('button', 'wl-ghost', 'Copy as text');
       copy.type = 'button';
@@ -2357,13 +2785,74 @@
       actions.append(save, copy, reset);
       const msg = mk('p', 'ft-msg');
       msg.setAttribute('role', 'status');
-      el.append(top, week, exs, addRow, nl, actions, msg);
+      const gymBar = window.bcGym.bar({ state: () => wl.state, changed: () => { wlStore(); render(); if (!wl.state.editing) wlSoon(0); }, say: (t, bad) => say(t, bad) });
+      // Shown while the form isn't for today: which workout this is, and the way back.
+      const bar = mk('div', 'wl-bar');
+      const barT = mk('b');
+      const barB = mk('button', 'ft-btn', 'Done');
+      barB.type = 'button';
+      bar.append(barT, barB);
+      el.append(bar, gymBar.el, top, exs, addRow, nl, actions, msg);
       const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); if (t) bcToast(msg, t, bad); };
       wl.msg = say;
 
+      // The quiet line on each exercise: saved, waiting for a weight, or a number that looks wrong.
+      let rows = [];
+      const mark = () => {
+        const st = wl.state;
+        exs.querySelectorAll('.wl-state').forEach((line, i) => {
+          const ex = st.exercises[i];
+          if (!ex) return;
+          const done = ex.sets.filter((q) => Number(q.reps) > 0);
+          const odd = done.find(wlIsOdd);
+          const noKg = !WL_BW.includes(ex.name) && done.some((q) => !wlHasKg(q) && !q.sv);
+          const saved = done.length > 0 && !ex.d && done.every((q) => wlSame(q.sv, wlSv(q)));
+          const t = odd ? 'Is ' + odd.reps + ' × ' + (wlHasKg(odd) ? odd.kg + ' kg' : 'bw') + ' right?' : noKg ? 'Add the kg (0 for no weight)' : saved ? 'Saved ✓' : done.length && wl.failed ? 'Not saved yet' : '';
+          const s = line.querySelector('span');
+          if (s.textContent !== t) s.textContent = t;
+          line.classList.toggle('wl-warn', !!odd || t === 'Not saved yet');
+          setHid(line.querySelector('button'), !odd);
+        });
+        rows.forEach(({ q, kg, done }) => {
+          if (document.activeElement !== kg && kg.value !== String(q.kg == null ? '' : q.kg)) kg.value = q.kg == null ? '' : q.kg;
+          const grey = !!q.sug && !(Number(q.reps) > 0);
+          kg.classList.toggle('wl-sug', grey);
+          done.textContent = grey ? 'Suggested' : '';
+        });
+      };
+      wl.mark = mark;
+      // The Undo bar, where the thing was removed, for 8 seconds.
+      let undoT = 0;
+      const undoBar = (where, ex) => {
+        const u = wl.undo;
+        if (!u || u.where !== where || u.ex !== ex || Date.now() >= u.until) return null;
+        const b = mk('div', 'fd-undo wl-undo');
+        b.setAttribute('role', 'status');
+        const go = mk('button', 'fd-chip', 'Undo');
+        go.type = 'button';
+        go.addEventListener('click', () => { if (wl.undo !== u) return; wl.undo = null; u.back(); });
+        b.append(mk('span', 'fd-undo-t', u.text), go);
+        return b;
+      };
+      const offerUndo = (u) => {
+        wl.undo = { ...u, until: Date.now() + 8000 };
+        clearTimeout(undoT);
+        undoT = setTimeout(() => { wl.undo = null; el.querySelectorAll('.wl-undo').forEach((b) => b.remove()); }, 8000);
+        render();
+      };
       const render = () => {
         const st = wl.state;
+        wlSuggest(st);
+        rows = [];
+        const old = st.editing || st.date !== todayStr();
+        el.classList.toggle('wl-editing', old);
+        setHid(bar, !old);
+        barT.textContent = (st.editing ? 'Editing ' : 'Logging for ') + wlFmtBar(new Date(tParse(st.date)));
+        barB.textContent = st.editing ? 'Done' : 'Go to today';
+        save.textContent = st.editing ? 'Done' : 'Finish workout';
+        setHid(reset, !!st.editing);
         date.value = st.date;
+        gymBar.update();
         tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === st.session)));
         const w = wlWeek(st.date);
         week.textContent = w >= 1 && w <= 12 ? 'Week ' + w + ' of 12' + ([4, 8].includes(w) ? ': deload, go lighter' : w === 12 ? ': test week' : '') : '';
@@ -2391,21 +2880,31 @@
             // Bodyweight moves: an empty kg on a set with reps means it was done at bodyweight, so only fill sets not done yet.
             const bwEx = WL_BW.includes(ex.name);
             let filled = 0;
-            ex.sets.forEach((q) => { if ((q.kg === '' || q.kg == null) && !(bwEx && q.reps)) { q.kg = v; filled += 1; } });
+            ex.sets.forEach((q) => { if ((q.kg === '' || q.kg == null || (q.sug && !(Number(q.reps) > 0))) && !(bwEx && q.reps)) { q.kg = v; q.sug = false; q.man = true; filled += 1; } });
             if (!filled) { say('Your sets already have a weight. Change them to ' + v + ' kg if you want to go up.'); return; }
-            wlDirty(ex, card); wlStore(); render();
+            wlStore(); render(); wlLeft();
             say(v + ' kg filled in for ' + ex.name + '.');
           });
           t.append(ndg);
           const rm = mk('button', 'wl-ghost wl-x', '×');
           rm.type = 'button';
           rm.setAttribute('aria-label', 'Remove ' + ex.name);
-          rm.addEventListener('click', () => { const [gone] = st.exercises.splice(i, 1); if (gone && (gone.fromDoc || gone.saved || st.editing)) st.removed = (st.removed || []).filter((n) => n !== gone.name).concat(gone.name); wlStore(); render(); if (gone && gone.fromDoc && !st.editing) say(gone.name + ' will come off this workout when you save.'); });
+          rm.addEventListener('click', () => {
+            st.exercises.splice(i, 1);
+            if ((ex.fromDoc || ex.sets.some((q) => q.sv) || st.editing) && !st.exercises.some((e) => e.name === ex.name)) st.removed = (st.removed || []).filter((n) => n !== ex.name).concat(ex.name);
+            wlStore(); wlSoon(400);
+            offerUndo({ where: 'ex' + i, text: ex.name + ' removed.', back: () => {
+              st.exercises.splice(Math.min(i, st.exercises.length), 0, ex);
+              st.removed = (st.removed || []).filter((n) => n !== ex.name);
+              if (ex.sets.some((q) => q.sv)) ex.d = 1;
+              wlStore(); render(); wlSoon(0);
+            } });
+          });
           const swBtn = mk('button', 'wl-ghost', 'Swap');
           swBtn.type = 'button';
           swBtn.setAttribute('aria-label', 'Swap ' + ex.name + ' for another exercise');
           const btns = mk('div', 'wl-btns');
-          btns.append(swBtn, rm);
+          btns.append(rm);
           head.append(t, btns);
           // Hold the top of an exercise, then drag it up or down to change the order. Its sets move with it.
           let lp = null;
@@ -2448,7 +2947,7 @@
             if (!d.on) return;
             d.cards.forEach((c) => { c.style.transform = ''; });
             card.classList.remove('wl-drag');
-            if (d.target !== i) { const [m] = st.exercises.splice(i, 1); st.exercises.splice(d.target, 0, m); wlStore(); render(); say(m.name + ' moved.'); }
+            if (d.target !== i) { const [m] = st.exercises.splice(i, 1); st.exercises.splice(d.target, 0, m); wlStore(); render(); wlSoon(400); say(m.name + ' moved.'); }
           };
           head.addEventListener('pointerup', dragEnd);
           head.addEventListener('pointercancel', dragEnd);
@@ -2478,8 +2977,8 @@
               const pe = planList.find(([nm]) => nm === ex.orig);
               const sess = st.session;
               const orig = ex.orig;
-              ex.name = orig; ex.code = pe ? pe[1] : ''; delete ex.orig;
-              wlStore(); render();
+              ex.code = pe ? pe[1] : ''; delete ex.orig;
+              wlRename(st, ex, orig); render();
               if (wlSwaps().some((s) => s.session === sess && s.from === orig)) {
                 try { const ref = await wlSwapRef(sess, orig); await ref.delete(); say('Back to ' + orig + ', now and in future sessions.'); }
                 catch (e) { say("Switched back for today, but the saved swap wasn't removed.", true); }
@@ -2493,9 +2992,8 @@
             if (!v || v === ex.name) return;
             const sess = st.session;
             if (planEx) { ex.orig = from; ex.code = wlSwapCode(planEx[1]); } else { ex.code = ''; }
-            ex.name = v;
             const remember = keep.checked && !!planEx;
-            wlStore(); render();
+            wlRename(st, ex, v); render();
             if (remember) {
               try { const ref = await wlSwapRef(sess, from); await ref.set({ session: sess, from, to: v }); say(v + ' will replace ' + from + ' in future ' + WL_PLAN[sess].name + ' sessions.'); }
               catch (e) { say("Swapped for today, but it wasn't saved for next time.", true); }
@@ -2507,108 +3005,157 @@
             const reps = mk('input', 'ft-input');
             reps.inputMode = 'numeric'; reps.placeholder = 'reps'; reps.value = s.reps;
             reps.setAttribute('aria-label', ex.name + ' set ' + (j + 1) + ' reps');
-            reps.addEventListener('input', () => { const v = reps.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== reps.value) reps.value = v; s.reps = v; wlDirty(ex, card); wlStore(); });
-            const kg = mk('input', 'ft-input');
-            kg.inputMode = 'decimal'; kg.placeholder = 'kg'; kg.value = s.kg;
-            kg.setAttribute('aria-label', ex.name + ' set ' + (j + 1) + ' kg');
-            kg.addEventListener('input', () => { let v = kg.value.replace(/,/g, '.').replace(/[^0-9.]/g, ''); const dot = v.indexOf('.'); if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, ''); if (v !== kg.value) kg.value = v; s.kg = v; wlDirty(ex, card); wlStore(); });
-            const del = mk('button', 'wl-ghost wl-x', '−');
+            reps.addEventListener('input', () => { const v = reps.value.replace(/[^0-9]/g, '').slice(0, 3); if (v !== reps.value) reps.value = v; s.reps = v; wlStore(); mark(); wlPause(); });
+            const kg = mk('input', 'ft-input wl-kg');
+            kg.inputMode = 'decimal'; kg.placeholder = WL_BW.includes(ex.name) ? 'bw' : 'kg'; kg.value = s.kg;
+            const lab = ex.name + ' set ' + (j + 1) + (WL_BW.includes(ex.name) ? ' added kg, empty for bodyweight' : ' kg');
+            kg.setAttribute('aria-label', lab);
+            const hint = mk('span', 'ft-vh');
+            hint.id = listId + '-s' + i + '-' + j;
+            kg.setAttribute('aria-describedby', hint.id);
+            const setKg = (v) => { s.kg = v; s.sug = false; s.car = false; s.man = true; wlCarry(ex, s); wlStore(); mark(); wlPause(); };
+            kg.addEventListener('input', () => { let v = kg.value.replace(/,/g, '.').replace(/[^0-9.]/g, ''); const dot = v.indexOf('.'); if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, ''); if (v !== kg.value) kg.value = v; setKg(v); });
+            // Tapping the box picks the whole number, so typing replaces it.
+            kg.addEventListener('focus', () => { const was = kg.value; setTimeout(() => { if (document.activeElement === kg && kg.value === was) try { kg.setSelectionRange(0, kg.value.length); } catch (e) { /* selection only */ } }); });
+            [reps, kg].forEach((b) => b.addEventListener('blur', () => { if (st === wl.state && b.isConnected) { wlLeft(); mark(); } }));
+            const step = (dir) => {
+              const b = mk('button', 'wl-step', dir < 0 ? '−' : '+');
+              b.type = 'button';
+              const by = wlStep(ex.name);
+              b.setAttribute('aria-label', (dir < 0 ? 'Take ' : 'Add ') + by + ' kg, ' + ex.name + ' set ' + (j + 1));
+              // Keeps the keyboard up if he's typing.
+              b.addEventListener('mousedown', (e) => e.preventDefault());
+              b.addEventListener('click', () => { const n = Math.max(0, (Number(s.kg) || 0) + dir * by); const v = n > 0 ? wlKgTxt(n) : ''; kg.value = v; setKg(v); });
+              return b;
+            };
+            const box = mk('div', 'wl-kgbox');
+            box.append(step(-1), kg, step(1), hint);
+            const del = mk('button', 'wl-ghost wl-x', '×');
             del.type = 'button';
-            del.setAttribute('aria-label', 'Remove set ' + (j + 1));
-            del.addEventListener('click', () => { ex.sets.splice(j, 1); wlStore(); render(); });
-            row.append(mk('span', 'wl-n', String(j + 1)), reps, mk('span', 'wl-times', '×'), kg, del);
+            del.setAttribute('aria-label', 'Remove ' + ex.name + ' set ' + (j + 1));
+            del.addEventListener('click', () => {
+              const at = ex.sets.indexOf(s);
+              if (at < 0) return;
+              ex.sets.splice(at, 1);
+              if (s.sv) ex.d = 1;
+              wlStore(); wlSoon(400);
+              offerUndo({ where: 'set' + at, ex, text: 'Set ' + (at + 1) + (Number(s.reps) > 0 ? ' (' + wlFmtSet(s) + ')' : '') + ' removed.', back: () => { ex.sets.splice(Math.min(at, ex.sets.length), 0, s); if (s.sv) ex.d = 1; wlStore(); render(); wlSoon(0); } });
+            });
+            rows.push({ q: s, kg, done: hint });
+            const u = undoBar('set' + j, ex);
+            if (u) sets.append(u);
+            row.append(mk('span', 'wl-n', String(j + 1)), reps, box, del);
             sets.append(row);
           });
+          { const u = undoBar('set' + ex.sets.length, ex); if (u) sets.append(u); }
           const more = mk('button', 'wl-ghost', '+ Add set');
           more.type = 'button';
-          more.addEventListener('click', () => { const p = ex.sets[ex.sets.length - 1]; ex.sets.push({ reps: '', kg: p ? p.kg : '' }); wlStore(); render(); });
-          const exSave = mk('button', 'ft-btn wl-exsave', ex.saved ? 'Saved ✓' : 'Save exercise');
-          exSave.type = 'button';
-          exSave.addEventListener('click', async () => {
-            if (wlRollover()) return;
-            if (!ex.sets.some((s) => Number(s.reps) > 0)) { say('Type reps for ' + ex.name + ' first.', true); return; }
-            if (!wlOddOk([ex], say)) return;
-            exSave.disabled = true;
-            exSave.textContent = 'Saving…';
-            const ok = await wlSavePartial();
-            exSave.disabled = false;
-            if (ok) { ex.saved = true; ex.fromDoc = true; wlStore(); exSave.textContent = 'Saved ✓'; const prs = wlPRs([ex], st.date); say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + ex.name + ' saved for ' + fmtDay(new Date(tParse(st.date))) + '. You can close the app and carry on later.'); if (wl.lastMerged) render(); }
-            else { exSave.textContent = 'Save exercise'; say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
-          });
+          more.addEventListener('click', () => { const p = ex.sets[ex.sets.length - 1]; ex.sets.push({ reps: '', kg: p ? p.kg : '', sug: !!(p && p.kg), car: !!p && (!!p.kg || !!p.man) }); wlStore(); render(); });
+          const line = mk('div', 'wl-state');
+          const keepOdd = mk('button', 'wl-ghost', 'Keep it');
+          keepOdd.type = 'button';
+          keepOdd.hidden = true;
+          keepOdd.addEventListener('click', () => { ex.sets.forEach((q) => { if (wlIsOdd(q)) q.ok = wlOddKey(q); }); wlLeft(); mark(); });
+          line.append(mk('span'), keepOdd);
           const foot = mk('div', 'wl-exfoot');
-          foot.append(more, exSave);
-          card.append(head, swapRow, sets, foot);
+          foot.append(more, swBtn, line);
+          card.append(head, sets, foot, swapRow);
+          const gone = undoBar('ex' + i);
+          if (gone) exs.append(gone);
           exs.append(card);
         });
+        { const gone = undoBar('ex' + st.exercises.length) || undoBar('clear'); if (gone) exs.append(gone); }
         if (!st.exercises.length) exs.append(mk('p', 'ft-note', 'Add the exercises you did below.'));
         notes.value = st.notes || '';
+        mark();
       };
       wl.render = render;
 
-      date.addEventListener('change', () => { if (date.value && date.validity.valid) { wl.state.date = date.value; wlStore(); render(); if (date.value !== todayStr()) say('Saving this workout for ' + fmtDay(new Date(tParse(date.value))) + '.'); } });
+      date.addEventListener('change', () => {
+        if (!date.value || !date.validity.valid) return;
+        const st = wl.state;
+        st.date = date.value;
+        st.dated = !st.editing && date.value !== todayStr();
+        wlStore(); render();
+        if (!st.editing) wlPause();
+        if (date.value !== todayStr()) say('This workout will be saved for ' + fmtDay(new Date(tParse(date.value))) + '.');
+      });
+      barB.addEventListener('click', () => { if (wl.state.editing) { save.click(); return; } wlFlush(true); wlUse(wlTodayState()); window.scrollTo(0, 0); });
       tabBtns.forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.s === wl.state.session) return;
         const st = wl.state;
-        if (st.editing) { st.session = b.dataset.s; delete st.keepSession; wlStore(); render(); say('This workout will be saved as ' + WL_PLAN[b.dataset.s].name + '.'); return; }
-        const typed = st.exercises.some((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0));
+        if (st.editing) { st.session = b.dataset.s; delete st.keepSession; wlStore(); render(); say('This workout will be saved as ' + WL_PLAN[b.dataset.s].name + ' when you tap Done.'); return; }
+        clearTimeout(wl.tPause);
+        wlSettle(st);
+        // Sets with no weight yet, or a number that looks wrong, aren't saved: a second tap clears them.
+        const typed = st.exercises.some((e) => e.sets.some((q) => Number(q.reps) > 0 && !wlSame(q.sv, wlSv(q))));
         const arm = wl.tabArm;
-        if (typed && !(arm && arm.s === b.dataset.s && Date.now() - arm.at < 6000)) { wl.tabArm = { s: b.dataset.s, at: Date.now() }; say('You have sets that aren\'t saved yet. Tap ' + b.textContent + ' again to switch and clear them, or save them first.', true); return; }
-        wl.tabArm = null;
-        st.partialId = null; st.removed = [];
-        st.session = b.dataset.s;
-        st.exercises = wlFresh(b.dataset.s);
-        const got = wlAbsorb(st);
-        wlStore(); render(); say(got ? 'Picked up what you already saved for ' + WL_PLAN[b.dataset.s].name + ' today.' : '');
+        if (typed && !(arm && arm.s === b.dataset.s && Date.now() - arm.at < 6000)) { wlSoon(400); wl.tabArm = { s: b.dataset.s, at: Date.now() }; say('You have sets that aren\'t finished. Tap ' + b.textContent + ' again to switch and clear them, or add their weight first.', true); return; }
+        const kept = st.exercises.some((e) => e.sets.some((q) => q.sv));
+        if (kept || wlLink(st)) wlAuto(st);
+        const next = { ...wlNew(b.dataset.s), date: st.date, dated: st.dated, notes: kept || wlLink(st) ? '' : st.notes };
+        const prev = wlRow(wlId(next));
+        const got = wlAbsorb(next, prev);
+        if (got) next.partialId = String(prev.id);
+        wlUse(next);
+        say((got ? 'Picked up what you already saved for ' + WL_PLAN[b.dataset.s].name + '. ' : '') + (kept ? 'Your ' + (st.keepName || WL_PLAN[st.session].name) + ' sets are saved in Recently logged below.' : ''));
       }));
-      notes.addEventListener('input', () => { wl.state.notes = notes.value; wlStore(); });
+      notes.addEventListener('input', () => { wl.state.notes = notes.value; wlStore(); wlPause(); });
+      notes.addEventListener('blur', () => { if (wl.state) wlLeft(); });
+      el.addEventListener('focusout', () => { if (wl.stale || wl.later) { wl.later = false; wlLater(); } });
       addBtn.addEventListener('click', () => {
         const v = addIn.value.trim();
         if (!v) return;
         wl.state.exercises.push({ name: v, code: '', sets: wlBlank(2) }); if (wl.state.removed) wl.state.removed = wl.state.removed.filter((n) => n !== v);
         addIn.value = ''; wlStore(); render();
       });
-      reset.addEventListener('click', () => {
-        const typed = wl.state.exercises.some((e) => !e.saved && e.sets.some((q) => Number(q.reps) > 0));
-        if (typed && !(wl.clearArm && Date.now() - wl.clearArm < 4000)) { wl.clearArm = Date.now(); reset.textContent = 'Tap again to clear'; setTimeout(() => { reset.textContent = 'Clear'; }, 4000); say('Clear wipes the sets you haven\'t saved. Tap Clear again to do it.', true); return; }
+      reset.addEventListener('click', async () => {
+        const typed = wlTyped(wl.state);
+        if (typed && !(wl.clearArm && Date.now() - wl.clearArm < 4000)) { wl.clearArm = Date.now(); reset.textContent = 'Tap again to clear'; setTimeout(() => { reset.textContent = 'Clear'; }, 4000); say('Clear takes everything off this workout. Tap Clear again to do it.', true); return; }
         wl.clearArm = 0; reset.textContent = 'Clear';
-        wl.state = wlNew(wl.state.session); wlStore(); render(); say('');
+        const st = wl.state;
+        await wlFlush();
+        if (st !== wl.state) return;
+        // A workout in progress comes off your list too. One you finished stays saved.
+        const id = wlLink(st);
+        const own = id ? wlRow(id) : null;
+        let ref = null;
+        if (own && own.partial === true) { try { ref = await wlDocPath(id); await ref.delete(); } catch (e) { ref = null; } }
+        wlUse({ ...wlNew(st.session), date: st.date, dated: st.dated }); say('');
+        if (typed) offerUndo({ where: 'clear', text: 'Workout cleared.', back: async () => {
+          clearTimeout(wl.tSave);
+          if (wl.q) await wl.q;
+          if (ref) { const doc = { ...own }; delete doc.id; try { await ref.set(doc); } catch (e) { say("That didn't come back. Try again.", true); } }
+          wlUse(st);
+        } });
       });
       copy.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(wlText(wlClean(wl.state))); say('Copied.'); } catch (e) { say("Copying was blocked here. Save the workout instead.", true); }
       });
       save.addEventListener('click', async () => {
         if (wlRollover()) return;
-        if (!wlClean(wl.state).exercises.length) { say('Add reps to at least one set first.', true); return; }
-        // Sets typed since the last save, for PR checks: an exercise loaded from the saved workout and then changed counts whole.
-        const fresh = wlClean({ ...wl.state, exercises: wl.state.exercises.filter((e) => !e.saved) }).exercises;
-        if (wlAbsorb(wl.state)) render();
-        const w = wlClean(wl.state);
-        if (!wlOddOk(wl.state.exercises.filter((e) => !e.saved), say)) return;
+        const st = wl.state;
+        const ed = !!st.editing;
+        clearTimeout(wl.tPause);
+        if (!wlTyped(st)) { if (ed) wlEndEdit(); else say('Add reps to at least one set first.', true); return; }
+        if (!wlOddOk(st.exercises.map((e) => ({ ...e, sets: e.sets.filter((q) => Number(q.reps) > 0 && wlIsOdd(q)) })), say)) return;
+        st.exercises.forEach((e) => e.sets.forEach((q) => { if (wlIsOdd(q)) q.ok = wlOddKey(q); }));
+        wlSettle(st, 'finish');
         save.disabled = true;
-        try {
-          const id = w.date + '_' + w.session;
-          const ref = await wlDocPath(id);
-          const ed = wl.state.editing;
-          if (!ed) { const prev = await wlReadPrev(ref); if (prev) w.exercises = wlMergeEx(asList(prev.exercises), w.exercises, wl.state.removed); }
-          else if (wl.state.origId !== id) {
-            // The edit moves this workout onto a day that already has that session: ask, then combine them.
-            const there = await wlReadPrev(ref);
-            if (there) {
-              if (wl.moveArm !== id) { wl.moveArm = id; say('You already have ' + w.sessionName + ' saved on ' + fmtDay(new Date(tParse(w.date))) + '. Tap Save again to combine the two.', true); save.disabled = false; return; }
-              w.exercises = wlJoinEx(asList(there.exercises), w.exercises, wl.state.removed);
-              if (there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
-            }
-          }
-          wl.moveArm = null;
-          await wlMovePartial(wl.state, id, w);
-          await ref.set(w);
-          await wlDropOrig(wl.state, id);
-          // Only what was typed since the last save can be a new PR, so re-saving doesn't repeat one.
-          const prs = wlPRs(fresh, w.date);
-          say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + w.sessionName + ' for ' + fmtDay(new Date(tParse(w.date))) + '. Your lift charts now include it.');
-          wl.state = wlNew(WL_PLAN[w.session] ? w.session : wlTodayLift()); wlStore(); render();
-        } catch (e) { say("That wasn't saved. Check your connection and try again. Your sets are still here.", true); }
+        const id = wlId(st);
+        const r = await wlSave(st, { finish: true, move: true, join: wl.moveArm === id });
         save.disabled = false;
+        if (r.clash) {
+          // The date or session was changed to one that's already saved: ask, then combine them.
+          wl.moveArm = id;
+          say('You already have that session saved on ' + fmtDay(new Date(tParse(st.date))) + '. Tap ' + (ed ? 'Done' : 'Finish workout') + ' again to combine the two.', true); return;
+        }
+        if (!r.ok || !r.w) { say("That wasn't saved. Your sets are still here, so try again.", true); return; }
+        // Only sets logged or changed since the last Finish can be a new PR, so finishing again doesn't repeat one.
+        const prs = wlPRs(st.exercises.filter((e) => !e.told).map((e) => ({ name: e.name, sets: e.sets.filter((q) => q.sv).map((q) => q.sv) })), r.w.date);
+        const back = st.back;
+        wlUse(ed ? wlTodayState(back) : wlNew(WL_PLAN[st.session] ? st.session : wlTodayLift()));
+        say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + r.w.sessionName + ' for ' + fmtDay(new Date(tParse(r.w.date))) + '. Your lift charts now include it.');
       });
       render();
       return { render };
@@ -2617,28 +3164,30 @@
       if (wlRollover()) return;
       const st = wl.state;
       if (!st) return;
-      if (!wl.partialDone && dash.data('workouts').status !== 'loading') {
+      const typing = wlTyping();
+      if (!typing && !wl.partialDone && dash.data('workouts').status !== 'loading') {
         wl.partialDone = true;
-        const typedNow = st.exercises.some((e) => e.sets.some((s) => s.reps));
-        const W = dash.data('workouts');
-        const open = !typedNow && W.status === 'ok' && Array.isArray(W.data)
-          ? W.data.filter((w) => w && w.partial === true && String(w.date) === todayStr() && /^[A-Za-z0-9_-]+$/.test(String(w.id || ''))).sort((a, b) => (String(a.savedAt) < String(b.savedAt) ? 1 : -1))[0]
-          : null;
-        if (open && made && made.render) {
-          wl.state = wlFromPartial(open); wlStore(); made.render();
+        const open = !st.editing && !wlTyped(st) && !wlLink(st) && st.date === todayStr() ? wlOpenPartial() : null;
+        if (open) {
+          wlUse(wlFromPartial(open));
           if (wl.msg) wl.msg('Picked up your ' + (WL_PLAN[wl.state.session] ? WL_PLAN[wl.state.session].name : 'workout') + ' where you left off.');
           return;
         }
       }
-      if (!wl.swapsDone && dash.data('swaps').status !== 'loading') {
+      if (!typing && !wl.swapsDone && dash.data('swaps').status !== 'loading') {
         wl.swapsDone = true;
-        const typed = st.exercises.some((e) => e.sets.some((s) => s.reps));
-        if (!typed && wlSwaps().length && made && made.render) { st.exercises = wlFresh(st.session); wlStore(); made.render(); return; }
+        if (!st.editing && !wlTyped(st) && !wlLink(st) && wlSwaps().length && made && made.render) { st.exercises = wlFresh(st.session); wlKeepDraft(); made.render(); return; }
       }
+      // New data can change this workout or the suggested weights. Nothing is redrawn while he's in a box.
+      if (typing) wl.later = true; else { wlPull(st); if (wl.stale) { wl.stale = false; wlKeepDraft(); made.render(); return; } }
+      wlSuggest(st);
+      wl.mark();
       el.querySelectorAll('.wl-ex').forEach((card, i) => {
         const e = st.exercises[i];
         const l = card.querySelector('.wl-last');
         if (e && l) l.textContent = wlLast(e.name, st.date);
+        const tb = card.querySelector('.wl-tgt');
+        if (e && tb) tb.textContent = wlShow(e, st.date, wlSkip());
         const nb = card.querySelector('.wl-nudge');
         if (e && nb) { const n = wlNudge(e, st.date, wlSkip()); if (n && nb.textContent !== n.text) nb.textContent = n.text; setHid(nb, !n); }
       });
@@ -2667,18 +3216,30 @@
       const top = mk('div', 'wl-h-top');
       const exList = asList(w.exercises);
       const n = exList.reduce((a, e) => a + (e && Array.isArray(e.sets) ? e.sets.length : 0), 0);
-      top.append(mk('b', '', fmtDay(new Date(tParse(w.date))) + ', ' + String(w.sessionName || w.session || '') + (w.partial === true ? ' (in progress)' : '')), mk('span', 'wl-last', exList.length + (exList.length === 1 ? ' exercise, ' : ' exercises, ') + n + (n === 1 ? ' set' : ' sets')));
+      top.append(mk('b', '', fmtDay(new Date(tParse(w.date))) + ', ' + String(w.sessionName || w.session || '') + (w.partial === true && String(w.date) === todayStr() ? ' (in progress)' : '')), mk('span', 'wl-last', exList.length + (exList.length === 1 ? ' exercise, ' : ' exercises, ') + n + (n === 1 ? ' set' : ' sets')));
       if (w.notes) top.append(mk('span', 'wl-h-note', String(w.notes)));
       const acts = mk('div', 'wl-h-acts');
       const edit = mk('button', 'wl-ghost', 'Edit');
       edit.type = 'button';
-      edit.addEventListener('click', () => {
+      edit.addEventListener('click', async () => {
         if (!wl.render) return;
-        const plan = WL_PLAN[w.session] ? WL_PLAN[w.session].ex : [];
-        wl.state = { editing: true, origId: String(w.id), date: String(w.date), session: WL_PLAN[w.session] ? String(w.session) : 'other', ...(WL_PLAN[w.session] ? {} : { keepSession: String(w.session || 'other'), keepName: String(w.sessionName || w.session || 'Other') }), notes: String(w.notes || ''),
-          exercises: exList.filter((e) => e && e.name).map((e) => { const p = plan.find(([nm]) => nm === (e.orig || e.name)); const sw = !!(e.orig && p && e.orig !== e.name); return { name: String(e.name || ''), ...(sw ? { orig: String(e.orig) } : {}), code: p ? (sw ? wlSwapCode(p[1]) : p[1]) : '', sets: (Array.isArray(e.sets) ? e.sets : []).map((s) => ({ reps: String(s.reps == null ? '' : s.reps), kg: s.kg == null ? '' : String(s.kg) })) }; }) };
-        wlStore(); wl.render();
-        if (wl.msg) wl.msg('Editing ' + fmtDay(new Date(tParse(w.date))) + '. Save to update it.');
+        // Whatever is in the form is saved first: an edit goes to its own workout, today's sets wait in back.
+        if (wl.state.editing) wlEndEdit();
+        const mine = wlLink(wl.state) === String(w.id);
+        await wlFlush(mine);
+        // The last edit couldn't be saved, so it's back in the form.
+        if (wl.state.editing) return;
+        const now = wlRow(String(w.id));
+        if (!now) return;
+        if (now.partial === true && String(now.date) === todayStr()) { if (!mine) wlUse(wlFromPartial(now)); }
+        else {
+          const known = !!WL_PLAN[now.session];
+          const plan = known ? WL_PLAN[now.session].ex : [];
+          const back = mine ? null : wl.state;
+          wlUse({ v: 2, editing: true, back, origId: String(now.id), date: String(now.date), session: known ? String(now.session) : 'other', ...(known ? {} : { keepSession: String(now.session || 'other'), keepName: String(now.sessionName || now.session || 'Other') }), notes: String(now.notes || ''),
+            exercises: asList(now.exercises).filter((e) => e && e.name).map((e) => { const p = plan.find(([nm]) => nm === (e.orig || e.name)); const sw = !!(e.orig && p && e.orig !== e.name); return { name: String(e.name || ''), ...(e.orig ? { orig: String(e.orig) } : {}), code: p ? (sw ? wlSwapCode(p[1]) : p[1]) : '', fromDoc: true, told: true, sets: wlSetsIn(e) }; }) });
+        }
+        if (wl.msg) wl.msg('');
         document.querySelectorAll('#log-workout').forEach((s) => s.scrollIntoView({ block: 'start' }));
       });
       const del = mk('button', 'wl-ghost', 'Delete');
@@ -2688,9 +3249,13 @@
         if (!armed) { armed = true; del.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000); return; }
         del.disabled = true;
         try {
+          clearTimeout(wl.tPause); clearTimeout(wl.tSave);
+          if (wl.q) await wl.q;
           const ref = await wlDocPath(String(w.id)); await ref.delete();
           const st = wl.state;
-          if (st && (st.editing ? st.origId === String(w.id) : st.date + '_' + st.session === String(w.id))) { wl.state = wlNew(wlTodayLift()); wlStore(); if (wl.render) wl.render(); if (wl.msg) wl.msg(''); }
+          const hit = (x) => !!x && (wlLink(x) || wlId(x)) === String(w.id);
+          if (st && hit(st.back)) st.back = null;
+          if (hit(st)) { wlUse(wlTodayState(st.back)); if (wl.msg) wl.msg(''); }
         } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
       });
       acts.append(edit, del);
@@ -2789,15 +3354,84 @@
     if (p.length === 2) return p[0] * 60 + p[1];
     return p[0] * 3600 + p[1] * 60 + p[2];
   };
+  // Easy and long runs have a pace range in the plan. Clearly quicker (15 s/km or more) gets one calm line; quality runs never do.
+  // A long run with marathon-pace km in the plan is allowed the average those make.
+  const secsOf = (m, i) => Number(m[i]) * 60 + Number(m[i + 1]);
+  const runQuick = (r) => {
+    const w = wlWeek(String(r.date));
+    const i = r.type === 'Easy' ? 0 : r.type === 'Long' ? 2 : -1;
+    const km = Number(r.distance_km);
+    const pace = Number(r.seconds) / km;
+    if (i < 0 || !(w >= 1 && w <= 12) || !(pace > 0)) return null;
+    const txt = RUN_PLAN[w - 1][i];
+    const e = /Easy at (\d+):(\d\d)–(\d+):(\d\d)/.exec(runPace(''));
+    if (!e) return null;
+    const mix = /last (\d+(?:\.\d+)?) km at marathon pace/.exec(txt);
+    const mp = mix && /km at (\d+):(\d\d) \/km/.exec(runPace(txt));
+    const n = mp ? Math.min(km, Number(mix[1])) : 0;
+    const fast = mp ? (secsOf(e, 1) * (km - n) + secsOf(mp, 1) * n) / km : secsOf(e, 1);
+    if (pace > fast - 15) return null;
+    const range = mp ? 'about ' + fmtPace(Math.round(fast / 5) * 5) : e[1] + ':' + e[2] + '–' + e[3] + ':' + e[4];
+    return { line: fmtPace(pace) + ' /km. ' + (mp ? 'With its marathon pace km, this long run is meant to average ' : r.type + ' runs are meant to be ') + range + ', so the hard ones can be hard.', short: 'Quicker than ' + range };
+  };
+  // The planned run on a day: the type box starts on it until you pick one yourself.
+  const planType = (d) => { try { const w = wlWeek(d); const p = planFor(d); return p && p.run && w >= 1 && w <= 12 ? RUN_TYPE[p.run] : 'Easy'; } catch (e) { return 'Easy'; } };
+  // Filled in by the run form: startRunEdit(run) opens a run in the form, freshRun() drops any edit and goes back to today.
+  let runEditing = () => '';
+  let startRunEdit = () => {};
+  let freshRun = () => {};
   document.querySelectorAll('#run-form').forEach((form) => {
     const dayEl = form.querySelector('input[name="day"]');
-    if (dayEl) { dayEl.max = todayStr(); dayEl.addEventListener('focus', () => { dayEl.max = todayStr(); }); }
     const kmEl = form.querySelector('input[name="km"]');
     const timeEl = form.querySelector('input[name="time"]');
     const typeEl = form.querySelector('select[name="type"]');
     const notesEl = form.querySelector('input[name="notes"]');
     const btn = form.querySelector('button[type="submit"]');
-    if (dayEl && !dayEl.value) dayEl.value = todayStr();
+    const cancel = form.querySelector('.br-cancel');
+    const head = document.getElementById('run-editing');
+    let typePicked = false;
+    // The run being edited: its id, saved entry, and anything typed in the form before Edit was tapped.
+    let edit = null;
+    const setType = () => { if (typePicked || edit) return; const t = planType(dayEl.value); if (typeEl.value !== t) typeEl.value = t; };
+    const day = dayBox(dayEl, setType);
+    typeEl.addEventListener('change', () => { typePicked = true; });
+    const fields = [dayEl, typeEl, kmEl, timeEl, notesEl];
+    const showEdit = () => {
+      head.textContent = edit ? 'Editing ' + String(edit.data.type || 'Run').toLowerCase() + ' run, ' + dowTxt(edit.data.date) : '';
+      setHid(head, !edit);
+      setHid(cancel, !edit);
+      btn.textContent = edit ? 'Save changes' : 'Save run';
+      setMsg('#run-unsaved', false);
+    };
+    const endEdit = () => {
+      const was = edit.was;
+      edit = null;
+      fields.forEach((f, i) => { f.value = was.vals[i]; });
+      typePicked = was.typePicked;
+      if (!was.picked) day.clear(); else { day.pick(); day.roll(); }
+      showEdit();
+    };
+    runEditing = () => (edit ? edit.id : '');
+    freshRun = () => { if (edit) endEdit(); typePicked = false; day.clear(); };
+    day.editing = () => !!edit;
+    day.lapsed = () => { if (edit) endEdit(); };
+    startRunEdit = (r) => {
+      const data = Object.assign({}, r);
+      delete data.id;
+      const was = edit ? edit.was : { vals: fields.map((f) => f.value), typePicked, picked: day.picked };
+      edit = { id: String(r.id), data, was };
+      const s = Math.round(Number(r.seconds) || 0);
+      dayEl.value = String(r.date);
+      typeEl.value = [...typeEl.options].some((o) => o.value === r.type) ? r.type : 'Other';
+      kmEl.value = String(r.distance_km);
+      timeEl.value = (s >= 3600 ? Math.floor(s / 3600) + ':' + pad2(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ':' + pad2(s % 60);
+      notesEl.value = String(r.notes || '');
+      day.pick();
+      say('run-say', '');
+      showEdit();
+      form.scrollIntoView({ block: 'center' });
+    };
+    cancel.addEventListener('click', () => { if (edit) endEdit(); });
     // The time box opens the number pad, which has no colon, so the colons go in as you type: 2751 -> 27:51, 13210 -> 1:32:10.
     if (timeEl) timeEl.addEventListener('input', () => {
       const v = timeEl.value;
@@ -2806,33 +3440,42 @@
       const f = d.length <= 2 ? d : d.length <= 4 ? d.slice(0, -2) + ':' + d.slice(-2) : d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
       if (f !== v) timeEl.value = f;
     });
-    let timer = null;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      setMsg('#run-saved', false);
-      const d = dayEl ? dayEl.value : '';
-      const km = kmEl ? numIn(kmEl.value) : NaN;
-      const secs = parseRunTime(timeEl ? timeEl.value : '');
+      day.roll();
+      say('run-say', '');
+      const d = dayEl.value;
+      const km = Math.round(numIn(kmEl.value) * 100) / 100;
+      const secs = parseRunTime(timeEl.value);
       // A pace faster than 2:30 /km or slower than 20:00 /km is almost certainly a typo (e.g. 52 km for 5.2).
       const pace = secs / km;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > todayStr() || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
-      if (btn) btn.disabled = true;
+      if (badDay(d) || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
+      btn.disabled = true;
+      const type = typeEl.value;
+      const run = { date: d, type, distance_km: km, seconds: Math.round(secs), notes: notesEl.value.trim() };
+      const ed = edit;
       let ok = true;
       try {
-        const { db, uid } = await getDb();
-        const type = typeEl ? typeEl.value : 'Other';
-        const id = d + '_' + type.toLowerCase() + '_' + Date.now().toString(36);
-        await db.doc('data/users/' + uid + '/fitness/runs/' + id).set({ date: d, type, distance_km: Math.round(km * 100) / 100, seconds: Math.round(secs), notes: notesEl ? notesEl.value.trim() : '', savedAt: new Date().toISOString() });
+        // The id starts with the date, so an edit that changes the date saves a new entry first, then removes the old one.
+        const id = ed && ed.data.date === d ? ed.id : d + '_' + type.toLowerCase() + '_' + Date.now().toString(36);
+        const snap = await snapDocs('runs', ed ? [id, ed.id] : [id]);
+        try {
+          await (await fitDoc('runs', id)).set(Object.assign({}, ed ? ed.data : {}, run, { savedAt: ed && ed.data.savedAt ? ed.data.savedAt : new Date().toISOString() }));
+          if (ed && id !== ed.id) await (await fitDoc('runs', ed.id)).delete();
+        } catch (err) { await putBack(snap); throw err; }
       } catch (err) { ok = false; }
-      if (btn) btn.disabled = false;
+      btn.disabled = false;
       setMsg('#run-unsaved', !ok);
-      setMsg('#run-saved', ok);
-      if (ok) { if (kmEl) kmEl.value = ''; if (timeEl) timeEl.value = ''; if (notesEl) notesEl.value = ''; }
-      if (timer) clearTimeout(timer);
-      if (ok) timer = setTimeout(() => setMsg('#run-saved', false), 5000);
+      if (!ok) return;
+      if (ed) { if (edit) endEdit(); say('run-say', 'Changes saved for ' + dowTxt(d) + '.'); return; }
+      kmEl.value = ''; timeEl.value = ''; notesEl.value = '';
+      freshRun();
+      const quick = runQuick(run);
+      say('run-say', 'Saved for ' + dowTxt(d) + '. Your run charts now include it.', null, quick ? quick.line : '');
     });
   });
 
+  let runGone = [];
   dash.draw('run-hist', (box) => {
     const R = dash.data('run_log');
     box.replaceChildren();
@@ -2842,30 +3485,55 @@
       .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) && /^[A-Za-z0-9_-]+$/.test(String(r.id || '')))
       .sort((a, b) => (String(a.date) !== String(b.date) ? (String(a.date) < String(b.date) ? 1 : -1) : (String(a.savedAt || '') < String(b.savedAt || '') ? 1 : -1)));
     box.append(mk('h3', 'ft-sub', 'Your runs'));
+    // A run just deleted keeps its place in the list for a moment, with an Undo.
+    runGone = runGone.filter((g) => !rows.some((r) => String(r.id) === g.id));
+    runGone.forEach((g) => { const k = rows.findIndex((r) => String(r.date) < g.date); rows.splice(k < 0 ? rows.length : k, 0, g); });
     if (!rows.length) { box.append(mk('p', 'ft-note', 'Runs you log here show up on the Runs page.')); return; }
     const shownN = window.bcRunN || 6;
     const hiddenN = rows.length - shownN;
     rows.splice(shownN);
     rows.forEach((r) => {
       const item = mk('div', 'wl-h');
+      if (r.snap) {
+        const ub = mk('button', 'wl-ghost', 'Undo');
+        ub.type = 'button';
+        ub.addEventListener('click', async () => { ub.disabled = true; try { await putBack(r.snap); } catch (e) { ub.disabled = false; ub.textContent = "Couldn't undo"; } });
+        item.append(mk('span', 'wl-last', r.text), ub);
+        item.classList.add('br-gone');
+        box.append(item);
+        return;
+      }
       const km = Number(r.distance_km);
       const s = Number(r.seconds);
       const p = km > 0 && s > 0 ? fmtPace(s / km) + ' /km' : '';
       const top = mk('div', 'wl-h-top');
       const hms = s > 0 ? (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : String(Math.floor(s / 60))) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
       top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '')));
+      const quick = runQuick(r);
+      if (quick) top.append(mk('span', 'wl-last', quick.short));
       if (r.notes) top.append(mk('span', 'wl-h-note', String(r.notes)));
       item.append(top);
       const acts = mk('div', 'wl-h-acts');
+      const ed = mk('button', 'wl-ghost', 'Edit');
+      ed.type = 'button';
+      ed.setAttribute('aria-label', 'Edit run on ' + dowTxt(r.date));
+      ed.addEventListener('click', () => startRunEdit(r));
       const del = mk('button', 'wl-ghost', 'Delete');
       del.type = 'button';
-      let armed = false;
+      del.setAttribute('aria-label', 'Delete run on ' + dowTxt(r.date));
       del.addEventListener('click', async () => {
-        if (!armed) { armed = true; del.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; del.textContent = 'Delete'; }, 4000); return; }
         del.disabled = true;
-        try { const { db, uid } = await getDb(); await db.doc('data/users/' + uid + '/fitness/runs/' + String(r.id)).delete(); } catch (e) { del.disabled = false; del.textContent = "Couldn't delete"; }
+        let gone = null;
+        try {
+          const snap = await snapDocs('runs', [String(r.id)]);
+          gone = { id: String(r.id), date: String(r.date), snap, text: 'Deleted ' + fmtKm(km) + ' km on ' + dowTxt(r.date) + '.' };
+          runGone.push(gone);
+          await (await fitDoc('runs', String(r.id))).delete();
+          if (runEditing() === String(r.id)) freshRun();
+          setTimeout(() => { if (runGone.includes(gone)) { runGone = runGone.filter((g) => g !== gone); dash.draw('run-hist'); } }, 15000);
+        } catch (e) { runGone = runGone.filter((g) => g !== gone); del.disabled = false; del.textContent = "Couldn't delete"; }
       });
-      acts.append(del);
+      acts.append(ed, del);
       item.append(acts);
       box.append(item);
     });
@@ -2882,7 +3550,7 @@
   const RUN_PLAN = [
     ['5 km easy', '6 × 2 min fast, 2 min jog (6 km)', '12 km long run'],
     ['6 km easy', '6 × 800 m, 400 m jog (7 km)', '14 km long run'],
-    ['6 km easy', '20 min tempo (7 km)', '16 km long run'],
+    ['6 km easy', '20 min tempo (7 km)', '14 km long run, or 13 if tired'],
     ['5 km easy', '5 km easy with 6 × 20 s strides', '12 km long run'],
     ['6 km easy', '5 × 1 km, 2 min jog (8 km)', '16 km long run'],
     ['7 km easy', '25 min tempo (8 km)', '18 km long run'],
@@ -2922,7 +3590,11 @@
   const daysDone = () => {
     const S = dash.data('session_log');
     const R = dash.data('all_runs');
-    const sRows = S.status === 'ok' && Array.isArray(S.data) ? S.data : [];
+    const all = S.status === 'ok' && Array.isArray(S.data) ? S.data : [];
+    // Today's workout isn't done until he taps Finish. From the next day it counts, finished or not.
+    const open = (s) => s.partial === true && String(s.date).slice(0, 10) === todayStr();
+    const sRows = all.filter((s) => !open(s));
+    const inProg = new Set(all.filter(open).map((s) => String(s.session || '')));
     const lifts = new Set(sRows.map((s) => String(s.date).slice(0, 10)));
     // Which sessions were logged each day, by name, so a day only counts as done when its planned session was logged.
     const liftNames = new Map();
@@ -2958,7 +3630,7 @@
       return out;
     };
     const liftDone = (d, code) => exactDone(d, code) || (!!code && creditWeek(d).has(d));
-    return { lifts, runs, loading, liftDone, liftNames, creditWeek };
+    return { lifts, runs, loading, liftDone, liftNames, creditWeek, inProg };
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
@@ -3052,7 +3724,11 @@
     curPage = id;
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
     if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
-    if (id === 'log-workout') wlRollover();
+    if (id === 'log-workout') { wlRollover(); if (from !== id && !fromHash) wlArrive(); } else if (from === 'log-workout') wlLeave();
+    // A pop-up about the last page would only cover buttons on this one.
+    if (id !== from) { const t = document.getElementById('bc-toast'); if (t) t.classList.remove('on'); }
+    if (id !== from) { ['bw-say', 'waist-say', 'run-say'].forEach((x) => say(x, '')); if (runEditing()) freshRun(); if (waistEditing()) freshWaist(); }
+    rollDays();
     const back = id === 'home' && from !== 'home';
     // Back Home: land on the same screen, scrolled to the same place.
     if (id === 'home') { goPane(paneIdx, false); if (panes[paneIdx]) panes[paneIdx].scrollTop = back ? paneY[paneIdx] : panes[paneIdx].scrollTop; window.scrollTo(0, 0); }
@@ -3148,12 +3824,15 @@
   const dayCheck = () => {
     if (todayStr() === shownDay) return;
     shownDay = todayStr();
-    wlRollover();
+    // A session still going past midnight now shows which day it's for.
+    if (!wlRollover() && wl.render) { if (wlTyping()) wl.stale = true; else wl.render(); }
     try { headLine(); } catch (e) { /* redraw only */ }
-    ['today', 'week-plan', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
+    ['today', 'week-plan', 'wl-hist', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
+    // Figures worked out from today (calories left, km in 4 weeks, streak) too.
+    dash.refresh();
   };
-  setInterval(() => { dayCheck(); wlRollover(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); wlRollover(); } });
+  setInterval(() => { dayCheck(); wlRollover(); rollDays(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dayCheck(); wlRollover(); rollDays(); } });
 
   // The line under "Base Camp" on Home: today's date and session, like "Fri 18 Dec · Push B + easy run".
   const fmtHead = d3.utcFormat('%a %-d %b');
@@ -3187,7 +3866,7 @@
     if (plan.moved) el.append(mk('p', 'ft-note', plan.moved + '.'));
     if (NIGHTS_OUT.has(ds)) el.append(mk('p', 'ft-note', 'Night out tonight. Get today\'s session done earlier in the day.'));
     if (NIGHTS_OUT.has(dayBefore(ds)) && !plan.rest) el.append(mk('p', 'ft-note', 'Morning after a night out: drink plenty of water, and if you feel rough, keep the weights a little lighter or the run easy.'));
-    const { lifts, runs } = daysDone();
+    const { lifts, runs, inProg } = daysDone();
     const cards = mk('div', 'ft-cards ft-today-cards');
     if (plan.lift) {
       const c = mk('div', 'ft-card ft-today-card');
@@ -3195,8 +3874,8 @@
       const ul = mk('ul', 'ft-today-list');
       let ups = 0;
       wlFresh(plan.lift).forEach((ex) => {
-        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlShow(ex, ds); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
-        const n = lifts.has(ds) ? null : wlNudge(ex, ds);
+        const li = mk('li'); li.append(mk('b', '', ex.name)); const tg = wlShow(ex, ds, '', window.bcGym.current()); if (tg) li.append(document.createTextNode(': ' + tg.replace(/^Week \d+: /, '')));
+        const n = lifts.has(ds) ? null : wlNudge(ex, ds, '', window.bcGym.current());
         if (n) { ups += 1; li.append(document.createTextNode(' '), mk('span', 'ft-up', '↑ ' + (WL_BW.includes(ex.name) ? 'bw + ' : '') + wlKgTxt(n.kg) + ' kg')); }
         ul.append(li);
       });
@@ -3206,14 +3885,11 @@
       if (hasOpt(plan)) c.append(mk('span', 'ft-label', OPT_TXT));
       if (lifts.has(ds)) c.append(mk('span', 'ft-label ft-good', 'Logged today'));
       else {
-        const b = mk('button', 'ft-btn', 'Log this workout');
+        const going = inProg.has(WL_PLAN[plan.lift].name);
+        if (going) c.append(mk('span', 'ft-label ft-prog', 'In progress'));
+        const b = mk('button', 'ft-btn', going ? 'Carry on' : 'Log this workout');
         b.type = 'button';
-        b.addEventListener('click', () => {
-          const cur = wl.state || wlLoad();
-          const typed = !!cur && cur.exercises.some((e) => e.sets.some((s) => s.reps));
-          if (!cur || !typed || cur.session !== plan.lift) { wl.state = wlNew(plan.lift); wlStore(); if (wl.render) wl.render(); }
-          goTo('log-workout');
-        });
+        b.addEventListener('click', () => { wlOpenSession(plan.lift); goTo('log-workout'); });
         c.append(b);
       }
       cards.append(c);
@@ -3228,8 +3904,7 @@
         const b = mk('button', 'ft-btn', 'Log this run');
         b.type = 'button';
         b.addEventListener('click', () => {
-          document.querySelectorAll('#run-form select[name="type"]').forEach((s) => { s.value = RUN_TYPE[plan.run]; });
-          document.querySelectorAll('#run-form input[name="day"]').forEach((s) => { s.value = ds; });
+          freshRun();
           goTo('log-run');
         });
         c.append(b);
@@ -3253,13 +3928,26 @@
     if (el.textContent !== t) el.textContent = t;
     el.classList.toggle('ft-live', !!txt);
   };
+  // Days with a lift or a run in the last 16 weeks (the Calendar button and the Consistency figures).
+  const HM_WEEKS = 16;
+  const hmStart = () => { const t = tParse(todayStr()); return t - ((new Date(t).getUTCDay() + 6) % 7) * DAY - (HM_WEEKS - 1) * 7 * DAY; };
+  const daysTrained = ({ liftNames, runs }) => { const a = new Date(hmStart()).toISOString().slice(0, 10); const z = todayStr(); return new Set([...liftNames.keys(), ...runs.keys()].filter((d) => d >= a && d <= z)).size; };
+  const liveLines = () => {
+    const dd = daysDone();
+    const n = dd.loading ? 0 : daysTrained(dd);
+    window.bcTiles.grid('calendar', dd.loading ? new Set() : new Set([...dd.liftNames.keys(), ...dd.runs.keys()]), todayStr());
+    setLive('calendar', n ? n + (n === 1 ? ' day' : ' days') + ' in ' + HM_WEEKS + ' weeks' : '');
+    const { row } = firstRow('runs_summary');
+    setLive('runs', !row ? '' : Number(row.last28_km) > 0 ? fmtKg(row.last28_km) + ' km in 4 weeks' : 'No runs in 4 weeks');
+  };
   dash.draw('week-plan', (box) => {
+    liveLines();
     box.replaceChildren();
     const ds = todayStr();
     const t = tParse(ds);
     const dow = (new Date(t).getUTCDay() + 6) % 7;
     const monday = t - dow * DAY;
-    const { lifts, runs, loading, liftDone, liftNames, creditWeek } = daysDone();
+    const { lifts, runs, loading, liftDone, liftNames, creditWeek, inProg } = daysDone();
     const w0 = wlWeek(ds);
     const head = mk('div', 'ag-head');
     head.append(mk('p', 'ft-note ag-cap', (w0 >= 1 && w0 <= 12 ? 'Week ' + w0 + ' of 12' + ([4, 8].includes(w0) ? ' (lighter week)' : w0 === 12 ? ' (test week)' : '') + ', ' : '') + fmtShort(new Date(monday)) + ' to ' + fmtShort(new Date(monday + 6 * DAY))));
@@ -3267,6 +3955,7 @@
     let planned = 0;
     let doneN = 0;
     let todayLive = '';
+    const liftPips = [];
     for (let i = 0; i < 7; i += 1) {
       const dt = monday + i * DAY;
       const d = new Date(dt).toISOString().slice(0, 10);
@@ -3287,9 +3976,10 @@
       const done = [];
       if (plan.lift && liftDone(d, plan.lift)) done.push('lift');
       if (plan.run && runs.has(d)) done.push('run');
+      if (plan.lift && w >= 1 && w <= 12) liftPips.push(done.includes('lift'));
       const need = (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
       if (w >= 1 && w <= 12) { planned += need; doneN += Math.min(need, done.length); }
-      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? 'Today: ' + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
+      if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? (!done.includes('lift') && inProg.has(WL_PLAN[plan.lift].name) ? 'In progress: ' : 'Today: ') + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
       const other = plan.lift && !done.includes('lift') && lifts.has(d) ? [...(liftNames.get(d) || [])].filter(Boolean).join(', ') : '';
       const st = mk('span', 'ag-st');
       const cr = creditWeek(d);
@@ -3298,6 +3988,7 @@
       const swapFor = other && other.split(', ').map((n) => cr.get('used:' + d + '|' + n)).find(Boolean);
       if (plan.rest || !(w >= 1 && w <= 12)) st.textContent = '';
       else if (need && done.length >= need) { st.textContent = 'Done ✓'; st.className = 'ag-st ft-good'; row.classList.add('ag-done'); }
+      else if (d === ds && plan.lift && !done.includes('lift') && inProg.has(WL_PLAN[plan.lift].name)) { st.textContent = 'In progress'; st.classList.add('ag-todo'); }
       else if (done.length) st.textContent = 'Part done';
       else if (other) { st.textContent = 'Did ' + other; st.classList.add(swapFor ? 'ft-good' : 'ag-other'); }
       else if (loading && d <= ds) st.textContent = '…';
@@ -3307,6 +3998,7 @@
     }
     if (planned && !loading) { const c = mk('span', 'ag-count' + (doneN >= planned ? ' ft-good' : ''), doneN + ' of ' + planned + ' done'); head.append(c); }
     setLive('log-workout', todayLive);
+    window.bcTiles.pips('log-workout', liftPips);
   });
 
   // ---------- Goal progress ----------
@@ -3316,11 +4008,18 @@
     runKm: (d) => { try { const p = planFor(d); const w = wlWeek(d); return p && p.run && w >= 1 && w <= 12 ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0; } catch (e) { return 0; } },
     // For the weekly check-in (app/coach.js): the plan week (1 to 12), and what was planned on a day and whether the lift was logged.
     week: (d) => wlWeek(d),
+    // A planned lighter week (4 and 8) or the test week (12), and the estimated 1-rep max the bench plan asks for that week.
+    light: (d) => [4, 8, 12].includes(wlWeek(d)),
+    bench: (d) => {
+      const b = WL_BENCH[wlWeek(d) - 1];
+      const e = (m) => (m ? Number(m[2]) * (m[1] === '1' ? 1 : 1 + Number(m[1]) / 30) : null);
+      return b ? { 'Bench press': e(/^(\d+) × ([\d.]+) kg/.exec(b[0])), 'Paused bench press': e(/× (\d+) @ ([\d.]+) kg/.exec(b[2])) } : {};
+    },
     plan: (d) => {
       const w = wlWeek(d);
       if (!(w >= 1 && w <= 12)) return null;
       const p = planFor(d) || {};
-      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
+      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', opt: !p.run && hasOpt(p), runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
     },
   };
   let goalsGrown = false;
@@ -3330,10 +4029,11 @@
     const why = document.getElementById('gp-why');
     if (why) {
       const left = Math.round((tParse('2027-02-28') - tParse(todayStr())) / DAY);
-      const t = 'Abs, a sub-4 marathon and a 140 kg bench again. ' + (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left in this block.' : left === 0 ? 'Last day of the block: test day.' : 'This block is done.');
+      const t = (left > 0 ? left + (left === 1 ? ' day' : ' days') + ' left in this block.' : left === 0 ? 'Last day of the block: test day.' : 'This block is done.');
       if (why.textContent !== t) why.textContent = t;
       const bw = wlWeek(todayStr());
-      setLive('plan', bw >= 1 && bw <= 12 ? 'Week ' + bw + ' of 12' + ([4, 8].includes(bw) ? ', lighter week' : bw === 12 ? ', test week' : '') : '');
+      window.bcTiles.weeks('plan', bw <= 12 ? bw : 0, 12);
+      setLive('plan', bw >= 1 && bw <= 12 ? 'Week ' + bw + ' of 12' + ([4, 8].includes(bw) ? ', lighter' : bw === 12 ? ', test' : '') : '');
     }
     // The first time real numbers arrive, let the bars fill up once.
     if (!goalsGrown && firstRow('bench_summary').row) { goalsGrown = true; requestAnimationFrame(() => { if (!reduceMotion()) box.querySelectorAll('.gp-fill').forEach((f) => f.classList.add('gp-anim')); }); }
@@ -3367,11 +4067,11 @@
     if (B.row && isFinite(Number(B.row.recent_e1rm_kg))) {
       const e = Number(B.row.recent_e1rm_kg);
       const g = Number(B.row.goal_kg);
-      bar('Bench 1-rep max', '#D6336C', (e / g) * 100, [fmtKg(e), ' / ' + fmtKg(g) + ' kg'],
+      bar('Bench 1-rep max', 'var(--c-bench)', (e / g) * 100, [fmtKg(e), ' / ' + fmtKg(g) + ' kg'],
         'Estimated from ' + String(B.row.recent_set || '').replace(/^(\d+)x([\d.]+)kg$/, '$1 × $2 kg') + ' on ' + asDay(B.row.recent_date) + '.',
         g - e > 0 ? { text: fmtKg(g - e) + ' kg to go' } : { text: 'Goal reached', st: 'ok' });
       setLive('lifts', 'Bench ' + fmtKg(e) + ' of ' + fmtKg(g) + ' kg');
-    } else bar('Bench 1-rep max', '#D6336C', 0, '—', B.st === 'loading' ? 'Loading…' : '');
+    } else bar('Bench 1-rep max', 'var(--c-bench)', 0, '—', B.st === 'loading' ? 'Loading…' : '');
     // Running this week
     const ds = todayStr();
     const t = tParse(ds);
@@ -3392,14 +4092,15 @@
     const extraKm = weekRuns.filter(isOpt).reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
     const extra = extraKm > 0 ? ' Plus ' + fmtKg(extraKm) + ' km optional.' : '';
     const done = runs.reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
-    if (R.status === 'loading') bar('Running this week', '#1C7ED6', 0, '—', 'Loading…');
+    if (R.status === 'loading') bar('Running this week', 'var(--c-run)', 0, '—', 'Loading…');
     else if (target > 0) {
-      bar('Running this week', '#1C7ED6', (done / target) * 100, [fmtKg(done), ' / ' + fmtKg(target) + ' km'],
+      bar('Running this week', 'var(--c-run)', (done / target) * 100, [fmtKg(done), ' / ' + fmtKg(target) + ' km'],
         runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far.' + (done >= target ? '' : ' ' + fmtKg(target - done) + ' km left in the plan.') + extra,
         done >= target ? { text: 'Week done', st: 'ok' } : byNow - done > 0.5 ? { text: fmtKg(byNow - done) + ' km behind', st: 'warn' } : { text: 'On track', st: 'ok' },
         (byNow / target) * 100);
+      window.bcTiles.ring('log-run', done / target);
       setLive('log-run', done >= target ? 'Week done: ' + fmtKg(done) + ' km ✓' : fmtKg(target - done) + ' km left this week');
-    } else { bar('Running this week', '#1C7ED6', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); }
+    } else { bar('Running this week', 'var(--c-run)', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); window.bcTiles.ring('log-run', null); }
     // Cut
     const N = firstRow('bw_now');
     if (N.row && isFinite(Number(N.row.current_kg)) && isFinite(Number(N.row.target_start_kg))) {
@@ -3413,11 +4114,11 @@
       const stale = N.row.basis === 'avg7' && ageD > 7;
       const chip = stale ? { text: 'No weigh-in for ' + ageD + ' days', st: 'warn' } : todayStr() > String(N.row.target_end_date || '9999') ? (cur <= end + 0.5 ? { text: 'Goal reached', st: 'ok' } : { text: 'Block finished', st: '' })
         : gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
-      bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', '#0B9A6E', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
-        (tNow == null || todayStr() > String(N.row.target_end_date || '9999') ? (todayStr() > String(N.row.target_end_date || '9999') ? 'The block ended on 28 Feb.' : '') : 'On-pace weight for ' + (String(N.row.current_date) === todayStr() ? 'today' : asDay(N.row.current_date) + ' (your latest average)') + ': ' + fmtKg(tNow) + ' kg.'),
+      bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', 'var(--c-bw)', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
+        (tNow == null || todayStr() > String(N.row.target_end_date || '9999') ? (todayStr() > String(N.row.target_end_date || '9999') ? 'The block ended on 28 Feb.' : '') : 'On pace ' + (String(N.row.current_date) === todayStr() ? 'today' : 'on ' + asDay(N.row.current_date)) + ' would be ' + fmtKg(tNow) + ' kg.'),
         chip, tNow == null ? null : ((start - tNow) / (start - end)) * 100);
-      setLive('bodyweight', fmtKg(cur) + ' kg' + (chip ? ' · ' + chip.text.toLowerCase() : ''));
-    } else bar('Cut', '#0B9A6E', 0, '—', N.st === 'loading' ? 'Loading…' : '');
+      setLive('bodyweight', fmtKg(cur) + ' kg' + (stale ? ' · ' + ageD + ' days old' : chip ? ' · ' + chip.text.toLowerCase() : ''));
+    } else bar('Cut', 'var(--c-bw)', 0, '—', N.st === 'loading' ? 'Loading…' : '');
   });
 
   // ---------- Export ----------
@@ -3435,6 +4136,8 @@
         exported: new Date().toISOString(),
         workouts_logged_in_tracker: w.map((x) => Object.assign({}, x, { exercises: asList(x.exercises) })).sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)),
         runs_logged_in_tracker: rl.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), runs_all_including_strava: r, weighins: b.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), exercise_swaps: s,
+        body_measurements: ((dash.data('body') || {}).data || []),
+        app_settings: ((dash.data('settings') || {}).data || []),
         food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []), meal_templates: ((dash.data('meals') || {}).data || []),
       }, null, 2);
       return { filename: 'fitness-tracker-' + stamp + '.json', data };
@@ -3470,7 +4173,7 @@
 
   dash.draw('plan-week', (el) => {
     const w = curBlockWeek();
-    el.textContent = 'Cut, run, bench: Monday 7 Dec 2026 to Sunday 28 Feb 2027. ' + (w >= 1 && w <= 12 ? 'You are in ' + weekLabel(w).toLowerCase() + ' of 12.' : w < 1 ? 'Starts Monday 7 December.' : 'This block has finished.');
+    el.textContent = '7 Dec 2026 to 28 Feb 2027. ' + (w >= 1 && w <= 12 ? weekLabel(w) + ' of 12.' : w < 1 ? 'Not started yet.' : 'Finished.');
   });
 
   dash.draw('plan-next', (box) => {
@@ -3528,10 +4231,11 @@
       det.append(sum);
       if (p.lift && WL_PLAN[p.lift]) {
         const ul = mk('ul', 'plan-ex');
+        const day = new Date(WL_START + ((w - 1) * 7 + ((dow + 6) % 7)) * DAY).toISOString().slice(0, 10);
         wlFresh(p.lift).forEach((ex) => {
           const li = mk('li');
           li.append(mk('b', '', ex.name));
-          const tg = wlTarget(ex.code, new Date(WL_START + (w - 1) * 7 * DAY).toISOString().slice(0, 10));
+          const tg = wlShow(ex, day, '', window.bcGym.gymOf(day));
           if (tg) li.append(document.createTextNode(': ' + tg));
           if (ex.orig) li.append(mk('div', 'ft-label', 'Swapped in for ' + ex.orig));
           ul.append(li);
@@ -3585,16 +4289,16 @@
   });
 
   // ---------- Consistency heatmap (Calendar page) ----------
-  // The last 16 weeks, a square per day: orange lifted, blue ran, both split, a red edge when a planned session was missed.
+  // The last 16 weeks, a square per day: clay lifted, slate ran, both split, a red edge when a planned session was missed.
   // The streak counts days in a row with nothing missed (rest days count), back from yesterday, plus today once it's done.
-  const HM_WEEKS = 16;
   dash.draw('cal-heat', (el) => {
-    const { runs, loading, liftDone, liftNames } = daysDone();
+    const dd = daysDone();
+    const { runs, loading, liftDone, liftNames } = dd;
     el.replaceChildren();
     if (loading) { el.append(mk('p', 'ft-note', 'Loading…')); return; }
     const ds = todayStr();
     const t0 = tParse(ds);
-    const mon0 = t0 - ((new Date(t0).getUTCDay() + 6) % 7) * DAY - (HM_WEEKS - 1) * 7 * DAY;
+    const mon0 = hmStart();
     const dayInfo = (d) => {
       const lift = liftNames.has(d);
       const run = runs.has(d);
@@ -3615,7 +4319,7 @@
       if (x.missed) break;
       streak += 1;
     }
-    let trained = 0; let missedN = 0; let fullWeeks = 0; let weeksIn = 0;
+    const trained = daysTrained(dd); let missedN = 0; let fullWeeks = 0; let weeksIn = 0;
     const grid = mk('div', 'hm-grid');
     grid.style.gridTemplateColumns = '14px repeat(' + HM_WEEKS + ', minmax(0, 1fr))';
     let lastLab = -9;
@@ -3634,7 +4338,6 @@
         if (d > ds) { c.classList.add('hm-future'); grid.append(c); continue; }
         const x = dayInfo(d);
         if (x.lift && x.run) c.classList.add('hm-both'); else if (x.lift) c.classList.add('hm-lift'); else if (x.run) c.classList.add('hm-run');
-        if (x.lift || x.run) trained += 1;
         if (x.missed && d < ds) { c.classList.add('hm-miss'); missedN += 1; weekMiss = true; }
         if (x.plan && (x.plan.lift || x.plan.run)) weekPlanned = true;
         if (d === ds) c.classList.add('hm-today');
@@ -3680,13 +4383,15 @@
       } else if (recent.includes(best)) card.append(mk('span', 'be-sub be-new', 'Set in the last 4 weeks'));
       grid.append(card);
     });
-    el.append(grid, mk('p', 'ft-note', 'Worked out from each run\'s average pace, using runs at least that long. A faster stretch inside a longer run won\'t show, as Strava splits aren\'t logged here.'));
+    const how = mk('details', 'ft-details ft-how');
+    how.append(mk('summary', '', 'How this works'), mk('p', '', 'Your average pace on any run at least that long. A faster stretch inside a longer run won\'t show.'));
+    el.append(grid, how);
   });
 
   // ---------- Calendar ----------
-  // Same colours as the rest of the app: lifts orange, runs blue.
-  const CAL_LIFT = '#E8590C';
-  const CAL_RUN = '#1C7ED6';
+  // Same colours as the rest of the app: lifts clay, runs slate.
+  const CAL_LIFT = 'var(--c-lift)';
+  const CAL_RUN = 'var(--c-run)';
   document.querySelectorAll('[data-sw="cal-lift"]').forEach((s) => { s.style.background = CAL_LIFT; });
   document.querySelectorAll('[data-sw="cal-run"]').forEach((s) => { s.style.borderColor = CAL_RUN; });
   const calFmtSet = (r) => {
@@ -3825,7 +4530,7 @@
       };
       prev.addEventListener('click', () => { calState.month = calShift(calState.month, -1); calState.picked = true; render(); });
       next.addEventListener('click', () => { calState.month = calShift(calState.month, 1); calState.picked = true; render(); });
-      todayB.addEventListener('click', () => { calState.sel = todayStr(); calState.month = calState.sel.slice(0, 7); calState.picked = true; render(); });
+      todayB.addEventListener('click', () => { calState.picked = false; render(); });
       render();
       return { render };
     },
@@ -3843,9 +4548,7 @@
 <script src="app/sync.js"></script>
 <script>
   window.baseCamp.start();
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  }
 </script>
+<script src="app/update.js"></script>
 </body>
 </html>

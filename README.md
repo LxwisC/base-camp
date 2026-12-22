@@ -20,6 +20,6 @@ With `app/config.js` filled in (Supabase project URL and anon key), the home pag
 - `app/sync.js`, `app/config.js`: sync to Supabase.
 - `supabase/schema.sql`: database setup for sync.
 - `app/theme.css`: colours, fonts and spacing, light and dark. `app/polish.css`, `app/layout.css` and `app/clean.css` load after it, in that order, and hold the later visual passes.
-- `sw.js`: offline support. Bump `VERSION` in it whenever a file changes.
+- `sw.js`: opens the app from the copy saved on the phone, online or off. **Bump `VERSION` in it whenever a file changes**, or phones won't get the change. `app/update.js` checks for a new version and shows the "Tap to refresh" bar.
 - `vendor/d3.min.js`: d3 v7 for the charts (ISC licence, see `vendor/d3-LICENSE`).
 - `vendor/supabase.js`: supabase-js 2.120.1 (MIT licence, see `vendor/supabase-LICENSE`).

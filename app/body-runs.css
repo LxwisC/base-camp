@@ -1,0 +1,21 @@
+/* Weigh-in, waist, run editing and run notes. */
+.br-form { flex-wrap: nowrap; gap: 10px; }
+.br-form .ft-field { flex: 1 1 0; min-width: 0; }
+.br-form .ft-input { width: 100%; box-sizing: border-box; }
+.br-form .ft-btn { flex: none; min-height: 44px; }
+#waist-form { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; margin-top: 10px; }
+.br-editing { flex: 1 0 100%; grid-column: 1 / -1; margin: 0; font-weight: 600; font-size: 15px; }
+.wl-ghost.br-cancel, .br-say .wl-ghost, .br-gone .wl-ghost, #waist-add { min-height: 44px; }
+#run-form > .br-cancel, #waist-form > .br-cancel { grid-column: 1 / -1; justify-self: center; }
+#waist-add { margin-top: 10px; }
+.br-say .ft-msg { margin-top: 10px; font-size: 14px; }
+/* With an Undo, these look the same as the Undo bars in the logger and Food (app/food.css). */
+.br-say .ft-msg:has(.wl-ghost) { color: var(--color-fg); }
+.br-gone .wl-last { font-size: 14px; color: var(--color-fg); }
+.br-say .ft-note { margin-top: 4px; font-size: 14px; }
+.br-due { margin-left: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--color-warn); background: color-mix(in srgb, var(--color-warn) 12%, transparent); }
+.br-gone { align-items: center; }
+/* The hidden attribute wins over the display rules above and the shared button styles. */
+.br-form[hidden], #waist-form[hidden], .br-editing[hidden], .br-cancel[hidden], .br-due[hidden], #waist-add[hidden] { display: none; }
+.br-form .ft-field:first-of-type { flex-grow: 1.3; }
+#waist-list .ft-chart { min-height: 0; }

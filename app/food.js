@@ -541,6 +541,7 @@
         await put('food_log', id, doc);
         ids.push(id);
       }
+      st.flash = '';
       st.undo = { ids, day: ds, text: 'Added ' + t.name + ' to ' + MEAL_NAME[meal].toLowerCase() + ' (' + fmtInt(tplTotal(t).kcal || 0) + ' kcal).', until: Date.now() + 8000 };
     } catch (x) {
       st.undo = null;
@@ -676,7 +677,7 @@
       acts.append(del);
     }
     box.append(msg, acts);
-    box.append(mk('p', 'ft-note', 'Using a template adds each food as its own entry, so you can still change one on the day. Changing the template doesn\u2019t change days you\u2019ve already logged.'));
+    box.append(mk('p', 'ft-note', 'Changes here don\u2019t touch days you\u2019ve already logged.'));
     return box;
   };
 
@@ -1147,7 +1148,7 @@
     }));
     head.append(mk('span', 'fd-head-t', R.id ? 'Edit recipe' : 'New recipe'));
     box.append(head);
-    box.append(mk('p', 'ft-note', 'Add each ingredient with how much went in. Base Camp works out the calories per serving (or per 100 g if you weigh the cooked dish).'));
+    box.append(mk('p', 'ft-note', 'Add each ingredient and how much went in. Calories come out per serving, or per 100 g if you weigh the cooked dish.'));
     const form = mk('div', 'ft-form');
     const nl = mk('label', 'ft-field ft-grow', 'Recipe name');
     const nm = mk('input', 'ft-input'); nm.value = R.name; nm.placeholder = 'e.g. Chicken pasta bake'; nm.addEventListener('input', () => { R.name = nm.value; R.dirty = true; });
@@ -1244,8 +1245,12 @@
       sc.append(mk('p', 'ft-note', cs.learned ? 'Your maintenance is about ' + fmtInt(Math.round(cs.maint / 10) * 10) + ' kcal (' + cs.conf.toLowerCase() + ' confidence). ' + (cs.why || '') : 'Still learning your maintenance' + (cs.need ? ': it needs ' + cs.need + ' in the last 3–4 weeks' : '') + '. Until then it uses your starting target below.'));
       box.append(sc);
     }
-    box.append(mk('p', 'ft-note', 'With the smart target on, your calories start at the number below and then adjust each Monday from your weigh-ins and food log, by up to 150 kcal a week, to keep you at the pace you pick. Once it has learned your maintenance, a new pace takes effect from the next Monday. On run days the target goes up by the calories per km below, using your logged run or, until you log it, the planned one. Carbs get whatever calories protein and fat leave, so they go up on run days too.'));
-    const form = mk('form', 'ft-form');
+    const how = mk('details', 'ft-details ft-how');
+    how.append(mk('summary', '', 'How this works'),
+      mk('p', '', 'The smart target starts at the number below. Each Monday it moves by up to 150 kcal, based on your weigh-ins and food log, to hold the pace you pick.'),
+      mk('p', '', 'A run adds the calories per km below, using the logged run, or the planned one until you log it. Protein and fat stay put; carbs take the rest.'));
+    box.append(how);
+    const form = mk('form', 'ft-form fd-tform');
     const f = (label, name, val) => { const l = mk('label', 'ft-field', label); const i = mk('input', 'ft-input ft-input-kg'); i.name = name; i.inputMode = 'decimal'; i.value = String(val); l.append(i); return l; };
     const smartOn = s.smart !== false;
     const sl = mk('label', 'ft-field fd-check');
@@ -1309,9 +1314,10 @@
     const list = entriesFor(ds);
     const k = totalOf(list).kcal || 0;
     const tg = targetFor(ds).kcal;
-    const txt = list.length ? (k > tg ? fmtInt(k - tg) + ' kcal over today' : fmtInt(tg - k) + ' kcal left today') : 'Calories and macros, scan barcodes';
+    const txt = !(tg > 0) ? 'Calories and macros' : k > tg ? fmtInt(k - tg) + ' kcal over' : fmtInt(tg - k) + ' kcal left';
     if (el.textContent !== txt) el.textContent = txt;
-    el.classList.toggle('ft-live', list.length > 0);
+    el.classList.toggle('ft-live', tg > 0);
+    window.bcTiles.ring('food', tg > 0 ? k / tg : null);
   };
   window.dash.onData(() => {
     tileSub();

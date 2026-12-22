@@ -20,16 +20,25 @@
     foods: 'foods',
     nutrition: 'nutrition',
     meals: 'meals',
+    body: 'body',
+    settings: 'settings',
   };
   // food_log: what was eaten (one doc per entry); foods: saved and custom foods and recipes;
   // nutrition: settings such as the calorie target; meals: meal templates (named groups of foods).
-  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals'];
+  const COLLECTIONS = ['workouts', 'runs', 'weighins', 'swaps', 'food_log', 'foods', 'nutrition', 'meals', 'settings', 'body'];
 
   // ---------- Storage ----------
   const lsGet = (k, fallback) => {
     try { const v = localStorage.getItem(LS_PREFIX + k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
   };
-  const lsSet = (k, v) => { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); };
+  const isFull = (e) => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22);
+  const FULL = "Base Camp's storage on this phone is full.";
+  // app/update.js shows a notice when it hears this. background: nobody pressed Save, so it's only said once.
+  const tellFull = (e, background) => { if (e && e.message === FULL) window.dispatchEvent(new CustomEvent('bc:full', { detail: { background } })); };
+  const lsSet = (k, v) => {
+    try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); }
+    catch (e) { throw isFull(e) ? new Error(FULL) : e; }
+  };
   const lsDel = (k) => { try { localStorage.removeItem(LS_PREFIX + k); } catch (e) { /* ignore */ } };
 
   const store = {};
@@ -143,7 +152,7 @@
   dash.params = () => ({});
   dash.setParams = () => {};
   dash.resetParams = () => {};
-  dash.refresh = () => {};
+  dash.refresh = () => changed();
   dash.setLink = (name) => {
     const h = '#' + encodeURIComponent(name);
     if (location.hash !== h) location.hash = h;
@@ -249,7 +258,7 @@
   };
   const saveColl = (coll) => {
     try { lsSet('store.' + coll, store[coll]); }
-    catch (e) { throw new Error('Could not save on this phone: ' + (e && e.message || e)); }
+    catch (e) { tellFull(e); throw e && e.message === FULL ? e : new Error('Could not save on this phone: ' + (e && e.message || e)); }
   };
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const deepMerge = (a, b) => {
@@ -322,12 +331,15 @@
     // A collection the file doesn't have at all (such as food in a backup made before the food page) is kept as it is.
     COLLECTIONS.forEach((c) => { const has = obj.store && Object.prototype.hasOwnProperty.call(obj.store, c); const v = has ? obj.store[c] : store[c]; nextStore[c] = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
     const old = backup();
+    const keys = Object.keys(FILE_SETS).map((id) => 'file.' + id).concat(COLLECTIONS.map((c) => 'store.' + c));
+    const raw = keys.map((k) => localStorage.getItem(LS_PREFIX + k));
     try {
       Object.keys(nextFiles).forEach((id) => { if (nextFiles[id] == null) lsDel('file.' + id); else lsSet('file.' + id, nextFiles[id]); });
       COLLECTIONS.forEach((c) => lsSet('store.' + c, nextStore[c]));
     } catch (e) {
-      Object.keys(FILE_SETS).forEach((id) => { if (old.files[id] == null) lsDel('file.' + id); else lsSet('file.' + id, old.files[id]); });
-      COLLECTIONS.forEach((c) => lsSet('store.' + c, old.store[c]));
+      // Clear the part-written copy first, so there is always room to put the old one back exactly as it was.
+      keys.forEach(lsDel);
+      keys.forEach((k, i) => { if (raw[i] != null) localStorage.setItem(LS_PREFIX + k, raw[i]); });
       throw new Error('Not enough room on this phone to restore that backup.');
     }
     Object.assign(files, nextFiles);
@@ -346,13 +358,32 @@
     Object.keys(FILE_SETS).forEach((id) => { if (files[id] != null) out.push({ coll: '_file', id, data: { text: files[id] } }); });
     return out;
   };
+  // The same data gives the same text whatever order its keys are in (the server reorders them).
+  const canon = (v) => (Array.isArray(v) ? '[' + v.map(canon).join() + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join() + '}' : String(JSON.stringify(v)));
+  const fileText = (r) => (r.deleted || !r.data ? null : String(r.data.text == null ? '' : r.data.text));
+  const sameAsSaved = (r) => {
+    if (r.coll === '_file') return fileText(r) === (files[r.id] == null ? null : files[r.id]);
+    if (!COLLECTIONS.includes(r.coll)) return true;
+    const cur = store[r.coll][r.id];
+    return r.deleted || r.data == null ? cur === undefined : cur !== undefined && canon(cur) === canon(r.data);
+  };
   // Changes from the server: [{coll, id, data, deleted}]. Saved without being sent back.
-  const applyRemote = (rows) => {
+  // Rows that match what's saved are skipped, so a check that finds nothing new doesn't redraw the page.
+  const applyRemote = (all) => {
+    // A row that changed while the pages were being read can come twice: the last one counts.
+    const latest = new Map();
+    all.forEach((r) => latest.set(r.coll + '/' + r.id, r));
+    // A device still on an older version drops the gym from a workout it saves, so the one saved here is kept.
+    const keepGym = (r) => { const cur = r.coll === 'workouts' && !r.deleted && r.data && !r.data.gym && store.workouts[r.id]; return cur && cur.gym ? Object.assign({}, r, { data: Object.assign({}, r.data, { gym: cur.gym }) }) : r; };
+    const rows = [...latest.values()].map(keepGym).filter((r) => !sameAsSaved(r));
     const touched = new Set();
+    const oldStore = {};
+    const oldFiles = Object.assign({}, files);
+    rows.forEach((r) => { if (r.coll !== '_file' && !oldStore[r.coll]) oldStore[r.coll] = Object.assign({}, store[r.coll]); });
     rows.forEach((r) => {
       if (r.coll === '_file') {
         if (!(r.id in FILE_SETS)) return;
-        files[r.id] = r.deleted || !r.data ? null : String(r.data.text == null ? '' : r.data.text);
+        files[r.id] = fileText(r);
         touched.add('file.' + r.id);
       } else if (COLLECTIONS.includes(r.coll)) {
         if (r.deleted || r.data == null) delete store[r.coll][r.id]; else store[r.coll][r.id] = r.data;
@@ -360,11 +391,16 @@
       }
     });
     if (!touched.size) return 0;
+    let failed = null;
     touched.forEach((k) => {
-      if (k.startsWith('file.')) { const id = k.slice(5); if (files[id] == null) lsDel(k); else lsSet(k, files[id]); }
-      else lsSet(k, store[k.slice(6)]);
+      const id = k.startsWith('file.') ? k.slice(5) : null;
+      const c = k.slice(6);
+      try { if (id && files[id] == null) lsDel(k); else lsSet(k, id ? files[id] : store[c]); }
+      // Not saved, so put it back as it was: the next sync then sees it as still missing and tries again.
+      catch (e) { failed = e; if (id) files[id] = oldFiles[id]; else store[c] = oldStore[c]; }
     });
     changed();
+    if (failed) { tellFull(failed, true); throw failed; }
     return rows.length;
   };
   const counts = () => ({
