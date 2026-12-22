@@ -18,19 +18,17 @@
   /* The page's own colour: --accent for lines and text, --accent-fill under white text, --accent-2 for a second series. */
   --accent: var(--pine-ink); --accent-fill: var(--pine); --accent-2: var(--ochre-ink);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --clay: #853b23; --clay-ink: #d0865f;
-    --slate: #385265; --slate-ink: #93b3c9;
-    --moss: #4b5629; --moss-ink: #b0ba74;
-    --heather: #594661; --heather-ink: #c0a3c7;
-    --pine: #2a5041; --pine-ink: #86ba9f;
-    --loch: #2c5559; --loch-ink: #86b9bb;
-    --madder: #70343f; --madder-ink: #c4807c;
-    --ochre: #6b4c18; --ochre-ink: #d6aa5c;
-    --bark: #4a3a2e; --bark-ink: #c8ab91;
-    --cat-1: #cf7550; --cat-2: #6f9dbd; --cat-3: #dcb765; --cat-4: #6f9f78; --cat-5: #b795bf; --cat-6: #96775f;
-  }
+:root:where([data-theme="dark"]) {
+  --clay: #853b23; --clay-ink: #d0865f;
+  --slate: #385265; --slate-ink: #93b3c9;
+  --moss: #4b5629; --moss-ink: #b0ba74;
+  --heather: #594661; --heather-ink: #c0a3c7;
+  --pine: #2a5041; --pine-ink: #86ba9f;
+  --loch: #2c5559; --loch-ink: #86b9bb;
+  --madder: #70343f; --madder-ink: #c4807c;
+  --ochre: #6b4c18; --ochre-ink: #d6aa5c;
+  --bark: #4a3a2e; --bark-ink: #c8ab91;
+  --cat-1: #cf7550; --cat-2: #6f9dbd; --cat-3: #dcb765; --cat-4: #6f9f78; --cat-5: #b795bf; --cat-6: #96775f;
 }
 .t-workout { --t1: var(--clay); } #log-workout { --accent: var(--clay-ink); --accent-fill: var(--clay); --accent-2: var(--slate-ink); }
 .t-run { --t1: var(--slate); } #log-run { --accent: var(--slate-ink); --accent-fill: var(--slate); --accent-2: var(--ochre-ink); }
