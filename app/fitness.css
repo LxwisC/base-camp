@@ -1,0 +1,20 @@
+/* Fitness and freshness: the row on Goals, the link on Runs, and the page. */
+#fitness { --accent: var(--pine-ink); --accent-fill: var(--pine); --accent-2: var(--ochre-ink); --ridge-x: -330px; }
+
+.fit-row { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 60px; margin: 24px 0 8px; padding: 11px 40px 11px 14px; border: 1px solid var(--color-border-line); border-radius: var(--r-card); background: var(--color-panel); color: var(--color-fg); font: inherit; text-align: left; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.fit-row::after { content: ''; position: absolute; right: 17px; top: 50%; width: 8px; height: 8px; border: solid var(--color-fg-muted); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+.fit-row:active { background: color-mix(in srgb, var(--color-fg) 6%, var(--color-panel)); }
+.fit-row-t { font-size: 15px; font-weight: 600; }
+.fit-row-s { font-size: 13.5px; color: var(--color-fg-muted); }
+
+.fit-word { margin: 2px 0 0; font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.fit-line { margin: 4px 0 0; font-size: 16px; line-height: 1.4; }
+.fit-nums { margin: 6px 0 0; font-size: 14px; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+#fit-range-box { margin: 20px 0 0; }
+#fit-range-box[hidden], #fit-lines[hidden], #fit-bars[hidden] { display: none; }
+#fit-range { min-height: 44px; }
+#fitness .ft-chart { min-height: 0; }
+.fit-sw-fit { border-top: 3px solid var(--accent); }
+.fit-sw-fat { border-top: 2px dashed var(--accent-2); }
+.fit-sw-lift { background: var(--c-lift); }
+.fit-sw-run { background: var(--c-run); }

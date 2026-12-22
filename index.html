@@ -20,6 +20,9 @@
 <script src="app/runtime.js"></script>
 <script src="app/gym.js"></script>
 <script src="app/tiles.js"></script>
+<script src="app/effort.js"></script>
+<script src="app/routes.js"></script>
+<script src="app/exercise.js"></script>
 </head>
 <body>
 <div id="dash-root">
@@ -329,6 +332,11 @@
 <link rel="stylesheet" href="app/logger.css">
 <link rel="stylesheet" href="app/gym.css">
 <link rel="stylesheet" href="app/body-runs.css">
+<link rel="stylesheet" href="app/effort.css">
+<link rel="stylesheet" href="app/routes.css">
+<link rel="stylesheet" href="app/exercise.css">
+<link rel="stylesheet" href="app/fitness.css">
+<link rel="stylesheet" href="app/trail.css">
 <link rel="stylesheet" href="app/earth.css">
 <div class="bc-splash" id="bc-splash" aria-hidden="true">
   <p class="bc-splash-t">Base Camp</p>
@@ -505,7 +513,9 @@
     <section class="ft-section" id="goals">
       <h2>Goal progress</h2>
       <p class="gp-why" id="gp-why">&nbsp;</p>
+      <div class="tr" data-draw="trail" data-source="session_log all_runs lift_best bw_avg7 bw_now bench_summary"></div>
       <div class="gp" data-draw="goals" data-source="bench_summary bw_now all_runs"></div>
+      <button type="button" class="fit-row" data-go="fitness" data-draw="fitness-row" data-source="lifts workouts runs run_log"></button>
     </section>
     </div>
     <div class="bc-pane bc-pane-home" id="pane-home" role="tabpanel" aria-label="Home">
@@ -612,11 +622,16 @@
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
       <label class="ft-field">Distance (km)<input class="ft-input ft-input-kg" type="text" name="km" inputmode="decimal" autocomplete="off" placeholder="5.00" required></label>
       <label class="ft-field">Time<input class="ft-input ft-input-kg" type="text" name="time" inputmode="numeric" autocomplete="off" placeholder="27:51" required></label>
+      <div class="rt-field">
+        <label class="ft-field">Route (optional)<input class="ft-input" type="text" name="route" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>
+        <div class="rt-chips" role="group" aria-label="Routes used before" data-draw="route-chips" data-source="all_runs"></div>
+      </div>
       <label class="ft-field ft-grow">Notes<input class="ft-input" type="text" name="notes" placeholder="How it felt"></label>
       <button class="ft-btn" type="submit">Save run</button>
       <button class="wl-ghost br-cancel" type="button" hidden>Cancel</button>
     </form>
     <div class="br-say" id="run-say" role="status"></div>
+    <div class="ef-slot" id="run-effort"></div>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
   </section>
@@ -777,9 +792,16 @@
         <span class="ft-label">over <span data-draw="run-28n" data-source="runs_summary" data-field="last28_runs" data-row="0">—</span></span>
       </div>
     </div>
+    <button type="button" class="fit-row" data-go="fitness" data-draw="fitness-row" data-source="lifts workouts runs run_log"></button>
+
+    <h3 class="ft-sub" id="run-months-title">Months</h3>
+    <div id="run-months" data-draw="run-months" data-source="all_runs"></div>
 
     <h3 class="ft-sub" id="run-efforts-title">Best efforts</h3>
     <div class="be" id="run-efforts" data-draw="run-efforts" data-source="all_runs"></div>
+
+    <h3 class="ft-sub" id="run-routes-title" hidden>Routes</h3>
+    <div id="run-routes" data-draw="run-routes" data-source="all_runs"></div>
 
     <h3 class="ft-sub" id="run-distance-title">Distance per run (km)</h3>
     <div class="ft-chart ft-chart-sm dash-skeleton" id="run-distance-chart" data-draw="rundist" data-source="all_runs"></div>
@@ -825,6 +847,8 @@
         <span class="ft-label">Since <span data-draw="lb-first" data-source="lift_overview" data-field="first_date" data-row="0">—</span>, <span data-draw="lb-28" data-source="lift_overview" data-field="sessions_28d" data-row="0">—</span> in the last 4 weeks</span>
       </div>
     </div>
+
+    <select class="dash-select ex-open" id="ex-open" data-draw="ex-open" data-source="lift_best" aria-label="Open a lift's own page"></select>
 
     <h3 class="ft-sub" id="lift-chart-title">Lifts over time</h3>
     <div class="ft-ctrls">
@@ -899,6 +923,57 @@
       </ul>
     </details>
   </section>
+  <section class="ft-section ft-page" id="fitness" hidden>
+    <button type="button" class="ft-back" id="fitness-back">← Home</button>
+    <h2>Fitness and freshness</h2>
+    <div data-draw="fitness-now" data-source="lifts workouts runs run_log"></div>
+    <div id="fit-range-box">
+      <select class="dash-select" id="fit-range" aria-label="Time range for both charts">
+        <option value="56">8 weeks</option>
+        <option value="91" selected>3 months</option>
+        <option value="365">12 months</option>
+        <option value="all">All time</option>
+      </select>
+    </div>
+    <div id="fit-lines">
+      <h3 class="ft-sub">Fitness and fatigue</h3>
+      <ul class="ft-legend">
+        <li><span class="ft-sw fit-sw-fit"></span>Fitness</li>
+        <li><span class="ft-sw fit-sw-fat"></span>Fatigue</li>
+      </ul>
+      <div class="ft-chart" data-draw="fitness-chart" data-source="lifts workouts runs run_log"></div>
+    </div>
+    <div id="fit-bars">
+      <h3 class="ft-sub">Load per week</h3>
+      <ul class="ft-legend">
+        <li><span class="ft-sw ft-sw-sq fit-sw-lift"></span>Lifts</li>
+        <li><span class="ft-sw ft-sw-sq fit-sw-run"></span>Runs</li>
+      </ul>
+      <div class="ft-chart" data-draw="fitness-weeks" data-source="lifts workouts runs run_log"></div>
+    </div>
+    <details class="ft-details ft-how">
+      <summary>How this works</summary>
+      <p>Each session scores how hard it felt × minutes. Lifting minutes are estimated from your sets.</p>
+      <p>Sessions without a tap use a typical score, so those are guesses. They move towards your own scores as you tap more.</p>
+      <p>Fitness is your average load over about 6 weeks. Fatigue is about 1 week. Freshness is the gap between them, up to last night.</p>
+      <p>Fitness here means how much training you're used to. It doesn't measure strength or speed, and it can't see sleep, food or illness. It can't predict injury.</p>
+      <p id="fit-since"></p>
+    </details>
+  </section>
+
+  <section class="ft-section ft-page" id="exercise" hidden>
+    <button type="button" class="ft-back" id="exercise-back">← Home</button>
+    <h2 id="exercise-name">Exercise</h2>
+    <div class="ex-gym" id="ex-head" data-draw="ex-head" data-source="lift_best"></div>
+    <div class="ex-note" id="ex-note" data-draw="ex-note" data-source="exnotes"></div>
+    <div class="ft-cards" id="ex-prs" data-draw="ex-prs" data-source="lifts logged_sets"></div>
+    <div id="ex-chart-box" hidden>
+      <div class="ft-ctrls"><select class="dash-select" id="ex-metric" aria-label="Measure for the chart"></select></div>
+      <div class="ft-chart ft-chart-sm" id="ex-chart" data-draw="ex-chart" data-source="lift_best session_log"></div>
+    </div>
+    <div class="ex-list" id="ex-list" data-draw="ex-list" data-source="lifts logged_sets session_log"></div>
+  </section>
+
   <div class="ft-wipe" aria-hidden="true" hidden>
     <svg class="ft-wipe-i" data-t="t-workout" viewBox="0 0 24 24"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>
     <svg class="ft-wipe-i" data-t="t-run" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.2"/><path d="M4 17l5 1 .75-1.5"/><path d="M15 21v-4l-4-3 1-6"/><path d="M7 12V9l5-1 3 3 3 1"/></svg>
@@ -1179,6 +1254,8 @@
     if (px - w / 2 < f.m.left) t.attr('text-anchor', 'start').attr('x', f.m.left);
     return t;
   };
+  // For the pages kept in their own files (app/fitness.js).
+  window.bcChart = { frame, attachTip, valueLabel };
 
   // ---------- Bodyweight chart ----------
   document.querySelectorAll('#bw-range').forEach((sel) => {
@@ -1742,13 +1819,14 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ex) return;
         const gym = window.bcGym.isFree(ex) ? '' : window.bcGym.gymOf(r);
         const key = date + '|' + ex + '|' + gym;
-        if (!groups.has(key)) groups.set(key, { date, exercise: ex, gym, category: String(r.category || 'Other'), top_kg: null, top_reps: null, e1rm_kg: null, best_set: '', volume_kg: 0, sets: 0, missed_kg: null, max_reps: null });
+        if (!groups.has(key)) groups.set(key, { date, exercise: ex, gym, category: String(r.category || 'Other'), top_kg: null, top_reps: null, e1rm_kg: null, best_set: '', volume_kg: 0, sets: 0, missed_kg: null, max_reps: null, top_added: null });
         const g = groups.get(key);
         const w = Number(r.weight_kg);
         const reps = Number(r.reps);
         if (String(r.failed) === '1') { if (w > 0) g.missed_kg = Math.max(g.missed_kg || 0, w); return; }
         g.sets += 1;
         if (reps > 0) g.max_reps = Math.max(g.max_reps || 0, reps);
+        if (reps > 0 && Number(r.added_kg) > 0) g.top_added = Math.max(g.top_added || 0, Number(r.added_kg));
         if (!(w > 0) || !(reps > 0)) return;
         g.volume_kg += w * reps;
         if (g.top_kg == null || w > g.top_kg || (w === g.top_kg && reps > g.top_reps)) { g.top_kg = w; g.top_reps = reps; }
@@ -2000,6 +2078,8 @@
     e1rm: { key: 'e1rm_kg', name: 'Estimated 1-rep max', unit: ' kg' },
     top: { key: 'top_kg', name: 'Heaviest set', unit: ' kg' },
     volume: { key: 'volume_kg', name: 'Session volume', unit: ' kg' },
+    reps: { key: 'max_reps', name: 'Most reps', unit: ' reps' },
+    added: { key: 'top_added', name: 'Added weight', unit: ' kg' },
   };
   const drawLift = (C) => (el) => {
     const liftEx = C.ex;
@@ -2009,7 +2089,9 @@
     if (!chartState(el, st, every.length > 0, 'Pick a lift above.')) return;
     // Machine and cable lifts show one gym at a time: the current one, or the other if there's nothing here yet.
     let mine = every;
-    if (!window.bcGym.isFree(liftEx)) {
+    // The exercise page has its own switch, so there it's one gym and no buttons here.
+    if (C.only) mine = every.filter((r) => window.bcGym.isFree(liftEx) || r.gym === C.gym);
+    else if (!window.bcGym.isFree(liftEx)) {
       const GYMS = window.bcGym.GYMS;
       const now = window.bcGym.current();
       const has = Object.keys(GYMS).filter((g) => every.some((r) => r.gym === g));
@@ -2048,7 +2130,7 @@
       yFmt: isVol ? (d) => (d >= 1000 ? fmtKg(d / 1000) + 'k' : String(d)) : fmtKg,
       xDomain: [startT - 10 * DAY, endT + 10 * DAY],
       xFmt: timeFmt(startT, endT),
-      label: M.name + ' of ' + liftEx + ' for each session, best ' + fmtKg(hi) + ' kg.',
+      label: M.name + ' of ' + liftEx + ' for each session, best ' + fmtKg(hi) + M.unit + '.',
     });
     const { x, y, plot } = f;
     const line = d3.line().x((d) => x(d.t)).y((d) => y(d.v));
@@ -2059,12 +2141,13 @@
       .attr('cx', (d) => x(d.t)).attr('cy', (d) => y(d.v)).attr('r', 3).style('fill', C0)
       .style('stroke', 'var(--color-bg)').attr('stroke-width', 1);
     const best = pts.reduce((a, p) => (p.v > a.v ? p : a), pts[0]);
-    valueLabel(f, x(best.t), y(best.v) - 10, 'Best ' + (isVol ? d3.format(',')(best.v) : fmtKg(best.v)) + ' kg');
+    valueLabel(f, x(best.t), y(best.v) - 10, 'Best ' + (isVol ? d3.format(',')(best.v) : fmtKg(best.v)) + M.unit);
     attachTip(el, f, pts.map((d) => {
       const lines = [[fmtDay(new Date(d.t)), 'ft-tip-head']];
       if (d.e1rm_kg != null) lines.push(['Est. 1RM ' + fmtKg(d.e1rm_kg) + ' kg from ' + setTxt(d.best_set), '']);
-      lines.push(['Heaviest set ' + d.top_reps + ' × ' + fmtKg(d.top_kg) + ' kg', '']);
-      lines.push(['Volume ' + d3.format(',')(d.volume_kg) + ' kg over ' + d.sets + (d.sets === 1 ? ' set' : ' sets'), '']);
+      if (liftMetric === 'reps' || liftMetric === 'added') lines.push([M.name + ' ' + fmtKg(d.v) + (liftMetric === 'reps' ? '' : ' kg'), '']);
+      else if (d.top_kg != null) lines.push(['Heaviest set ' + d.top_reps + ' × ' + fmtKg(d.top_kg) + ' kg', '']);
+      if (d.volume_kg > 0) lines.push(['Volume ' + d3.format(',')(d.volume_kg) + ' kg over ' + d.sets + (d.sets === 1 ? ' set' : ' sets'), '']);
       const n = notes.get(d.date);
       if (n) lines.push([clip(n, 140), 'ft-tip-sub']);
       return { px: x(d.t), py: y(d.v), lines };
@@ -2172,7 +2255,7 @@
             const kg = s.kg == null || s.kg === '' ? null : Number(s.kg);
             const ok = kg != null && isFinite(kg) && kg > 0;
             const bw = BW_EX.includes(name);
-            out.push({ date, session: String(w.sessionName || w.session || ''), exercise: name, category: catOf(name), set: i + 1, reps, weight_kg: !bw && ok ? kg : null, added_kg: bw && ok ? kg : null, dropset: '0', failed: '0', note: '', gym, wid: String((w && w.id) || '') });
+            out.push({ date, session: String(w.sessionName || w.session || ''), exercise: name, category: catOf(name), set: i + 1, reps, weight_kg: !bw && ok ? kg : null, added_kg: bw && ok ? kg : null, dropset: '0', failed: '0', note: '', gym, wid: String((w && w.id) || ''), effort: window.bcEffort.of(w) || null });
           });
         });
       });
@@ -2190,7 +2273,7 @@
         if (s && s.date) rows.push({ key: String(s.date).slice(0, 10) + '_notes', date: String(s.date).slice(0, 10), session: String(s.session || ''), notes: String(s.notes || ''), source: 'iPhone Notes' });
       });
       (Array.isArray(workouts) ? workouts : []).forEach((w) => {
-        if (w && w.date) rows.push({ key: String(w.id || (String(w.date) + '_' + String(w.session))), date: String(w.date).slice(0, 10), session: String(w.sessionName || w.session || ''), notes: String(w.notes || ''), source: 'Logged here', partial: w.partial === true });
+        if (w && w.date) rows.push({ key: String(w.id || (String(w.date) + '_' + String(w.session))), date: String(w.date).slice(0, 10), session: String(w.sessionName || w.session || ''), notes: String(w.notes || ''), source: 'Logged here', partial: w.partial === true, effort: window.bcEffort.of(w) || null });
       });
       return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     },
@@ -2216,6 +2299,8 @@
   const WL_KNOWN = ['Bench press', 'Paused bench press', 'Incline dumbbell press', 'Dumbbell bench press', 'Machine chest press', 'Pec deck', 'Cable flies', 'Cable flies (low to high)', 'Cable flies (high to low)', 'Dips', 'Push ups', 'Pull ups', 'Lat pulldown', 'T-bar row', 'High T-bar row', 'Seated cable row', 'Machine row', 'Barbell row', 'Cable pullover', 'Face pulls', 'Rear delt flies', 'Machine shoulder press', 'Dumbbell shoulder press', 'Lateral raises', 'Seated lateral raises', 'Cable lateral raises', 'Front raises', 'Cable bicep curls', 'Incline dumbbell curls', 'Dumbbell curls', 'Hammer curls', 'Cable hammer curls', 'Preacher curls', 'Tricep pushdowns', 'Overhead tricep extension', 'Leg press', 'Hamstring curl', 'Leg extensions', 'Squat', 'Romanian deadlift', 'Standing calf raises', 'Hanging leg raises', 'Seated crunch'];
   const WL_DRAFT = 'ft-workout-draft-v1';
   const wl = { state: null, render: null, msg: null };
+  // Runs a change to a saved workout in the same queue as the logger's own saves, so neither overwrites the other.
+  window.bcWlRun = (fn) => { const p = (wl.q || Promise.resolve()).then(fn); wl.q = p.catch(() => {}); return p; };
   const wlWeek = (date) => Math.floor((tParse(date) - WL_START) / (7 * DAY)) + 1;
   const wlTarget = (code, date) => {
     if (code !== 'bench' && code !== 'paused') return code || '';
@@ -2619,6 +2704,8 @@
     if (there && there.notes && there.notes !== w.notes) w.notes = [there.notes, w.notes].filter(Boolean).join('\n');
     if (tid !== id) { w.date = own.date; w.session = own.session; w.sessionName = own.sessionName; }
     const full = { ...(there || {}), ...(own || {}), ...w };
+    // Two workouts combined: this one's effort score wins, or the other's if this has none.
+    if (there && window.bcEffort.of(there) && !window.bcEffort.of(own)) full.effort = there.effort;
     dirty.forEach((e) => { e.d = 0; });
     try {
       if (!own || tid !== (lid || id) || wlSig(full) !== wlSig(own)) await (await wlDocPath(tid)).set(full);
@@ -2790,6 +2877,7 @@
       actions.append(save, copy, reset);
       const msg = mk('p', 'ft-msg');
       msg.setAttribute('role', 'status');
+      const efSlot = mk('div', 'ef-slot');
       const gymBar = window.bcGym.bar({ state: () => wl.state, changed: () => { wlStore(); render(); if (!wl.state.editing) wlSoon(0); }, say: (t, bad) => say(t, bad) });
       // Shown while the form isn't for today: which workout this is, and the way back.
       const bar = mk('div', 'wl-bar');
@@ -2797,7 +2885,7 @@
       const barB = mk('button', 'ft-btn', 'Done');
       barB.type = 'button';
       bar.append(barT, barB);
-      el.append(bar, gymBar.el, top, exs, addRow, nl, actions, msg);
+      el.append(bar, gymBar.el, top, exs, addRow, nl, actions, msg, efSlot);
       const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('ft-warn', !!bad); msg.classList.toggle('ft-good', !bad); if (t) bcToast(msg, t, bad); };
       wl.msg = say;
 
@@ -2868,8 +2956,18 @@
           const head = mk('div', 'wl-ex-h');
           const t = mk('div');
           const nm = mk('div', 'wl-name');
-          nm.append(mk('span', 'wl-grip', '⠿'), document.createTextNode(ex.name));
-          t.append(nm);
+          // The name opens the lift's own page. Letting go after a drag isn't a tap.
+          const openEx = (edit) => (e) => { if (Date.now() - (wl.dragAt || 0) < 400) return; window.bcExercise.open(ex.name, { gym: wlGymAt(st.date), edit, el: e.currentTarget }); };
+          const nb = mk('button', 'wl-name-b', ex.name);
+          nb.type = 'button';
+          nb.setAttribute('aria-label', ex.name + ', history and note');
+          nb.addEventListener('click', openEx(false));
+          nm.append(mk('span', 'wl-grip', '⠿'), nb);
+          const pin = mk('button', 'wl-pin', window.bcExercise.noteFor(ex.name, wlGymAt(st.date)));
+          pin.type = 'button';
+          setHid(pin, !pin.textContent);
+          pin.addEventListener('click', openEx(true));
+          t.append(nm, pin);
           const tg = wlShow(ex, st.date, wlSkip());
           if (tg) t.append(mk('div', 'wl-tgt', tg));
           t.append(mk('div', 'wl-last', wlLast(ex.name, st.date)));
@@ -2914,8 +3012,8 @@
           // Hold the top of an exercise, then drag it up or down to change the order. Its sets move with it.
           let lp = null;
           head.addEventListener('pointerdown', (e) => {
-            if (e.button > 0 || (e.target.closest && e.target.closest('button, input, textarea, select'))) return;
-            const d = { y0: e.clientY, x0: e.clientX, on: false, target: i };
+            if (e.button > 0 || (e.target.closest && e.target.closest('button:not(.wl-name-b, .wl-pin), input, textarea, select'))) return;
+            const d = { y0: e.clientY, x0: e.clientX, on: false, target: i, el: e.target.closest && e.target.closest('.wl-name-b, .wl-pin') };
             lp = d;
             const pid = e.pointerId;
             d.timer = setTimeout(() => {
@@ -2934,6 +3032,7 @@
             if (!d) return;
             if (!d.on) { if (Math.abs(e.clientY - d.y0) > 8 || Math.abs(e.clientX - d.x0) > 8) { clearTimeout(d.timer); lp = null; } return; }
             e.preventDefault();
+            if (Math.abs(e.clientY - d.y0) > 8) d.moved = true;
             const dy = e.clientY - d.y0;
             card.style.transform = 'translateY(' + dy + 'px) scale(1.02)';
             const me = d.rects[i];
@@ -2944,15 +3043,19 @@
             const shift = me.height + d.gap;
             d.cards.forEach((c, k) => { if (k === i) return; const s = k > i && k <= tgt ? -shift : k < i && k >= tgt ? shift : 0; c.style.transform = s ? 'translateY(' + s + 'px)' : ''; });
           });
-          const dragEnd = () => {
+          const dragEnd = (e) => {
             const d = lp;
             lp = null;
             if (!d) return;
             clearTimeout(d.timer);
             if (!d.on) return;
+            // A slow tap that didn't move still opens the lift. The browser gives that click to the whole row, not the name.
+            const tap = !d.moved && e.type === 'pointerup' ? d.el : null;
+            if (!tap) wl.dragAt = Date.now();
             d.cards.forEach((c) => { c.style.transform = ''; });
             card.classList.remove('wl-drag');
             if (d.target !== i) { const [m] = st.exercises.splice(i, 1); st.exercises.splice(d.target, 0, m); wlStore(); render(); wlSoon(400); say(m.name + ' moved.'); }
+            if (tap) { tap.click(); wl.dragAt = Date.now(); }
           };
           head.addEventListener('pointerup', dragEnd);
           head.addEventListener('pointercancel', dragEnd);
@@ -3146,6 +3249,7 @@
         if (!wlOddOk(st.exercises.map((e) => ({ ...e, sets: e.sets.filter((q) => Number(q.reps) > 0 && wlIsOdd(q)) })), say)) return;
         st.exercises.forEach((e) => e.sets.forEach((q) => { if (wlIsOdd(q)) q.ok = wlOddKey(q); }));
         wlSettle(st, 'finish');
+        window.bcEffort.empty(efSlot);
         save.disabled = true;
         const id = wlId(st);
         const r = await wlSave(st, { finish: true, move: true, join: wl.moveArm === id });
@@ -3160,6 +3264,7 @@
         const prs = wlPRs(st.exercises.filter((e) => !e.told).map((e) => ({ name: e.name, sets: e.sets.filter((q) => q.sv).map((q) => q.sv) })), r.w.date);
         const back = st.back;
         wlUse(ed ? wlTodayState(back) : wlNew(WL_PLAN[st.session] ? st.session : wlTodayLift()));
+        if (!ed) { window.bcEffort.ask(efSlot, 'workouts', st.partialId); if (efSlot.firstChild) efSlot.scrollIntoView({ block: 'center' }); }
         say((prs.length ? '🏆 New PR! ' + prs.join('; ') + '. ' : '') + 'Saved ' + r.w.sessionName + ' for ' + fmtDay(new Date(tParse(r.w.date))) + '. Your lift charts now include it.');
       });
       render();
@@ -3191,6 +3296,8 @@
         const e = st.exercises[i];
         const l = card.querySelector('.wl-last');
         if (e && l) l.textContent = wlLast(e.name, st.date);
+        const pin = card.querySelector('.wl-pin');
+        if (e && pin) { const n = window.bcExercise.noteFor(e.name, wlGymAt(st.date)); if (pin.textContent !== n) pin.textContent = n; setHid(pin, !n); }
         const tb = card.querySelector('.wl-tgt');
         if (e && tb) tb.textContent = wlShow(e, st.date, wlSkip());
         const nb = card.querySelector('.wl-nudge');
@@ -3265,7 +3372,9 @@
       });
       acts.append(edit, del);
       item.append(top, acts);
+      const effort = w.partial === true && String(w.date) === todayStr() ? null : window.bcEffort.row(item, 'workouts', w);
       box.append(item);
+      if (effort) box.append(effort);
     });
     if (more) box.append(more);
   });
@@ -3331,9 +3440,11 @@
     inputs: ['runs', 'run_log'],
     fn: (runs, logged) => {
       const mmss = (x) => { const v = Math.round(x); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
+      // Older runs have a time like 27:51, or 1h 32m with no seconds: then it's worked out from the pace.
+      const oldSecs = (r) => { const m = /^(\d+):(\d\d)$/.exec(String(r.time || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : Math.round(Number(r.pace_s_per_km) * Number(r.distance_km)) || 0; };
       const rows = [];
       (Array.isArray(runs) ? runs : []).forEach((r) => {
-        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava_' + rows.length, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), note: String(r.note || ''), source: 'Strava screenshot' });
+        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava_' + rows.length, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), effort: null, note: String(r.note || ''), source: 'Strava screenshot', route: '', seconds: oldSecs(r), savedAt: '' });
       });
       (Array.isArray(logged) ? logged : []).forEach((r) => {
         const km = Number(r && r.distance_km);
@@ -3342,7 +3453,7 @@
         const p = s / km;
         const sr = Math.round(s);
         const time = sr >= 3600 ? Math.floor(sr / 3600) + ':' + String(Math.floor((sr % 3600) / 60)).padStart(2, '0') + ':' + String(sr % 60).padStart(2, '0') : mmss(sr);
-        rows.push({ key: String(r.id || r.date), date: String(r.date).slice(0, 10), title: String(r.type || 'Other') + ' run', type: String(r.type || ''), distance_km: km, time, pace: mmss(p), pace_s_per_km: Math.round(p), note: String(r.notes || ''), source: 'Logged here' });
+        rows.push({ key: String(r.id || r.date), date: String(r.date).slice(0, 10), title: String(r.type || 'Other') + ' run', type: String(r.type || ''), distance_km: km, time, pace: mmss(p), pace_s_per_km: Math.round(p), effort: window.bcEffort.of(r) || null, note: String(r.notes || ''), source: 'Logged here', route: String(r.route || ''), seconds: sr, savedAt: String(r.savedAt || '') });
       });
       return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     },
@@ -3391,6 +3502,8 @@
     const timeEl = form.querySelector('input[name="time"]');
     const typeEl = form.querySelector('select[name="type"]');
     const notesEl = form.querySelector('input[name="notes"]');
+    const routeEl = form.querySelector('input[name="route"]');
+    window.bcRoutes.bind(form);
     const btn = form.querySelector('button[type="submit"]');
     const cancel = form.querySelector('.br-cancel');
     const head = document.getElementById('run-editing');
@@ -3400,12 +3513,13 @@
     const setType = () => { if (typePicked || edit) return; const t = planType(dayEl.value); if (typeEl.value !== t) typeEl.value = t; };
     const day = dayBox(dayEl, setType);
     typeEl.addEventListener('change', () => { typePicked = true; });
-    const fields = [dayEl, typeEl, kmEl, timeEl, notesEl];
+    const fields = [dayEl, typeEl, kmEl, timeEl, notesEl, routeEl];
     const showEdit = () => {
       head.textContent = edit ? 'Editing ' + String(edit.data.type || 'Run').toLowerCase() + ' run, ' + dowTxt(edit.data.date) : '';
       setHid(head, !edit);
       setHid(cancel, !edit);
       btn.textContent = edit ? 'Save changes' : 'Save run';
+      window.bcRoutes.mark();
       setMsg('#run-unsaved', false);
     };
     const endEdit = () => {
@@ -3421,6 +3535,7 @@
     day.editing = () => !!edit;
     day.lapsed = () => { if (edit) endEdit(); };
     startRunEdit = (r) => {
+      window.bcEffort.close();
       const data = Object.assign({}, r);
       delete data.id;
       const was = edit ? edit.was : { vals: fields.map((f) => f.value), typePicked, picked: day.picked };
@@ -3431,6 +3546,7 @@
       kmEl.value = String(r.distance_km);
       timeEl.value = (s >= 3600 ? Math.floor(s / 3600) + ':' + pad2(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ':' + pad2(s % 60);
       notesEl.value = String(r.notes || '');
+      routeEl.value = String(r.route || '');
       day.pick();
       say('run-say', '');
       showEdit();
@@ -3449,6 +3565,7 @@
       e.preventDefault();
       day.roll();
       say('run-say', '');
+      window.bcEffort.close();
       const d = dayEl.value;
       const km = Math.round(numIn(kmEl.value) * 100) / 100;
       const secs = parseRunTime(timeEl.value);
@@ -3459,24 +3576,37 @@
       const type = typeEl.value;
       const run = { date: d, type, distance_km: km, seconds: Math.round(secs), notes: notesEl.value.trim() };
       const ed = edit;
+      // A new run takes the spelling already used for that route. An edit saves what was typed, and an emptied box clears it.
+      const route = ed ? window.bcRoutes.clean(routeEl.value) : window.bcRoutes.nameFor(routeEl.value);
+      if (ed || route) run.route = route;
+      let savedAt = '';
+      let savedId = '';
       let ok = true;
       try {
         // The id starts with the date, so an edit that changes the date saves a new entry first, then removes the old one.
         const id = ed && ed.data.date === d ? ed.id : d + '_' + type.toLowerCase() + '_' + Date.now().toString(36);
+        savedId = id;
         const snap = await snapDocs('runs', ed ? [id, ed.id] : [id]);
+        // The entry as it is now, not as it was when Edit was tapped: an effort score may have been added since.
+        const cur = ed ? (snap.find((s) => s.id === ed.id) || {}).data || ed.data : {};
         try {
-          await (await fitDoc('runs', id)).set(Object.assign({}, ed ? ed.data : {}, run, { savedAt: ed && ed.data.savedAt ? ed.data.savedAt : new Date().toISOString() }));
+          savedAt = cur.savedAt || new Date().toISOString();
+          await (await fitDoc('runs', id)).set(Object.assign({}, cur, run, { savedAt }));
           if (ed && id !== ed.id) await (await fitDoc('runs', ed.id)).delete();
         } catch (err) { await putBack(snap); throw err; }
       } catch (err) { ok = false; }
       btn.disabled = false;
       setMsg('#run-unsaved', !ok);
       if (!ok) return;
-      if (ed) { if (edit) endEdit(); say('run-say', 'Changes saved for ' + dowTxt(d) + '.'); return; }
-      kmEl.value = ''; timeEl.value = ''; notesEl.value = '';
-      freshRun();
       const quick = runQuick(run);
-      say('run-say', 'Saved for ' + dowTxt(d) + '. Your run charts now include it.', null, quick ? quick.line : '');
+      const routeLine = window.bcRoutes.line(Object.assign({ savedAt }, run), savedId, ed ? ed.id : '', !!quick);
+      if (ed) { if (edit) endEdit(); say('run-say', 'Changes saved for ' + dowTxt(d) + '.', null, routeLine); return; }
+      kmEl.value = ''; timeEl.value = ''; notesEl.value = ''; routeEl.value = ''; window.bcRoutes.mark();
+      freshRun();
+      say('run-say', 'Saved for ' + dowTxt(d) + '. Your run charts now include it.', null, [routeLine, quick && quick.line].filter(Boolean).join(' '));
+      const rate = document.getElementById('run-effort');
+      window.bcEffort.ask(rate, 'runs', savedId);
+      if (rate.firstChild) rate.scrollIntoView({ block: 'center' });
     });
   });
 
@@ -3516,6 +3646,7 @@
       top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '')));
       const quick = runQuick(r);
       if (quick) top.append(mk('span', 'wl-last', quick.short));
+      if (r.route) top.append(mk('span', 'wl-last rt-name', String(r.route)));
       if (r.notes) top.append(mk('span', 'wl-h-note', String(r.notes)));
       item.append(top);
       const acts = mk('div', 'wl-h-acts');
@@ -3540,7 +3671,9 @@
       });
       acts.append(ed, del);
       item.append(acts);
+      const effort = window.bcEffort.row(item, 'runs', r);
       box.append(item);
+      if (effort) box.append(effort);
     });
     if (hiddenN > 0) {
       const more = mk('button', 'wl-ghost wl-more', 'Show older runs (' + hiddenN + ' more)');
@@ -3639,7 +3772,7 @@
   };
   const fmtLong = d3.utcFormat('%A %-d %B');
   // ---------- Pages ----------
-  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'checkin', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan'];
+  const PAGES = ['home', 'log-workout', 'log-run', 'food', 'checkin', 'calendar', 'bodyweight', 'runs', 'lifts', 'plan', 'fitness', 'exercise'];
   let curPage = 'home';
   // The button that was tapped, so going back Home can glow it.
   let lastTile = null;
@@ -3721,29 +3854,80 @@
     if (!pg || reduceMotion()) return;
     requestAnimationFrame(() => pg.querySelectorAll('.gp-fill, .fd-fill, .ck-fill').forEach((f) => { f.classList.remove('gp-anim'); void f.offsetWidth; f.classList.add('gp-anim'); }));
   };
-  const openPage = (id, fromHash) => {
+  // An exercise and Fitness and freshness open from more than one page, and go back to the one he came from.
+  // came[id]: { page, y, el: what was tapped, hist: the page before is one step back in the browser }.
+  const SUB = { exercise: 'lifts', fitness: 'home' };
+  const SUB_NAME = { home: 'Home', 'log-workout': 'Workout', lifts: 'Lifts', calendar: 'Calendar', runs: 'Runs' };
+  const came = {};
+  let backT = 0;
+  let booted = false;
+  const backTo = (id) => (came[id] ? came[id].page : SUB[id]);
+  const goBack = (id) => {
+    if (leaving || curPage !== id) return;
+    const pg = document.getElementById(id);
+    const to = backTo(id);
+    const go = () => {
+      leaving = false;
+      if (curPage !== id) return;
+      if (!(came[id] && came[id].hist)) { openPage(to); return; }
+      history.back();
+      // If the browser didn't go anywhere, open it directly.
+      backT = setTimeout(() => { if (curPage === id) openPage(to); }, 500);
+    };
+    if (reduceMotion() || !pg) { go(); return; }
+    leaving = true;
+    pg.classList.remove('ft-enter');
+    pg.classList.add('ft-leave');
+    setTimeout(go, 140);
+  };
+  Object.keys(SUB).forEach((id) => { const b = document.getElementById(id + '-back'); if (b) b.addEventListener('click', () => goBack(id)); });
+  const openPage = (id, fromHash, tapped) => {
     if (!PAGES.includes(id)) id = 'home';
     const from = curPage;
+    // Coming back from an exercise or Fitness to where it was opened: carry on at the same place.
+    const ret = SUB[from] && from !== id && came[from] && came[from].page === id ? came[from] : null;
+    const y0 = window.scrollY;
+    const hash0 = location.hash;
+    clearTimeout(backT);
     if (from === 'home' && id !== 'home' && panes[paneIdx]) paneY[paneIdx] = panes[paneIdx].scrollTop;
     if (id !== 'home') openMenu(false);
     curPage = id;
     document.querySelectorAll('.ft-page').forEach((s) => { setHid(s, s.id !== id); });
-    if (!fromHash) { try { dash.setLink(id); } catch (e) { /* link only */ } }
-    if (id === 'log-workout') { wlRollover(); if (from !== id && !fromHash) wlArrive(); } else if (from === 'log-workout') wlLeave();
+    if (from === 'exercise' && id !== from) window.bcExercise.leave();
+    if (!fromHash) { try { dash.setLink(id === 'exercise' ? window.bcExercise.link() : id); } catch (e) { /* link only */ } }
+    if (SUB[id]) {
+      if (from !== id) { if (booted && !SUB[from]) came[id] = { page: from, y: y0, el: tapped || null, hist: !fromHash && location.hash !== hash0 }; else delete came[id]; }
+      if (id === 'fitness' && from === 'home') lastTile = null;
+      const b = document.getElementById(id + '-back');
+      const to = backTo(id);
+      if (b) b.textContent = '← ' + (came[id] && to === 'home' && paneIdx === 0 ? 'Goals' : SUB_NAME[to] || 'Home');
+    }
+    // Looking at an exercise doesn't end the edit of an older workout. Leaving for anywhere else does.
+    if (id === 'log-workout') { wlRollover(); if (from !== id && !fromHash && !ret) wlArrive(); }
+    else if (from === 'log-workout' && id === 'exercise') wlFlush();
+    else if (from === 'log-workout' || (from === 'exercise' && wl.state && wl.state.editing)) wlLeave();
     // A pop-up about the last page would only cover buttons on this one.
     if (id !== from) { const t = document.getElementById('bc-toast'); if (t) t.classList.remove('on'); }
+    if (id !== from) window.bcEffort.close();
     if (id !== from) { ['bw-say', 'waist-say', 'run-say'].forEach((x) => say(x, '')); if (runEditing()) freshRun(); if (waistEditing()) freshWaist(); }
     rollDays();
     const back = id === 'home' && from !== 'home';
     // Back Home: land on the same screen, scrolled to the same place.
     if (id === 'home') { goPane(paneIdx, false); if (panes[paneIdx]) panes[paneIdx].scrollTop = back ? paneY[paneIdx] : panes[paneIdx].scrollTop; window.scrollTo(0, 0); }
-    else document.querySelectorAll('.ft').forEach((r) => { try { r.scrollIntoView({ block: 'start' }); } catch (e) { /* scroll only */ } });
+    else if (ret) {
+      window.scrollTo(0, ret.y);
+      // The page's charts are drawn a moment later, so set it again unless he's already scrolling.
+      let moved = false;
+      const stop = () => { moved = true; };
+      ['touchstart', 'wheel'].forEach((t) => window.addEventListener(t, stop, { once: true, passive: true }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { ['touchstart', 'wheel'].forEach((t) => window.removeEventListener(t, stop)); if (!moved && curPage === id) window.scrollTo(0, ret.y); }));
+    } else document.querySelectorAll('.ft').forEach((r) => { try { r.scrollIntoView({ block: 'start' }); } catch (e) { /* scroll only */ } });
     // Move keyboard and screen-reader focus to the page that just opened (its heading), without scrolling.
-    document.querySelectorAll('.ft-page').forEach((pg) => { if (pg.id !== id) return; const h = id === 'home' ? pg.querySelector('h1') : (pg.querySelector('h2') || pg.querySelector('h1')); if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) { /* focus only */ } } });
+    document.querySelectorAll('.ft-page').forEach((pg) => { if (pg.id !== id) return; const h = id === 'home' ? pg.querySelector('h1') : (pg.querySelector('h2') || pg.querySelector('h1')); if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); const f = ret && ret.el && ret.el.isConnected ? ret.el : h; try { f.focus({ preventScroll: true }); } catch (e) { /* focus only */ } } });
     if (!reduceMotion()) {
       document.querySelectorAll('.ft-page').forEach((s) => {
         s.classList.remove('ft-enter', 'ft-return', 'ft-leave');
-        if (s.id !== id) return;
+        if (s.id !== id || (ret && !back)) return;
         void s.offsetWidth;
         s.classList.add(back ? 'ft-return' : 'ft-enter');
         growBars(s);
@@ -3812,6 +3996,8 @@
     let h = '';
     try { h = decodeURIComponent(String(location.hash || '').slice(1)); } catch (e) { h = ''; }
     if (!h) return null;
+    // #exercise~pec-deck. A lift that isn't known opens Lifts.
+    if (/^exercise(~|$)/.test(h)) return window.bcExercise.show(h.slice(9)) ? 'exercise' : 'lifts';
     if (PAGES.includes(h)) return h;
     const el = /^[A-Za-z0-9_-]+$/.test(h) ? document.getElementById(h) : null;
     const pg = el && el.closest ? el.closest('.ft-page') : null;
@@ -3819,7 +4005,14 @@
   };
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-go'); if (b.classList.contains('ft-tile')) wipeTo(b, id); else if (id === 'home') goHome(); else openPage(id); }));
   const paneFromHash = () => { const h = String(location.hash || '').slice(1); const el = /^[A-Za-z0-9_-]+$/.test(h) ? document.getElementById(h) : null; const pn = el && el.closest ? el.closest('.bc-pane') : null; return pn ? panes.indexOf(pn) : -1; };
+  // The saved draft, only to look at.
+  const wlDraftNow = () => { try { const d = JSON.parse(localStorage.getItem(WL_DRAFT) || 'null'); return d && Array.isArray(d.exercises) ? d : null; } catch (e) { return null; } };
+  window.bcExercise.init({
+    drawLift, tParse, fmtDay, fmtKg, openPage, calFmtSet: (r) => calFmtSet(r), bw: (n) => WL_BW.includes(n),
+    names: () => Object.keys(WL_PLAN).flatMap((k) => WL_PLAN[k].ex.map((e) => e[0])).concat(WL_KNOWN, wlSwaps().map((s) => String(s.to || '')), ((wl.state || wlDraftNow() || {}).exercises || []).map((e) => String((e && e.name) || ''))),
+  });
   { const p0 = pageFromHash(); if (p0 && p0 !== 'home') openPage(p0, true); else { const i = paneFromHash(); if (i >= 0) goPane(i, false); } }
+  booted = true;
   window.addEventListener('hashchange', () => { const p = pageFromHash() || 'home'; if (p !== curPage) openPage(p, true); if (p === 'home') { const i = paneFromHash(); if (i >= 0) goPane(i, true); } });
   window.addEventListener('beforeprint', () => document.querySelectorAll('.ft-page').forEach((s) => { s.hidden = false; }));
   window.addEventListener('afterprint', () => openPage(curPage, true));
@@ -3832,7 +4025,7 @@
     // A session still going past midnight now shows which day it's for.
     if (!wlRollover() && wl.render) { if (wlTyping()) wl.stale = true; else wl.render(); }
     try { headLine(); } catch (e) { /* redraw only */ }
-    ['today', 'week-plan', 'wl-hist', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
+    ['today', 'week-plan', 'wl-hist', 'trail', 'goals', 'plan-week', 'plan-next', 'plan-split', 'plan-bench', 'plan-run', 'cal', 'waist'].forEach((n) => { try { dash.draw(n); } catch (e) { /* redraw only */ } });
     // Figures worked out from today (calories left, km in 4 weeks, streak) too.
     dash.refresh();
   };
@@ -3945,6 +4138,24 @@
     const { row } = firstRow('runs_summary');
     setLive('runs', !row ? '' : Number(row.last28_km) > 0 ? fmtKg(row.last28_km) + ' km in 4 weeks' : 'No runs in 4 weeks');
   };
+  // How much of a Monday-to-Sunday week's plan is done. Shared by This week and the climbing trail, so they always agree.
+  // dd: a daysDone() to reuse.
+  const weekCount = (mondayStr, dd) => {
+    const { lifts, runs, loading, liftDone } = dd || daysDone();
+    let planned = 0;
+    let done = 0;
+    let any = false;
+    for (let i = 0; i < 7; i += 1) {
+      const d = new Date(tParse(mondayStr) + i * DAY).toISOString().slice(0, 10);
+      if (lifts.has(d) || runs.has(d)) any = true;
+      const w = wlWeek(d);
+      if (!(w >= 1 && w <= 12)) continue;
+      const plan = planFor(d);
+      planned += (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
+      done += (plan.lift && liftDone(d, plan.lift) ? 1 : 0) + (plan.run && runs.has(d) ? 1 : 0);
+    }
+    return { done, planned, any, loading };
+  };
   dash.draw('week-plan', (box) => {
     liveLines();
     box.replaceChildren();
@@ -3952,13 +4163,12 @@
     const t = tParse(ds);
     const dow = (new Date(t).getUTCDay() + 6) % 7;
     const monday = t - dow * DAY;
-    const { lifts, runs, loading, liftDone, liftNames, creditWeek, inProg } = daysDone();
+    const dd = daysDone();
+    const { lifts, runs, loading, liftDone, liftNames, creditWeek, inProg } = dd;
     const w0 = wlWeek(ds);
     const head = mk('div', 'ag-head');
     head.append(mk('p', 'ft-note ag-cap', (w0 >= 1 && w0 <= 12 ? 'Week ' + w0 + ' of 12' + ([4, 8].includes(w0) ? ' (lighter week)' : w0 === 12 ? ' (test week)' : '') + ', ' : '') + fmtShort(new Date(monday)) + ' to ' + fmtShort(new Date(monday + 6 * DAY))));
     box.append(head);
-    let planned = 0;
-    let doneN = 0;
     let todayLive = '';
     const liftPips = [];
     for (let i = 0; i < 7; i += 1) {
@@ -3983,7 +4193,6 @@
       if (plan.run && runs.has(d)) done.push('run');
       if (plan.lift && w >= 1 && w <= 12) liftPips.push(done.includes('lift'));
       const need = (plan.lift ? 1 : 0) + (plan.run ? 1 : 0);
-      if (w >= 1 && w <= 12) { planned += need; doneN += Math.min(need, done.length); }
       if (d === ds && w >= 1 && w <= 12) todayLive = plan.lift ? (!done.includes('lift') && inProg.has(WL_PLAN[plan.lift].name) ? 'In progress: ' : 'Today: ') + WL_PLAN[plan.lift].name + (done.includes('lift') ? ' ✓' : '') : plan.rest ? 'Rest day today' : plan.run ? 'No lift today' : '';
       const other = plan.lift && !done.includes('lift') && lifts.has(d) ? [...(liftNames.get(d) || [])].filter(Boolean).join(', ') : '';
       const st = mk('span', 'ag-st');
@@ -4001,6 +4210,7 @@
       row.append(when, what, st);
       box.append(row);
     }
+    const { planned, done: doneN } = weekCount(new Date(monday).toISOString().slice(0, 10), dd);
     if (planned && !loading) { const c = mk('span', 'ag-count' + (doneN >= planned ? ' ft-good' : ''), doneN + ' of ' + planned + ' done'); head.append(c); }
     setLive('log-workout', todayLive);
     window.bcTiles.pips('log-workout', liftPips);
@@ -4010,6 +4220,10 @@
   const planKm = (txt) => { const m = /\((\d+(?:\.\d+)?) km\)/.exec(txt) || /^(\d+(?:\.\d+)?) km/.exec(txt); return m ? Number(m[1]) : 0; };
   // For the food page (app/food.js): the run planned on a day, in km (0 if none).
   window.bcPlan = {
+    // For the climbing trail (app/trail.js).
+    start: new Date(WL_START).toISOString().slice(0, 10),
+    end: new Date(WL_START + (12 * 7 - 1) * DAY).toISOString().slice(0, 10),
+    weekCount, done: () => daysDone(), parseTime: (t) => parseRunTime(t),
     runKm: (d) => { try { const p = planFor(d); const w = wlWeek(d); return p && p.run && w >= 1 && w <= 12 ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0; } catch (e) { return 0; } },
     // For the weekly check-in (app/coach.js): the plan week (1 to 12), and what was planned on a day and whether the lift was logged.
     week: (d) => wlWeek(d),
@@ -4067,6 +4281,9 @@
       if (sub) row.append(mk('span', 'gp-sub', sub));
       box.append(row);
     };
+    // Whether a goal has been met, by the same rule as its camp on the trail.
+    let camps = null;
+    const met = (id) => { try { camps = camps || window.bcTrail.camps(); return !!camps[id].on; } catch (e) { return false; } };
     // Bench
     const B = firstRow('bench_summary');
     if (B.row && isFinite(Number(B.row.recent_e1rm_kg))) {
@@ -4074,7 +4291,8 @@
       const g = Number(B.row.goal_kg);
       bar('Bench 1-rep max', 'var(--c-bench)', (e / g) * 100, [fmtKg(e), ' / ' + fmtKg(g) + ' kg'],
         'Estimated from ' + String(B.row.recent_set || '').replace(/^(\d+)x([\d.]+)kg$/, '$1 × $2 kg') + ' on ' + asDay(B.row.recent_date) + '.',
-        g - e > 0 ? { text: fmtKg(g - e) + ' kg to go' } : { text: 'Goal reached', st: 'ok' });
+        // Reached means lifted. A good set of reps can put the estimate there first.
+        met('bench') ? { text: 'Goal reached', st: 'ok' } : g - e > 0 ? { text: fmtKg(g - e) + ' kg to go' } : { text: 'Estimate at ' + fmtKg(g) });
       setLive('lifts', 'Bench ' + fmtKg(e) + ' of ' + fmtKg(g) + ' kg');
     } else bar('Bench 1-rep max', 'var(--c-bench)', 0, '—', B.st === 'loading' ? 'Loading…' : '');
     // Running this week
@@ -4117,7 +4335,7 @@
       // No weigh-in for over a week: the reading is old, so don't call it on pace.
       const ageD = Math.round((tParse(todayStr()) - tParse(N.row.current_date)) / DAY);
       const stale = N.row.basis === 'avg7' && ageD > 7;
-      const chip = stale ? { text: 'No weigh-in for ' + ageD + ' days', st: 'warn' } : todayStr() > String(N.row.target_end_date || '9999') ? (cur <= end + 0.5 ? { text: 'Goal reached', st: 'ok' } : { text: 'Block finished', st: '' })
+      const chip = met('abs') ? { text: 'Goal reached', st: 'ok' } : stale ? { text: 'No weigh-in for ' + ageD + ' days', st: 'warn' } : todayStr() > String(N.row.target_end_date || '9999') ? { text: 'Block finished', st: '' }
         : gap == null ? null : gap > 0.5 ? { text: fmtKg(gap) + ' kg behind', st: 'warn' } : gap < -0.5 ? { text: fmtKg(-gap) + ' kg ahead', st: 'ok' } : { text: 'On pace', st: 'ok' };
       bar('Cut for abs: ' + fmtKg(end) + ' kg by 28 Feb', 'var(--c-bw)', ((start - cur) / (start - end)) * 100, [fmtKg(cur), ' kg'],
         (tNow == null || todayStr() > String(N.row.target_end_date || '9999') ? (todayStr() > String(N.row.target_end_date || '9999') ? 'The block ended on 28 Feb.' : '') : 'On pace ' + (String(N.row.current_date) === todayStr() ? 'today' : 'on ' + asDay(N.row.current_date)) + ' would be ' + fmtKg(tNow) + ' kg.'),
@@ -4142,6 +4360,7 @@
         workouts_logged_in_tracker: w.map((x) => Object.assign({}, x, { exercises: asList(x.exercises) })).sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)),
         runs_logged_in_tracker: rl.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), runs_all_including_strava: r, weighins: b.slice().sort((a, c) => (String(a.date) < String(c.date) ? -1 : 1)), exercise_swaps: s,
         body_measurements: ((dash.data('body') || {}).data || []),
+        exercise_notes: ((dash.data('exnotes') || {}).data || []),
         app_settings: ((dash.data('settings') || {}).data || []),
         food_log: ((dash.data('food_log') || {}).data || []), foods: ((dash.data('foods') || {}).data || []), nutrition_settings: ((dash.data('nutrition') || {}).data || []), meal_templates: ((dash.data('meals') || {}).data || []),
       }, null, 2);
@@ -4150,10 +4369,10 @@
     const got = ['lifts', 'logged_sets'].map(take);
     if (got.some((g) => g.st === 'loading')) return null;
     const rows = [];
-    got[0].rows.forEach((r) => rows.push([r.date, 'iPhone Notes', r.session, r.exercise, r.set, r.reps, r.weight_kg, r.added_kg, r.dropset, r.failed, r.note]));
-    got[1].rows.forEach((r) => rows.push([r.date, 'Tracker', r.session, r.exercise, r.set, r.reps, r.weight_kg, r.added_kg, '', '', '']));
+    got[0].rows.forEach((r) => rows.push([r.date, 'iPhone Notes', r.session, r.exercise, r.set, r.reps, r.weight_kg, r.added_kg, r.dropset, r.failed, r.note, '']));
+    got[1].rows.forEach((r) => rows.push([r.date, 'Tracker', r.session, r.exercise, r.set, r.reps, r.weight_kg, r.added_kg, '', '', '', r.effort]));
     rows.sort((a, c) => (String(a[0]) < String(c[0]) ? -1 : String(a[0]) > String(c[0]) ? 1 : 0));
-    const head = ['date', 'logged_in', 'session', 'exercise', 'set', 'reps', 'weight_kg', 'added_kg', 'dropset', 'missed', 'note'];
+    const head = ['date', 'logged_in', 'session', 'exercise', 'set', 'reps', 'weight_kg', 'added_kg', 'dropset', 'missed', 'note', 'session_effort'];
     return { filename: 'fitness-sets-' + stamp + '.csv', data: [head].concat(rows).map((r) => r.map(csvCell).join(',')).join('\n') + '\n' };
   };
   document.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', async () => {
@@ -4420,7 +4639,7 @@
       const name = String(r.session || '');
       const sk = src + '|' + name;
       const day = get(d);
-      if (!day.sessions.has(sk)) day.sessions.set(sk, { name, src, ex: new Map() });
+      if (!day.sessions.has(sk)) day.sessions.set(sk, { name, src, effort: window.bcEffort.of(r), ex: new Map() });
       const s = day.sessions.get(sk);
       if (!s.ex.has(ex)) s.ex.set(ex, []);
       s.ex.get(ex).push(r);
@@ -4503,11 +4722,15 @@
           const h = mk('div', 'cal-card-h');
           h.append(mk('b', '', s.name || 'Workout'), mk('span', 'ft-label', s.src === 'here' ? 'Logged in the tracker' : 'From iPhone Notes'));
           card.append(h);
+          if (s.effort) card.append(mk('div', 'cal-ex-s', window.bcEffort.label(s.effort)));
           const ni = notesLeft.findIndex((n) => n.src === s.src && n.session === s.name);
           if (ni >= 0) card.append(mk('p', 'cal-note', notesLeft.splice(ni, 1)[0].text));
           s.ex.forEach((sets, name) => {
             const row = mk('div', 'cal-ex');
-            row.append(mk('div', 'cal-ex-n', name), mk('div', 'cal-ex-s', sets.map(calFmtSet).join(', ')));
+            const nb = mk('button', 'cal-ex-n', name);
+            nb.type = 'button';
+            nb.addEventListener('click', () => window.bcExercise.open(name, { gym: window.bcGym.gymOf(sets[0]), el: nb }));
+            row.append(nb, mk('div', 'cal-ex-s', sets.map(calFmtSet).join(', ')));
             const sn = [...new Set(sets.map((r) => String(r.note || '').trim()).filter(Boolean))];
             if (sn.length) row.append(mk('div', 'ft-label', sn.join('; ')));
             card.append(row);
@@ -4529,6 +4752,7 @@
           card.append(h);
           const km = Number(r.distance_km);
           card.append(mk('div', 'cal-ex-s', (isFinite(km) ? fmtKm(km) + ' km' : '') + (r.time ? ' in ' + String(r.time) : '') + (r.pace ? ', ' + String(r.pace) + ' /km' : '')));
+          if (window.bcEffort.of(r)) card.append(mk('div', 'cal-ex-s', window.bcEffort.label(r.effort)));
           if (r.note) card.append(mk('p', 'cal-note', String(r.note)));
           det.append(card);
         });
@@ -4547,6 +4771,8 @@
 </div>
 <script src="app/coach.js"></script>
 <script src="app/food.js"></script>
+<script src="app/fitness.js"></script>
+<script src="app/trail.js"></script>
 <script src="app/data-panel.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="app/config.js"></script>

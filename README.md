@@ -20,6 +20,10 @@ With `app/config.js` filled in (Supabase project URL and anon key), the home pag
 - `app/sync.js`, `app/config.js`: sync to Supabase.
 - `supabase/schema.sql`: database setup for sync.
 - `app/theme.css`: colours, fonts and spacing, light and dark. `app/theme.js` picks which one: the Auto / Light / Dark choice in Settings (the ⋯ menu), kept on each device. Dark rules use `[data-theme="dark"]`, not a media query. `app/polish.css`, `app/layout.css` and `app/clean.css` load after it, in that order, and hold the later visual passes.
+- `app/effort.js`: how hard a workout or run felt, 1 to 10. `app/fitness.js`: the Fitness and freshness page, built from those scores.
+- `app/routes.js`: monthly running totals and runs matched by route name.
+- `app/exercise.js`: a page for each exercise, with its pinned note.
+- `app/trail.js`: the climbing trail on Goals.
 - `sw.js`: opens the app from the copy saved on the phone, online or off. **Bump `VERSION` in it whenever a file changes**, or phones won't get the change. `app/update.js` checks for a new version and shows the "Tap to refresh" bar.
 - `vendor/d3.min.js`: d3 v7 for the charts (ISC licence, see `vendor/d3-LICENSE`).
 - `vendor/supabase.js`: supabase-js 2.120.1 (MIT licence, see `vendor/supabase-LICENSE`).
