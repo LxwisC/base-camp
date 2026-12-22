@@ -673,7 +673,7 @@
     <div class="plan-days" data-draw="plan-split" data-source="swaps"></div>
 
     <h3 class="ft-sub" id="plan-bench-title">Bench progression</h3>
-    <p class="ft-note">Weeks 4 and 8 are lighter. Week 12 is the test.</p>
+    <p class="ft-note">Week 4 is lighter apart from the top set. Week 8 is lighter all round. Week 12 is the test.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="plan-bench">
         <thead><tr><th>Week</th><th>Mon top set</th><th>Mon back-off</th><th>Fri paused</th></tr></thead>
@@ -685,7 +685,7 @@
     <p class="ft-note">Easy 6:15–6:45 /km. Tempo 5:10–5:20 /km. Fast reps 4:40–4:50 /km. Marathon pace 5:35 /km: sub-4 needs 5:41, so that leaves about 4 minutes spare.</p>
     <div class="ft-table-wrap">
       <table class="ft-table" id="plan-run">
-        <thead><tr><th>Week</th><th>Wed quality</th><th>Sun long</th><th class="ft-num">km</th></tr></thead>
+        <thead><tr><th>Week</th><th>Tue easy</th><th>Wed quality</th><th>Sun long</th><th class="ft-num">km</th></tr></thead>
         <tbody data-draw="plan-run"></tbody>
       </table>
     </div>
@@ -2290,8 +2290,8 @@
   };
   const WL_BENCH = [
     ['3 × 112.5 kg', '3 × 5 @ 95 kg', '4 × 4 @ 90 kg'], ['3 × 115 kg', '3 × 5 @ 97.5 kg', '4 × 4 @ 92.5 kg'],
-    ['3 × 117.5 kg', '3 × 5 @ 100 kg', '4 × 4 @ 95 kg'], ['3 × 105 kg (deload)', '2 × 5 @ 90 kg', '3 × 4 @ 85 kg'],
-    ['2 × 120 kg', '3 × 4 @ 102.5 kg', '4 × 4 @ 95 kg'], ['2 × 122.5 kg', '3 × 4 @ 105 kg', '4 × 3 @ 97.5 kg'],
+    ['3 × 117.5 kg', '3 × 5 @ 100 kg', '4 × 4 @ 95 kg'], ['3 × 120 kg (105 kg if the warm-ups feel heavy)', '2 × 5 @ 90 kg', '3 × 4 @ 85 kg'],
+    ['2 × 120 kg (122.5 kg if you got 3 × 120)', '3 × 4 @ 102.5 kg', '4 × 4 @ 95 kg'], ['2 × 122.5 kg', '3 × 4 @ 105 kg', '4 × 3 @ 97.5 kg'],
     ['2 × 125 kg', '3 × 4 @ 105 kg', '4 × 3 @ 100 kg'], ['3 × 105 kg (deload)', '2 × 5 @ 90 kg', '3 × 4 @ 85 kg'],
     ['1 × 127.5 kg', '3 × 3 @ 110 kg', '4 × 3 @ 100 kg'], ['1 × 130 kg', '3 × 3 @ 110 kg', '4 × 3 @ 102.5 kg'],
     ['1 × 132.5 kg', '3 × 3 @ 112.5 kg', '3 × 3 @ 102.5 kg'], ['Work up to a heavy single (aim 130–135 kg)', 'none', '3 × 3 @ 90 kg (light)']];
@@ -2948,7 +2948,7 @@
         gymBar.update();
         tabBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === st.session)));
         const w = wlWeek(st.date);
-        week.textContent = w >= 1 && w <= 12 ? 'Week ' + w + ' of 12' + ([4, 8].includes(w) ? ': deload, go lighter' : w === 12 ? ': test week' : '') : '';
+        week.textContent = w >= 1 && w <= 12 ? 'Week ' + w + ' of 12' + (w === 4 ? ': go for the bench top set, and stop 2 or 3 reps short on everything else' : w === 8 ? ': deload, go lighter' : w === 12 ? ': test week' : '') : '';
         setHid(week, !(w >= 1 && w <= 12));
         exs.replaceChildren();
         st.exercises.forEach((ex, i) => {
@@ -3684,32 +3684,35 @@
   });
 
   // ---------- Today and this week ----------
-  const DAY_PLAN = { 1: { lift: 'pushA' }, 2: { lift: 'pull' }, 3: { run: 2 }, 4: { lift: 'legs' }, 5: { lift: 'pushB' }, 6: { lift: 'back' }, 0: { run: 3 } };
+  const DAY_PLAN = { 1: { lift: 'pushA' }, 2: { lift: 'pull', run: 1 }, 3: { run: 2 }, 4: { lift: 'legs' }, 5: { lift: 'pushB' }, 6: { lift: 'back' }, 0: { run: 3 } };
+  // Easy (Tue), quality (Wed), long (Sun). The easy run started in week 3, on Tue 22 Dec.
   const RUN_PLAN = [
-    ['5 km easy', '6 × 2 min fast, 2 min jog (6 km)', '12 km long run'],
-    ['6 km easy', '6 × 800 m, 400 m jog (7 km)', '14 km long run'],
-    ['6 km easy', '20 min tempo (7 km)', '14 km long run, or 13 if tired'],
+    ['none', '6 × 2 min fast, 2 min jog (6 km)', '12 km long run'],
+    ['none', '6 × 800 m, 400 m jog (7 km)', '14 km long run'],
+    ['5 km easy', '20 min tempo (7 km)', '14 km long run, or 13 if tired'],
     ['5 km easy', '5 km easy with 6 × 20 s strides', '12 km long run'],
-    ['6 km easy', '5 × 1 km, 2 min jog (8 km)', '16 km long run'],
-    ['7 km easy', '25 min tempo (8 km)', '18 km long run'],
-    ['7 km easy', '5 km at marathon pace (8 km)', '20 km long run'],
+    ['5 km easy', '5 × 1 km, 2 min jog (8 km)', '16 km long run'],
+    ['5 km easy', '25 min tempo (8 km)', '18 km long run'],
+    ['6 km easy', '5 km at marathon pace (8 km)', '20 km long run'],
     ['5 km easy', '6 km easy with strides', '14 km long run'],
-    ['7 km easy', '6 × 1 km, 2 min jog (9 km)', '20 km long run, last 5 km at marathon pace'],
-    ['8 km easy', '30 min tempo (9 km)', '22 km long run'],
-    ['8 km easy', '6 km at marathon pace (10 km)', '24 km long run'],
-    ['6 km easy', '6 km easy with strides', '14 km long run']];
+    ['6 km easy', '6 × 1 km, 2 min jog (9 km)', '20 km long run, last 5 km at marathon pace'],
+    ['7 km easy', '30 min tempo (9 km)', '22 km long run'],
+    ['7 km easy', '6 km at marathon pace (10 km)', '24 km long run'],
+    ['5 km easy', '6 km easy with strides', '14 km long run']];
   const RUN_TYPE = { 1: 'Easy', 2: 'Quality', 3: 'Long' };
   // A 30-minute incline walk follows every Push A session (Mondays, or wherever Push A moves to).
   const WALK_SHORT = '30 min incline walk';
   const WALK_TXT = '30 min incline treadmill walk after lifting: 10–12% incline at 5–6 km/h, easy enough to talk (zone 2). Drop it if your legs feel heavy on your runs that week.';
   const hasWalk = (plan) => !!plan && plan.lift === 'pushA';
-  // An optional easy treadmill run follows Pull. It never counts towards the week's km or shows as missed.
-  const OPT_SHORT = 'optional easy treadmill run';
-  const OPT_TXT = 'Optional: 20–30 min easy treadmill run after lifting, 6:15–6:45 /km, conversation pace. Only if you have time. Skipping it is fine.';
-  const hasOpt = (plan) => !!plan && plan.lift === 'pull';
+  // The easy run shares Tuesday with Pull, so it's done first thing.
+  const EASY_TXT = 'Do it early in the morning, then eat some carbs and protein before Pull later';
+  const runFirst = (plan) => !!plan && !!plan.lift && plan.run === 1;
   // Nights out over Christmas, and sessions moved so no long run, quality run or heavy bench lands the morning after one.
   const NIGHTS_OUT = new Set(['2026-12-13', '2026-12-18', '2026-12-19', '2026-12-24', '2026-12-26', '2026-12-31']);
+  // A day with no `moved` note just keeps the plan as it was then, so it isn't shown as a change.
   const PLAN_MOVES = {
+    '2026-12-08': { lift: 'pull' },
+    '2026-12-15': { lift: 'pull' },
     '2026-12-13': { run: 3, moved: 'Run your long run early, before your night out' },
     '2026-12-24': { lift: 'pushB', moved: 'Push B moved here from Christmas Day. Train before your night out' },
     '2026-12-25': { rest: true, moved: 'Christmas Day' },
@@ -4044,7 +4047,7 @@
       const p = planFor(ds) || {};
       const lift = p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '';
       const run = p.run && RUN_TYPE[p.run] ? RUN_TYPE[p.run].toLowerCase() + ' run' : '';
-      const what = lift && run ? lift + ' + ' + run : lift || (run ? run.charAt(0).toUpperCase() + run.slice(1) : '') || (p.rest ? 'Rest day' : '');
+      const what = lift && run ? (runFirst(p) ? run.charAt(0).toUpperCase() + run.slice(1) + ' + ' + lift : lift + ' + ' + run) : lift || (run ? run.charAt(0).toUpperCase() + run.slice(1) : '') || (p.rest ? 'Rest day' : '');
       if (what) txt += ' · ' + what;
     }
     if (el.textContent !== txt) el.textContent = txt;
@@ -4080,7 +4083,6 @@
       if (ups) c.append(mk('span', 'ft-label ft-good', ups + (ups === 1 ? ' lift is' : ' lifts are') + ' ready to go up today'));
       c.append(ul);
       if (hasWalk(plan)) c.append(mk('span', 'ft-label', 'Then: ' + WALK_TXT));
-      if (hasOpt(plan)) c.append(mk('span', 'ft-label', OPT_TXT));
       if (lifts.has(ds)) c.append(mk('span', 'ft-label ft-good', 'Logged today'));
       else {
         const going = inProg.has(WL_PLAN[plan.lift].name);
@@ -4096,6 +4098,7 @@
       const txt = RUN_PLAN[w - 1][plan.run - 1];
       const c = mk('div', 'ft-card ft-today-card');
       c.append(mk('span', 'ft-label', 'Run'), mk('span', 'ft-today-big', RUN_TYPE[plan.run] + ' run'), mk('span', '', txt), mk('span', 'ft-label', runPace(txt)));
+      if (runFirst(plan)) c.append(mk('span', 'ft-label', EASY_TXT));
       const done = runs.get(ds);
       if (done) c.append(mk('span', 'ft-label ft-good', 'Logged today: ' + fmtKm(done.distance_km) + ' km at ' + String(done.pace) + ' /km'));
       else {
@@ -4107,7 +4110,7 @@
         });
         c.append(b);
       }
-      cards.append(c);
+      if (runFirst(plan)) cards.prepend(c); else cards.append(c);
     }
     if (plan.rest) {
       const c = mk('div', 'ft-card ft-today-card');
@@ -4182,8 +4185,8 @@
       const what = mk('div', 'ag-what');
       if (d === ds) what.append(mk('span', 'ag-flag', 'Today'));
       if (w >= 1 && w <= 12) {
-        if (plan.lift) what.append(mk('div', 'ag-item ag-lift', WL_PLAN[plan.lift].name + (hasWalk(plan) ? ' + ' + WALK_SHORT : '') + (hasOpt(plan) ? ' (+ ' + OPT_SHORT + ')' : '')));
-        if (plan.run) { const it = mk('div', 'ag-item ag-run'); it.append(mk('b', '', RUN_TYPE[plan.run] + ' run'), document.createTextNode(': ' + RUN_PLAN[w - 1][plan.run - 1])); what.append(it); }
+        if (plan.lift) what.append(mk('div', 'ag-item ag-lift', WL_PLAN[plan.lift].name + (hasWalk(plan) ? ' + ' + WALK_SHORT : '')));
+        if (plan.run) { const it = mk('div', 'ag-item ag-run'); it.append(mk('b', '', RUN_TYPE[plan.run] + ' run'), document.createTextNode(': ' + RUN_PLAN[w - 1][plan.run - 1])); if (runFirst(plan)) what.querySelector('.ag-lift').before(it); else what.append(it); }
         if (plan.rest) what.append(mk('div', 'ag-item', 'Rest day'));
         if (plan.moved) what.append(mk('div', 'ag-sub', plan.moved));
       } else what.append(mk('div', 'ag-item', 'Outside the 12-week block'));
@@ -4238,7 +4241,7 @@
       const w = wlWeek(d);
       if (!(w >= 1 && w <= 12)) return null;
       const p = planFor(d) || {};
-      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', opt: !p.run && hasOpt(p), runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
+      return { lift: p.lift && WL_PLAN[p.lift] ? WL_PLAN[p.lift].name : '', liftDone: !!p.lift && daysDone().liftDone(d, p.lift), run: p.run ? RUN_TYPE[p.run] : '', runKm: p.run ? planKm(RUN_PLAN[w - 1][p.run - 1]) : 0, rest: !!p.rest };
     },
   };
   let goalsGrown = false;
@@ -4308,22 +4311,17 @@
       if (plan && plan.run && w >= 1 && w <= 12) { const k = planKm(RUN_PLAN[w - 1][plan.run - 1]); target += k; if (d < ds) byNow += k; }
     }
     const R = dash.data('all_runs');
-    const weekRuns = (R.status === 'ok' && Array.isArray(R.data) ? R.data : []).filter((r) => { const x = tParse(r.date); return x >= monday && x < monday + 7 * DAY; });
-    // The optional easy run after Pull is extra: it never counts toward the plan's km.
-    const isOpt = (r) => { const pl = planFor(String(r.date).slice(0, 10)); return !!pl && !pl.run && hasOpt(pl); };
-    const runs = weekRuns.filter((r) => !isOpt(r));
-    const extraKm = weekRuns.filter(isOpt).reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
-    const extra = extraKm > 0 ? ' Plus ' + fmtKg(extraKm) + ' km optional.' : '';
+    const runs = (R.status === 'ok' && Array.isArray(R.data) ? R.data : []).filter((r) => { const x = tParse(r.date); return x >= monday && x < monday + 7 * DAY; });
     const done = runs.reduce((s, r) => s + (Number(r.distance_km) || 0), 0);
     if (R.status === 'loading') bar('Running this week', 'var(--c-run)', 0, '—', 'Loading…');
     else if (target > 0) {
       bar('Running this week', 'var(--c-run)', (done / target) * 100, [fmtKg(done), ' / ' + fmtKg(target) + ' km'],
-        runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far.' + (done >= target ? '' : ' ' + fmtKg(target - done) + ' km left in the plan.') + extra,
+        runs.length + (runs.length === 1 ? ' run' : ' runs') + ' so far.' + (done >= target ? '' : ' ' + fmtKg(target - done) + ' km left in the plan.'),
         done >= target ? { text: 'Week done', st: 'ok' } : byNow - done > 0.5 ? { text: fmtKg(byNow - done) + ' km behind', st: 'warn' } : { text: 'On track', st: 'ok' },
         (byNow / target) * 100);
       window.bcTiles.ring('log-run', done / target);
       setLive('log-run', done >= target ? 'Week done: ' + fmtKg(done) + ' km ✓' : fmtKg(target - done) + ' km left this week');
-    } else { bar('Running this week', 'var(--c-run)', 0, [fmtKg(done + extraKm), ' km'], 'No runs planned this week.'); setLive('log-run', ''); window.bcTiles.ring('log-run', null); }
+    } else { bar('Running this week', 'var(--c-run)', 0, [fmtKg(done), ' km'], 'No runs planned this week.'); setLive('log-run', ''); window.bcTiles.ring('log-run', null); }
     // Cut
     const N = firstRow('bw_now');
     if (N.row && isFinite(Number(N.row.current_kg)) && isFinite(Number(N.row.target_start_kg))) {
@@ -4415,8 +4413,8 @@
       when.append(mk('span', 'ag-dow', d3.utcFormat('%a')(new Date(dt))), mk('span', 'ag-date', d3.utcFormat('%-d')(new Date(dt))));
       const what = mk('div', 'ag-what');
       if (w >= 1 && w <= 12) {
-        if (plan.lift) what.append(mk('div', 'ag-item ag-lift', WL_PLAN[plan.lift].name + (hasWalk(plan) ? ' + ' + WALK_SHORT : '') + (hasOpt(plan) ? ' (+ ' + OPT_SHORT + ')' : '')));
-        if (plan.run) { const it = mk('div', 'ag-item ag-run'); it.append(mk('b', '', RUN_TYPE[plan.run] + ' run'), document.createTextNode(': ' + RUN_PLAN[w - 1][plan.run - 1])); what.append(it); }
+        if (plan.lift) what.append(mk('div', 'ag-item ag-lift', WL_PLAN[plan.lift].name + (hasWalk(plan) ? ' + ' + WALK_SHORT : '')));
+        if (plan.run) { const it = mk('div', 'ag-item ag-run'); it.append(mk('b', '', RUN_TYPE[plan.run] + ' run'), document.createTextNode(': ' + RUN_PLAN[w - 1][plan.run - 1])); if (runFirst(plan)) what.querySelector('.ag-lift').before(it); else what.append(it); }
         if (plan.rest) what.append(mk('div', 'ag-item', 'Rest day'));
         if (plan.moved) what.append(mk('div', 'ag-sub', plan.moved));
       } else what.append(mk('div', 'ag-item', 'Outside the 12-week block'));
@@ -4434,7 +4432,7 @@
     const w = Math.max(1, Math.min(12, curBlockWeek()));
     if (curBlockWeek() > 12) box.append(mk('p', 'ft-note', 'The 12-week block finished on Sunday 28 February. This is how the week looked in week 12, the test week.'));
     else if (curBlockWeek() < 1) box.append(mk('p', 'ft-note', 'The block starts on Monday 7 December. This is how week 1 will look.'));
-    const moved = PLAN_MOVES[ds];
+    const moved = PLAN_MOVES[ds] && PLAN_MOVES[ds].moved ? PLAN_MOVES[ds] : null;
     if (moved) {
       const tp = moved;
       const what = tp.rest ? 'Rest day' : tp.lift && WL_PLAN[tp.lift] ? WL_PLAN[tp.lift].name : tp.run ? RUN_TYPE[tp.run] + ' run' : '';
@@ -4449,8 +4447,7 @@
       const parts = [];
       if (p.lift && WL_PLAN[p.lift]) parts.push(WL_PLAN[p.lift].name);
       if (hasWalk(p)) parts.push(WALK_SHORT);
-      if (hasOpt(p)) parts.push(OPT_SHORT);
-      if (p.run) parts.push(RUN_TYPE[p.run] + ' run');
+      if (p.run) { const t = RUN_TYPE[p.run] + ' run'; if (runFirst(p)) parts.unshift(t); else parts.push(t); }
       sum.append(mk('span', 'plan-dow', names[dow]), mk('span', 'plan-what', parts.join(' + ') || 'Rest'));
       det.append(sum);
       if (p.lift && WL_PLAN[p.lift]) {
@@ -4466,11 +4463,11 @@
         });
         det.append(ul);
         if (hasWalk(p)) det.append(mk('p', 'plan-run', WALK_TXT));
-        if (hasOpt(p)) det.append(mk('p', 'plan-run', OPT_TXT));
       }
       if (p.run) {
         const txt = RUN_PLAN[w - 1][p.run - 1];
-        det.append(mk('p', 'plan-run', RUN_TYPE[p.run] + ' run, week ' + w + ': ' + txt + '. ' + runPace(txt) + '.'));
+        const line = mk('p', 'plan-run', RUN_TYPE[p.run] + ' run, week ' + w + ': ' + txt + '. ' + runPace(txt) + '.' + (runFirst(p) ? ' ' + EASY_TXT + '.' : ''));
+        if (runFirst(p)) sum.after(line); else det.append(line);
       }
       box.append(det);
     });
@@ -4491,8 +4488,8 @@
     const cw = curBlockWeek();
     RUN_PLAN.forEach((r, i) => {
       const tr = mk('tr', i + 1 === cw ? 'plan-cur' : '');
-      const total = r.slice(1).reduce((s, x) => s + planKm(x), 0);
-      tr.append(mk('td', 'ft-nowrap', String(i + 1) + ' · ' + fmtShort(new Date(WL_START + i * 7 * DAY))), mk('td', '', r[1]), mk('td', '', r[2]), mk('td', 'ft-num', fmtKg(total)));
+      const total = r.reduce((s, x) => s + planKm(x), 0);
+      tr.append(mk('td', 'ft-nowrap', String(i + 1) + ' · ' + fmtShort(new Date(WL_START + i * 7 * DAY))), mk('td', '', r[0] === 'none' ? '–' : r[0].replace(/ easy$/, '')), mk('td', '', r[1]), mk('td', '', r[2]), mk('td', 'ft-num', fmtKg(total)));
       tb.append(tr);
     });
   });
@@ -4500,7 +4497,7 @@
   dash.draw('plan-xmas', (ul) => {
     ul.replaceChildren();
     const fmtD = d3.utcFormat('%a %-d %b');
-    const days = [...new Set(Object.keys(PLAN_MOVES).concat([...NIGHTS_OUT]))].sort();
+    const days = [...new Set(Object.keys(PLAN_MOVES).filter((d) => PLAN_MOVES[d].moved).concat([...NIGHTS_OUT]))].sort();
     days.forEach((d) => {
       const li = mk('li');
       li.append(mk('b', '', fmtD(new Date(tParse(d)))));

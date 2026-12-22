@@ -358,15 +358,13 @@
     const longest = top ? top.km : 0;
     // The longest in the 30 days before this week's longest run.
     const longest30 = top ? g.runs.filter((r) => r.date >= addDays(top.date, -30) && r.date < top.date).reduce((a, r) => Math.max(a, r.km), 0) : 0;
-    // The optional easy run after Pull is extra, so it doesn't count as running beyond the plan. Over 7 km is no longer that run, so it does.
-    const optKm = days.reduce((a, d) => { const p = plan(d); if (!p || !p.opt) return a; const k = wkRuns.filter((r) => r.date === d && r.type !== 'Quality' && r.type !== 'Long').reduce((x, r) => x + r.km, 0); return a + (k <= 7 ? k : 0); }, 0);
     const pw = window.bcPlan && window.bcPlan.week ? window.bcPlan.week(m) : 0;
 
     return {
       m, e, weight: { avg: wkAvg, lastAvg, n: thisW.length, pct, prevPct, firstWeek: weightFirstWeek, trend: trA },
       food: { logged, full, avgKcal, avgTarget, avgProt, protHit, bigDays, avgOver: avg(overBy) },
       lift: { planned, done, missed, sessions, bench, flat4, drops, ups },
-      run: { plannedKm, weekKm, plannedLong, km, optKm, longest, longest30, count: wkRuns.length },
+      run: { plannedKm, weekKm, plannedLong, km, longest, longest30, count: wkRuns.length },
       going: stillGoing(e),
       planWeek: pw >= 1 && pw <= 12 ? pw : 0,
       light: light(m),
@@ -407,10 +405,9 @@
       else add('warn', what + '. Check sleep, and keep hard runs away from heavy bench days.');
     }
     // 4. Running jump, against the whole week's plan so a run done a day early isn't one.
-    const beyond = W.run.km - W.run.optKm;
     let jumped = true;
     if (W.run.longest > 0 && W.run.longest30 > 0 && W.run.longest > W.run.longest30 * 1.1 && W.run.plannedLong && W.run.longest > W.run.plannedLong + 0.5) add('warn', 'Your long run (' + fmtKm(W.run.longest) + ' km) jumped more than planned. Stick to the plan\'s ' + fmtKm(W.run.plannedLong) + ' km next time.');
-    else if (W.run.weekKm && beyond > W.run.weekKm * 1.15) add('warn', 'You ran ' + fmtKm(beyond) + ' km against ' + fmtKm(W.run.weekKm) + ' planned' + (W.run.optKm ? ', not counting the optional easy run' : '') + '. Big jumps raise injury risk, so hold to the plan next week.');
+    else if (W.run.weekKm && W.run.km > W.run.weekKm * 1.15) add('warn', 'You ran ' + fmtKm(W.run.km) + ' km against ' + fmtKm(W.run.weekKm) + ' planned. Big jumps raise injury risk, so hold to the plan next week.');
     else jumped = false;
     // 5. Protein short.
     if (W.food.full >= 3 && W.food.avgProt != null && (W.food.avgProt < 0.9 * s.protein || W.food.full - W.food.protHit >= 4)) add('tip', 'Protein averaged ' + fmtInt(W.food.avgProt) + ' g against ' + s.protein + ' g, and hit on ' + W.food.protHit + ' of ' + W.food.full + ' days. Add a high-protein snack, like Greek yoghurt or a shake.');
