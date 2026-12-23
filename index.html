@@ -22,6 +22,7 @@
 <script src="app/tiles.js"></script>
 <script src="app/effort.js"></script>
 <script src="app/routes.js"></script>
+<script src="app/reps.js"></script>
 <script src="app/exercise.js"></script>
 </head>
 <body>
@@ -334,6 +335,7 @@
 <link rel="stylesheet" href="app/body-runs.css">
 <link rel="stylesheet" href="app/effort.css">
 <link rel="stylesheet" href="app/routes.css">
+<link rel="stylesheet" href="app/reps.css">
 <link rel="stylesheet" href="app/exercise.css">
 <link rel="stylesheet" href="app/fitness.css">
 <link rel="stylesheet" href="app/trail.css">
@@ -622,6 +624,7 @@
       <label class="ft-field">Type<select class="dash-select" name="type"><option value="Easy">Easy</option><option value="Quality">Quality</option><option value="Long">Long</option><option value="Other">Other</option></select></label>
       <label class="ft-field">Distance (km)<input class="ft-input ft-input-kg" type="text" name="km" inputmode="decimal" autocomplete="off" placeholder="5.00" required></label>
       <label class="ft-field">Time<input class="ft-input ft-input-kg" type="text" name="time" inputmode="numeric" autocomplete="off" placeholder="27:51" required></label>
+      <div class="rp-field" hidden></div>
       <div class="rt-field">
         <label class="ft-field">Route (optional)<input class="ft-input" type="text" name="route" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label>
         <div class="rt-chips" role="group" aria-label="Routes used before" data-draw="route-chips" data-source="all_runs"></div>
@@ -633,6 +636,8 @@
     <div class="br-say" id="run-say" role="status"></div>
     <div class="ef-slot" id="run-effort"></div>
     <p class="ft-msg ft-warn" id="run-unsaved" hidden>That wasn't saved. Check the date isn't in the future, and the distance and time (like 27:51 or 1:32:10).</p>
+    <p class="ft-msg ft-warn" id="run-reps-bad" hidden>That wasn't saved. Each rep needs a distance and a time, like 1 km in 4:50.</p>
+    <p class="ft-msg ft-warn" id="run-reps-over" hidden>That wasn't saved. The reps add up to more than the whole run. Fix those, or leave the run's distance and time empty to use the reps.</p>
     <div id="run-history" data-draw="run-hist" data-source="run_log"></div>
   </section>
 
@@ -807,6 +812,7 @@
     <div class="ft-chart ft-chart-sm dash-skeleton" id="run-distance-chart" data-draw="rundist" data-source="all_runs"></div>
 
     <h3 class="ft-sub" id="run-pace-title">Pace per run (faster is higher)</h3>
+    <p class="ft-note">Runs logged with reps show their rep pace.</p>
     <ul class="ft-legend">
       <li><span class="ft-sw ft-sw-dot" data-sw="run"></span>A run, bigger dot for a longer run</li>
       <li><span class="ft-sw ft-sw-dash" data-sw="target"></span>Sub-4 marathon pace</li>
@@ -1086,11 +1092,12 @@
       const day = (s) => Date.parse(String(s).slice(0, 10) + 'T00:00:00Z');
       const mmss = (s) => { const r = Math.round(s); return Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'); };
       const rows = (runs || [])
-        .map((r) => ({ date: String(r.date).slice(0, 10), km: Number(r.distance_km), pace: Number(r.pace_s_per_km), time: String(r.time || '') }))
+        .map((r) => ({ date: String(r.date).slice(0, 10), km: Number(r.distance_km), pace: Number(r.pace_s_per_km), time: String(r.time || ''), reps: !!r.reps }))
         .filter((r) => isFinite(r.km) && isFinite(r.pace) && isFinite(day(r.date)));
       if (!rows.length) return [];
       const longest = rows.reduce((a, r) => (r.km > a.km ? r : a), rows[0]);
-      const long = rows.filter((r) => r.km >= 10);
+      // The clock is paused between reps, so a run done in reps isn't 10 km in one go.
+      const long = rows.filter((r) => r.km >= 10 && !r.reps);
       const best = long.length ? long.reduce((a, r) => (r.pace < a.pace ? r : a), long[0]) : null;
       const now = new Date();
       const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1687,17 +1694,18 @@
     const R = dash.data('all_runs');
     const rows = (R.status === 'ok' && Array.isArray(R.data) ? R.data : [])
       .map((r) => ({
-        key: String(r.key || r.date), date: String(r.date).slice(0, 10), t: tParse(r.date), km: Number(r.distance_km), pace: Number(r.pace_s_per_km),
-        paceTxt: String(r.pace || ''), time: String(r.time || ''), title: String(r.title || ''), note: String(r.note || ''),
+        key: String(r.key || r.date), date: String(r.date).slice(0, 10), t: tParse(r.date), km: Number(r.distance_km),
+        // A run done in reps shows the pace of the reps, not the whole run.
+        pace: r.reps ? window.bcReps.of(r).pace : Number(r.pace_s_per_km), paceTxt: r.reps ? fmtPace(window.bcReps.of(r).pace) : String(r.pace || ''), reps: window.bcReps.text(r), time: String(r.time || ''), title: String(r.title || ''), note: String(r.note || ''),
       }))
       .filter((r) => isFinite(r.t) && isFinite(r.km) && isFinite(r.pace))
       .sort((a, b) => a.t - b.t);
     return { st: R.status, rows };
   };
-  const runLabel = (r) => [GENERIC_TITLE.test(r.title) ? '' : r.title, r.note].filter(Boolean).join(': ');
+  const runLabel = (r) => [[GENERIC_TITLE.test(r.title) ? '' : r.title, r.reps].filter(Boolean).join(', '), r.note].filter(Boolean).join(': ');
   const runLines = (r) => {
-    const lines = [[fmtDay(new Date(r.t)), 'ft-tip-head'], [fmtKm(r.km) + ' km in ' + r.time, ''], [r.paceTxt + ' /km', '']];
-    const lab = runLabel(r);
+    const lines = [[fmtDay(new Date(r.t)), 'ft-tip-head'], [fmtKm(r.km) + ' km in ' + r.time, ''], [r.reps || r.paceTxt + ' /km', '']];
+    const lab = runLabel(Object.assign({}, r, { reps: '' }));
     if (lab) lines.push([lab, 'ft-tip-sub']);
     return lines;
   };
@@ -3444,7 +3452,7 @@
       const oldSecs = (r) => { const m = /^(\d+):(\d\d)$/.exec(String(r.time || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : Math.round(Number(r.pace_s_per_km) * Number(r.distance_km)) || 0; };
       const rows = [];
       (Array.isArray(runs) ? runs : []).forEach((r) => {
-        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava_' + rows.length, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), effort: null, note: String(r.note || ''), source: 'Strava screenshot', route: '', seconds: oldSecs(r), savedAt: '' });
+        if (r && r.date) rows.push({ key: String(r.date).slice(0, 10) + '_strava_' + rows.length, date: String(r.date).slice(0, 10), title: String(r.title || ''), type: '', distance_km: Number(r.distance_km), time: String(r.time || ''), pace: String(r.pace || ''), pace_s_per_km: Number(r.pace_s_per_km), effort: null, note: String(r.note || ''), source: 'Strava screenshot', route: '', reps: null, rest_s: null, seconds: oldSecs(r), savedAt: '' });
       });
       (Array.isArray(logged) ? logged : []).forEach((r) => {
         const km = Number(r && r.distance_km);
@@ -3453,7 +3461,7 @@
         const p = s / km;
         const sr = Math.round(s);
         const time = sr >= 3600 ? Math.floor(sr / 3600) + ':' + String(Math.floor((sr % 3600) / 60)).padStart(2, '0') + ':' + String(sr % 60).padStart(2, '0') : mmss(sr);
-        rows.push({ key: String(r.id || r.date), date: String(r.date).slice(0, 10), title: String(r.type || 'Other') + ' run', type: String(r.type || ''), distance_km: km, time, pace: mmss(p), pace_s_per_km: Math.round(p), effort: window.bcEffort.of(r) || null, note: String(r.notes || ''), source: 'Logged here', route: String(r.route || ''), seconds: sr, savedAt: String(r.savedAt || '') });
+        rows.push({ key: String(r.id || r.date), date: String(r.date).slice(0, 10), title: String(r.type || 'Other') + ' run', type: String(r.type || ''), distance_km: km, time, pace: mmss(p), pace_s_per_km: Math.round(p), effort: window.bcEffort.of(r) || null, note: String(r.notes || ''), source: 'Logged here', route: String(r.route || ''), reps: window.bcReps.of(r) ? window.bcReps.of(r).list : null, rest_s: Number(r.rest_s) || null, seconds: sr, savedAt: String(r.savedAt || '') });
       });
       return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     },
@@ -3504,13 +3512,23 @@
     const notesEl = form.querySelector('input[name="notes"]');
     const routeEl = form.querySelector('input[name="route"]');
     window.bcRoutes.bind(form);
+    // These boxes open the number pad, which has no colon, so the colons go in as you type: 2751 -> 27:51, 13210 -> 1:32:10.
+    const colons = (el) => el.addEventListener('input', () => {
+      const v = el.value;
+      if (/[^\d:]/.test(v)) return;
+      const d = v.replace(/\D/g, '').slice(0, 6);
+      const f = d.length <= 2 ? d : d.length <= 4 ? d.slice(0, -2) + ':' + d.slice(-2) : d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
+      if (f !== v) el.value = f;
+    });
+    const reps = window.bcReps.bind(form, { num: numIn, time: parseRunTime, colons });
+    const clearMsgs = () => ['#run-unsaved', '#run-reps-bad', '#run-reps-over'].forEach((s) => setMsg(s, false));
     const btn = form.querySelector('button[type="submit"]');
     const cancel = form.querySelector('.br-cancel');
     const head = document.getElementById('run-editing');
     let typePicked = false;
     // The run being edited: its id, saved entry, and anything typed in the form before Edit was tapped.
     let edit = null;
-    const setType = () => { if (typePicked || edit) return; const t = planType(dayEl.value); if (typeEl.value !== t) typeEl.value = t; };
+    const setType = () => { if (typePicked || edit) return; const t = planType(dayEl.value); if (typeEl.value !== t) typeEl.value = t; reps.update(); };
     const day = dayBox(dayEl, setType);
     typeEl.addEventListener('change', () => { typePicked = true; });
     const fields = [dayEl, typeEl, kmEl, timeEl, notesEl, routeEl];
@@ -3520,12 +3538,14 @@
       setHid(cancel, !edit);
       btn.textContent = edit ? 'Save changes' : 'Save run';
       window.bcRoutes.mark();
-      setMsg('#run-unsaved', false);
+      reps.update();
+      clearMsgs();
     };
     const endEdit = () => {
       const was = edit.was;
       edit = null;
       fields.forEach((f, i) => { f.value = was.vals[i]; });
+      reps.back(was.reps);
       typePicked = was.typePicked;
       if (!was.picked) day.clear(); else { day.pick(); day.roll(); }
       showEdit();
@@ -3538,7 +3558,7 @@
       window.bcEffort.close();
       const data = Object.assign({}, r);
       delete data.id;
-      const was = edit ? edit.was : { vals: fields.map((f) => f.value), typePicked, picked: day.picked };
+      const was = edit ? edit.was : { vals: fields.map((f) => f.value), reps: reps.keep(), typePicked, picked: day.picked };
       edit = { id: String(r.id), data, was };
       const s = Math.round(Number(r.seconds) || 0);
       dayEl.value = String(r.date);
@@ -3547,31 +3567,32 @@
       timeEl.value = (s >= 3600 ? Math.floor(s / 3600) + ':' + pad2(Math.floor((s % 3600) / 60)) : Math.floor(s / 60)) + ':' + pad2(s % 60);
       notesEl.value = String(r.notes || '');
       routeEl.value = String(r.route || '');
+      reps.set(r);
       day.pick();
       say('run-say', '');
       showEdit();
       form.scrollIntoView({ block: 'center' });
     };
     cancel.addEventListener('click', () => { if (edit) endEdit(); });
-    // The time box opens the number pad, which has no colon, so the colons go in as you type: 2751 -> 27:51, 13210 -> 1:32:10.
-    if (timeEl) timeEl.addEventListener('input', () => {
-      const v = timeEl.value;
-      if (/[^\d:]/.test(v)) return;
-      const d = v.replace(/\D/g, '').slice(0, 6);
-      const f = d.length <= 2 ? d : d.length <= 4 ? d.slice(0, -2) + ':' + d.slice(-2) : d.slice(0, -4) + ':' + d.slice(-4, -2) + ':' + d.slice(-2);
-      if (f !== v) timeEl.value = f;
-    });
+    colons(timeEl);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       day.roll();
       say('run-say', '');
       window.bcEffort.close();
       const d = dayEl.value;
-      const km = Math.round(numIn(kmEl.value) * 100) / 100;
-      const secs = parseRunTime(timeEl.value);
+      clearMsgs();
+      const rp = reps.value();
+      if (rp && rp.bad) { setMsg('#run-reps-bad', true); return; }
+      // With both boxes empty, the reps are the whole run.
+      const fromReps = !!rp && !kmEl.value.trim() && !timeEl.value.trim();
+      const km = fromReps ? rp.km : Math.round(numIn(kmEl.value) * 100) / 100;
+      const secs = fromReps ? rp.s : parseRunTime(timeEl.value);
       // A pace faster than 2:30 /km or slower than 20:00 /km is almost certainly a typo (e.g. 52 km for 5.2).
       const pace = secs / km;
       if (badDay(d) || !(km > 0 && km <= 100) || !(secs > 0) || !(pace >= 150 && pace <= 1200)) { setMsg('#run-unsaved', true); return; }
+      // A little over is only rounding.
+      if (rp && !fromReps && (rp.km > km * 1.02 + 0.02 || rp.s > secs * 1.02 + 5)) { setMsg('#run-reps-over', true); return; }
       btn.disabled = true;
       const type = typeEl.value;
       const run = { date: d, type, distance_km: km, seconds: Math.round(secs), notes: notesEl.value.trim() };
@@ -3579,6 +3600,7 @@
       // A new run takes the spelling already used for that route. An edit saves what was typed, and an emptied box clears it.
       const route = ed ? window.bcRoutes.clean(routeEl.value) : window.bcRoutes.nameFor(routeEl.value);
       if (ed || route) run.route = route;
+      if (rp) { run.reps = rp.reps; run.rest_s = rp.rest_s; } else if (ed && 'reps' in ed.data) { run.reps = null; run.rest_s = null; }
       let savedAt = '';
       let savedId = '';
       let ok = true;
@@ -3601,9 +3623,9 @@
       const quick = runQuick(run);
       const routeLine = window.bcRoutes.line(Object.assign({ savedAt }, run), savedId, ed ? ed.id : '', !!quick);
       if (ed) { if (edit) endEdit(); say('run-say', 'Changes saved for ' + dowTxt(d) + '.', null, routeLine); return; }
-      kmEl.value = ''; timeEl.value = ''; notesEl.value = ''; routeEl.value = ''; window.bcRoutes.mark();
+      kmEl.value = ''; timeEl.value = ''; notesEl.value = ''; routeEl.value = ''; reps.clear(); window.bcRoutes.mark();
       freshRun();
-      say('run-say', 'Saved for ' + dowTxt(d) + '. Your run charts now include it.', null, [routeLine, quick && quick.line].filter(Boolean).join(' '));
+      say('run-say', 'Saved for ' + dowTxt(d) + '. Your run charts now include it.', null, [rp && window.bcReps.text(run) + '.', routeLine, quick && quick.line].filter(Boolean).join(' '));
       const rate = document.getElementById('run-effort');
       window.bcEffort.ask(rate, 'runs', savedId);
       if (rate.firstChild) rate.scrollIntoView({ block: 'center' });
@@ -3643,7 +3665,9 @@
       const p = km > 0 && s > 0 ? fmtPace(s / km) + ' /km' : '';
       const top = mk('div', 'wl-h-top');
       const hms = s > 0 ? (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : String(Math.floor(s / 60))) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
-      top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p ? ' · ' + p : '')));
+      top.append(mk('b', '', fmtDay(new Date(tParse(r.date))) + ', ' + (String(r.type || 'Run')) + ' run'), mk('span', 'wl-last', fmtKm(km) + ' km' + (hms ? ' in ' + hms : '') + (p && !window.bcReps.of(r) ? ' · ' + p : '')));
+      if (window.bcReps.of(r)) top.append(mk('span', 'wl-last rp-line', window.bcReps.text(r)));
+      if (window.bcReps.each(r)) top.append(mk('span', 'wl-last', window.bcReps.each(r)));
       const quick = runQuick(r);
       if (quick) top.append(mk('span', 'wl-last', quick.short));
       if (r.route) top.append(mk('span', 'wl-last rt-name', String(r.route)));
@@ -4100,7 +4124,7 @@
       c.append(mk('span', 'ft-label', 'Run'), mk('span', 'ft-today-big', RUN_TYPE[plan.run] + ' run'), mk('span', '', txt), mk('span', 'ft-label', runPace(txt)));
       if (runFirst(plan)) c.append(mk('span', 'ft-label', EASY_TXT));
       const done = runs.get(ds);
-      if (done) c.append(mk('span', 'ft-label ft-good', 'Logged today: ' + fmtKm(done.distance_km) + ' km at ' + String(done.pace) + ' /km'));
+      if (done) c.append(mk('span', 'ft-label ft-good', 'Logged today: ' + fmtKm(done.distance_km) + ' km' + (done.reps ? ', ' + window.bcReps.text(done) : ' at ' + String(done.pace) + ' /km')));
       else {
         const b = mk('button', 'ft-btn', 'Log this run');
         b.type = 'button';
@@ -4589,7 +4613,7 @@
     if (st === 'error') { el.append(mk('p', 'ft-note', "Your runs didn't load.")); return; }
     const grid = mk('div', 'be-grid');
     BEST_DIST.forEach(([km, name]) => {
-      const ok = rows.filter((r) => r.km >= km - 0.05 && r.pace > 0);
+      const ok = rows.filter((r) => r.km >= km - 0.05 && r.pace > 0 && !r.reps);
       const card = mk('div', 'ft-card be-card');
       card.append(mk('span', 'ft-label', name));
       if (!ok.length) { card.append(mk('span', 'be-big be-none', '—'), mk('span', 'ft-label', 'No run this long yet')); grid.append(card); return; }
@@ -4605,7 +4629,7 @@
       grid.append(card);
     });
     const how = mk('details', 'ft-details ft-how');
-    how.append(mk('summary', '', 'How this works'), mk('p', '', 'Your average pace on any run at least that long. A faster stretch inside a longer run won\'t show.'));
+    how.append(mk('summary', '', 'How this works'), mk('p', '', 'Your average pace on any run at least that long. A faster stretch inside a longer run won\'t show, and runs logged with reps don\'t count.'));
     el.append(grid, how);
   });
 
@@ -4748,7 +4772,9 @@
           h.append(mk('b', '', title), mk('span', 'ft-label', r.source === 'Logged here' ? 'Logged in the tracker' : 'From Strava'));
           card.append(h);
           const km = Number(r.distance_km);
-          card.append(mk('div', 'cal-ex-s', (isFinite(km) ? fmtKm(km) + ' km' : '') + (r.time ? ' in ' + String(r.time) : '') + (r.pace ? ', ' + String(r.pace) + ' /km' : '')));
+          card.append(mk('div', 'cal-ex-s', (isFinite(km) ? fmtKm(km) + ' km' : '') + (r.time ? ' in ' + String(r.time) : '') + (r.pace && !r.reps ? ', ' + String(r.pace) + ' /km' : '')));
+          if (r.reps) card.append(mk('div', 'cal-ex-s', window.bcReps.text(r)));
+          if (window.bcReps.each(r)) card.append(mk('div', 'cal-ex-s', window.bcReps.each(r)));
           if (window.bcEffort.of(r)) card.append(mk('div', 'cal-ex-s', window.bcEffort.label(r.effort)));
           if (r.note) card.append(mk('p', 'cal-note', String(r.note)));
           det.append(card);
