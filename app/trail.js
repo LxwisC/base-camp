@@ -68,7 +68,7 @@
     const end = now.target_end_kg == null ? NaN : Math.min(Number(now.target_end_kg), Number(now.target_start_kg) * Math.pow(0.995, 12));
     // Three weigh-ins in the week, so one low morning doesn't count.
     const cut = isFinite(end) ? read('bw_avg7').rows.find((r) => since(r) && Number(r.avg7) <= end && Number(r.weighins_in_window) >= 3) : null;
-    const run = read('all_runs').rows.find((r) => since(r) && Number(r.distance_km) >= 42.1 && secsOf(r) < 14400);
+    const run = read('all_runs').rows.find((r) => since(r) && !r.reps && Number(r.distance_km) >= 42.1 && secsOf(r) < 14400);
     return {
       abs: { on: cut ? String(cut.date) : '', target: isFinite(end) ? end : null },
       bench: { on: lifted ? String(lifted.date) : '', goal, best: bench.reduce((m, r) => Math.max(m, Number(r.top_kg)), 0) || null },

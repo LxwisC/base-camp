@@ -376,7 +376,7 @@
     const latest = new Map();
     all.forEach((r) => latest.set(r.coll + '/' + r.id, r));
     // A device still on an older version drops the gym from a workout it saves, so the one saved here is kept.
-    // The same goes for effort scores and routes. Those can't be worked out again, so the kept copy is also sent back.
+    // The same goes for effort scores, routes and reps. Those can't be worked out again, so the kept copy is also sent back.
     // One cleared on purpose is still there as null or '', and wins.
     const owed = [];
     const keepOwn = (r) => {
@@ -384,7 +384,7 @@
       if (!cur) return r;
       const add = {};
       if (r.coll === 'workouts' && cur.gym && !r.data.gym) add.gym = cur.gym;
-      const lost = ['effort', 'route'].filter((k) => k in cur && !(k in r.data));
+      const lost = ['effort', 'route', 'reps', 'rest_s'].filter((k) => k in cur && !(k in r.data));
       lost.forEach((k) => { add[k] = cur[k]; });
       if (lost.length) owed.push(r);
       return Object.keys(add).length ? Object.assign({}, r, { data: Object.assign({}, r.data, add) }) : r;

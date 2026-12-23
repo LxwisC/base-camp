@@ -68,7 +68,7 @@
   // Runs with the same route name and about the same distance, two or more, the latest set first.
   const sets = (rows) => {
     const by = new Map();
-    rows.filter((r) => key(r.route) && Number(r.distance_km) > 0 && secs(r) > 0).sort(order).forEach((r) => { const k = key(r.route); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
+    rows.filter((r) => key(r.route) && !r.reps && Number(r.distance_km) > 0 && secs(r) > 0).sort(order).forEach((r) => { const k = key(r.route); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
     const out = [];
     by.forEach((list) => {
       const name = clean(list[list.length - 1].route);
@@ -89,8 +89,9 @@
   // The line under "Saved" for a run on a known route. id and oldId are left out, so a run is never compared with itself.
   const line = (rows, run, id, oldId, plain) => {
     const k = key(run.route);
-    if (!k) return '';
-    const same = rows.filter((r) => key(r.route) === k && r.key !== id && r.key !== oldId);
+    // Runs done in reps have the clock paused, so they aren't compared.
+    if (!k || run.reps) return '';
+    const same = rows.filter((r) => key(r.route) === k && !r.reps && r.key !== id && r.key !== oldId);
     if (!same.length) return '';
     const name = clean(run.route);
     const like = same.filter((r) => near(r.distance_km, run.distance_km) && secs(r) > 0).sort(order);
