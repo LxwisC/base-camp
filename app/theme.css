@@ -55,6 +55,9 @@
   color-scheme: dark;
 }
 
+/* Scrolling and swiping only, no pinch zoom. Set on everything, because iPhones drop it inside anything that scrolls
+   (the home screens, the Settings sheet, wide tables) and ignore user-scalable=no in Safari. */
+* { touch-action: pan-x pan-y; }
 html { -webkit-text-size-adjust: 100%; background: var(--color-bg); }
 body {
   margin: 0;
